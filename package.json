@@ -1,0 +1,15 @@
+{
+  "name": "dnd",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @dnd/client",
+    "server": "npm run start -w @dnd/server",
+    "build": "npm run build -w @dnd/client",
+    "test": "npm test -w @dnd/engine",
+    "typecheck": "npm run typecheck -w @dnd/engine && npm run typecheck -w @dnd/client && npm run typecheck -w @dnd/server"
+  }
+}

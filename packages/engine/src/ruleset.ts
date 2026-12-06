@@ -1,0 +1,136 @@
+/**
+ * Описание ролевой системы. Всё, что зависит от правил, лежит здесь,
+ * а не в коде интерфейса. Формулы — строки для вычислителя (см. expr.ts).
+ *
+ * ВНИМАНИЕ: формулы в defaultRuleset — ВРЕМЕННЫЕ заглушки, подобранные под макет
+ * (характеристика 10 → модификатор +1). Замени их на настоящие правила.
+ */
+
+export interface AttributeDef {
+  /** латинский id, используется в формулах: str, str_mod */
+  id: string;
+  name: string;
+  /** колонка в листе персонажа (1 — левая, 2 — правая) */
+  column?: 1 | 2;
+  /** значение по умолчанию для нового персонажа */
+  default: number;
+}
+
+export interface SkillDef {
+  id: string;
+  name: string;
+  attribute: string;
+}
+
+export interface ConditionDef {
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface RuleFormulas {
+  /** переменные: value (значение характеристики), level */
+  attributeMod: string;
+  /** переменные: level */
+  proficiencyBonus: string;
+  /** переменные: attrMod, ranks, proficient (0/1), prof, level */
+  skillBonus: string;
+  /**
+   * Ниже доступны: level, prof, а для каждой характеристики
+   * `<id>` (значение) и `<id>_mod` (модификатор), напр. str, str_mod.
+   */
+  maxHp: string;
+  maxMp: string;
+  maxXp: string;
+  initiative: string;
+  /** скорость в метрах за ход */
+  speed: string;
+  armorClass: string;
+  /** + переменные: attrMod, bonus (доп. бонус оружия) */
+  weaponAttack: string;
+}
+
+export interface RuleSet {
+  id: string;
+  name: string;
+  version: number;
+  /** единица дистанции на карте/в описаниях */
+  distanceUnit: "м";
+  attributes: AttributeDef[];
+  skills: SkillDef[];
+  conditions: ConditionDef[];
+  weaponTypes: string[];
+  /** кость для проверок навыков/атак */
+  checkDie: string;
+  formulas: RuleFormulas;
+  /** что восстанавливает «Отдых»: ресурс → формула нового значения */
+  rest: { hp: string; mp: string };
+}
+
+export const defaultRuleset: RuleSet = {
+  id: "custom",
+  name: "Своя система (черновик)",
+  version: 1,
+  distanceUnit: "м",
+  checkDie: "1d20",
+  attributes: [
+    { id: "str", name: "Сила", default: 10, column: 1 },
+    { id: "dex", name: "Ловкость", default: 10, column: 2 },
+    { id: "luck", name: "Удача", default: 10, column: 1 },
+    { id: "int", name: "Интеллект", default: 10, column: 1 },
+    { id: "wis", name: "Мудрость", default: 10, column: 2 },
+    { id: "cha", name: "Харизма", default: 10, column: 1 },
+    { id: "tal", name: "Талант", default: 10, column: 2 },
+  ],
+  skills: [
+    { id: "athletics", name: "Атлетика", attribute: "str" },
+    { id: "constitution", name: "Телосложение", attribute: "str" },
+
+    { id: "acrobatics", name: "Акробатика", attribute: "dex" },
+    { id: "sleight", name: "Ловкость рук", attribute: "dex" },
+    { id: "stealth", name: "Скрытность", attribute: "dex" },
+
+    { id: "engineering", name: "Инженерия", attribute: "int" },
+    { id: "history", name: "История", attribute: "int" },
+    { id: "magic", name: "Магия", attribute: "int" },
+    { id: "investigation", name: "Расследование", attribute: "int" },
+    { id: "religion", name: "Религия", attribute: "int" },
+
+    { id: "perception", name: "Восприятие", attribute: "wis" },
+    { id: "survival", name: "Выживание", attribute: "wis" },
+    { id: "medicine", name: "Медицина", attribute: "wis" },
+    { id: "insight", name: "Проницательность", attribute: "wis" },
+    { id: "animals", name: "Уход за животными", attribute: "wis" },
+
+    { id: "intimidation", name: "Запугивание", attribute: "cha" },
+    { id: "deception", name: "Обман", attribute: "cha" },
+    { id: "persuasion", name: "Убеждение", attribute: "cha" },
+    { id: "seduction", name: "Соблазнение", attribute: "cha" },
+
+    { id: "craft", name: "Ремесло", attribute: "tal" },
+    { id: "alchemy", name: "Алхимия", attribute: "tal" },
+    { id: "performance", name: "Выступление", attribute: "tal" },
+    { id: "travel", name: "Путешествие", attribute: "tal" },
+  ],
+  conditions: [
+    { id: "prone", name: "Ничком", description: "Лежит на земле. Нужно потратить действие, чтобы подняться." },
+    { id: "advantage_against", name: "Уязвим", description: "Атаки по цели совершаются с преимуществом." },
+    { id: "stuck_weapon", name: "Оружие застряло", description: "Нужно потратить ход на высвобождение оружия." },
+    { id: "no_reaction", name: "Без реакции", description: "Не может использовать реакцию в этом ходу." },
+    { id: "burning", name: "Горит", description: "Получает огненный урон в начале хода." },
+  ],
+  weaponTypes: ["Древковое", "Клинковое", "Дробящее", "Стрелковое", "Метательное", "Магическое"],
+  formulas: {
+    attributeMod: "floor((value - 8) / 2)",
+    proficiencyBonus: "2 + floor((level - 1) / 4)",
+    skillBonus: "attrMod + ranks + (proficient ? prof : 0)",
+    maxHp: "15 + str_mod * 5",
+    maxMp: "15 + int_mod * 5",
+    maxXp: "level * 10",
+    initiative: "dex_mod",
+    speed: "6 + dex_mod",
+    armorClass: "10 + dex_mod",
+    weaponAttack: "attrMod + bonus",
+  },
+  rest: { hp: "maxHp", mp: "maxMp" },
+};
