@@ -1,0 +1,50 @@
+import type { CSSProperties } from "react";
+import type { ComputedSheet, ConditionDef, RuleSet } from "@dnd/engine";
+import type { GameIconName } from "../gameIcons";
+import { GameIcon } from "./GameIcon";
+
+/** Иконки известных состояний (game-icons.net); для новых из правил кампании — первая буква. */
+const CONDITION_ICONS: Record<string, GameIconName> = {
+  prone: "fall-down",
+  advantage_against: "broken-shield",
+  stuck_weapon: "sword-in-stone",
+  no_reaction: "halt",
+  burning: "flame",
+  overweight: "weight-crush",
+};
+
+export function ConditionGlyph({ condition }: { condition: ConditionDef }) {
+  const icon = CONDITION_ICONS[condition.id];
+  if (!icon) return <span className="condition-letter">{condition.name.trim().charAt(0).toUpperCase() || "?"}</span>;
+  return <GameIcon className="condition-glyph" name={icon} />;
+}
+
+/** Автоматическое состояние «Перевес» — считается из груза, в списке правил его нет. */
+export function overweightCondition(sheet: ComputedSheet, rs: RuleSet): ConditionDef | undefined {
+  const { load } = sheet;
+  if (load.over <= 0) return;
+  const attribute = rs.attributes.find((a) => a.id === load.attribute)?.name ?? load.attribute;
+  const kg = (n: number) => `${Math.round(n * 100) / 100} кг`;
+  return {
+    id: "overweight",
+    name: "Перевес",
+    description: `Груз ${kg(load.weight)} из ${kg(load.capacity)} (лишние ${kg(load.over)}): ${attribute} −${load.penalty}.`,
+  };
+}
+
+/** Активные состояния дугой вдоль правого края портрета. */
+export function ConditionIcons({ active }: { active: ConditionDef[] }) {
+  if (active.length === 0) return null;
+  const step = 34;
+  const first = -((active.length - 1) * step) / 2;
+  return (
+    <div className="condition-icons">
+      {active.map((condition, index) => (
+        <span key={condition.id} className="condition-icon" role="img" aria-label={`${condition.name}: ${condition.description}`}
+          title={`${condition.name}\n${condition.description}`} style={{ "--angle": `${first + index * step}deg` } as CSSProperties}>
+          <ConditionGlyph condition={condition} />
+        </span>
+      ))}
+    </div>
+  );
+}

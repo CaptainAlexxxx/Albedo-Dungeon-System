@@ -2,7 +2,8 @@
  * Сообщения WebSocket между приложением игрока и сервером мастера.
  * Общие для клиента и сервера, чтобы типы не расходились.
  */
-import type { Character } from "./character.ts";
+import type { Character, Item } from "./character.ts";
+import type { EquipSlot, ItemContainer, ItemPosition, ItemRotation, PlayerInventory } from "./inventory.ts";
 
 export interface RollLogEntry {
   id: string;
@@ -63,6 +64,8 @@ export interface RulerState {
 }
 
 export type ClientMessage =
+  | { type: "gm:giveItem"; itemId: string; characterId: string }
+  | { type: "inventory:change"; characterId: string; action: InventoryAction }
   /** двинуть токен (игрок — только свой) */
   | { type: "token:move"; id: string; x: number; y: number }
   /** показать свою линейку всем (null — убрать) */
@@ -77,7 +80,8 @@ export type ClientMessage =
   /** мастер входит по своему ключу */
   | { type: "gm:auth"; gmKey: string }
   /** игрок присылает свежую версию анкеты */
-  | { type: "character:update"; character: Character }
+  | { type: "character:update"; character: Character; baseUpdatedAt?: number }
+  | { type: "gm:updateCharacter"; id: string; editId: string; patch: CharacterPatch }
   /** результат броска (уходит всем и в Discord) */
   | { type: "roll"; entry: RollLogEntry }
   /** мастер меняет настройки кампании */
@@ -89,13 +93,17 @@ export type ClientMessage =
   | { type: "ping" };
 
 export type ServerMessage =
+  | { type: "gm:itemDrafts"; drafts: Item[] }
+  | { type: "inventory"; inventory: PlayerInventory }
+  | { type: "inventory:error"; message: string }
   | { type: "welcome"; role: "player" | "gm"; campaignName: string; playerId?: string }
   | { type: "error"; message: string }
   | { type: "info"; message: string }
   | { type: "character:ack"; id: string; updatedAt: number }
+  | { type: "character:sync"; characters: Character[] }
   /** только мастеру: все анкеты кампании */
   | { type: "characters"; characters: StoredCharacter[] }
-  | { type: "character:changed"; character: StoredCharacter }
+  | { type: "character:changed"; character: StoredCharacter; editId?: string }
   | { type: "character:deleted"; id: string }
   | { type: "roll"; entry: RollLogEntry }
   /** последние броски кампании при входе */
@@ -110,6 +118,16 @@ export type ServerMessage =
   /** линейки других участников: ключ — id соединения */
   | { type: "ruler"; id: string; ruler: RulerState | null }
   | { type: "pong" };
+
+export type InventoryAction =
+  | { kind: "move"; itemId: string; position: ItemPosition; rotation?: ItemRotation; container?: ItemContainer }
+  | { kind: "discard"; itemId: string; container: ItemContainer }
+  | { kind: "equip"; itemId: string; slot: EquipSlot }
+  | { kind: "unequip"; itemId: string }
+  | { kind: "store" | "retrieve" | "deleteNote"; itemId: string }
+  | { kind: "saveNote"; item: Pick<Item, "id" | "name" | "qty" | "description" | "weight"> };
+
+export type CharacterPatch = Partial<Omit<Character, "id" | "rulesetId" | "updatedAt" | "inventory" | "stash">>;
 
 /** Расстояние по ломаной в пикселях. */
 export function pathLength(points: Point[]): number {

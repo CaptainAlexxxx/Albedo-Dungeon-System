@@ -1,0 +1,39 @@
+// Собирает выбранные иконки game-icons.net (CC BY 3.0) в src/gameIcons.ts.
+// Добавить иконку: впиши её имя в ICONS и запусти `npm run icons -w @dnd/client`.
+// Имена смотри на https://game-icons.net (последняя часть адреса иконки).
+import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const ICONS = [
+  // слоты экипировки
+  "hand", "measure-tape", "scales", "expand", "treasure-map", "campfire", "hazard-sign", "two-coins",
+  "biceps", "body-balance", "clover", "brain", "third-eye", "charm", "star-swirl",
+  "weight-lifting-up", "muscular-torso", "acrobatic", "juggler", "hood", "gears", "scroll-unfurled", "magic-swirl", "magnifying-glass",
+  "holy-symbol", "eyeball", "campfire", "medical-pack", "sherlock-holmes", "paw", "shouting", "domino-mask", "convince", "lips",
+  "anvil-impact", "round-bottom-flask", "lyre", "compass",
+  "broadsword", "breastplate", "visored-helm", "gauntlet", "boots", "cloak", "gem-pendant", "diamond-ring", "underwear", "belt-buckles",
+  // состояния
+  "fall-down", "broken-shield", "sword-in-stone", "halt", "flame", "weight-crush",
+  // груз
+  "weight",
+];
+
+const require = createRequire(import.meta.url);
+const set = JSON.parse(readFileSync(require.resolve("@iconify-json/game-icons/icons.json"), "utf8"));
+const missing = ICONS.filter((name) => !set.icons[name] && !set.aliases?.[name]);
+if (missing.length) {
+  console.error(`Нет таких иконок в game-icons: ${missing.join(", ")}`);
+  process.exit(1);
+}
+const body = (name) => set.icons[name]?.body ?? set.icons[set.aliases[name].parent].body;
+const lines = [...new Set(ICONS)].sort().map((name) => `  ${JSON.stringify(name)}: ${JSON.stringify(body(name))},`);
+const out = `// Сгенерировано scripts/game-icons.mjs — не редактируй вручную.
+// Иконки: https://game-icons.net, авторы Lorc, Delapouite и другие, лицензия CC BY 3.0.
+export const GAME_ICONS = {
+${lines.join("\n")}
+} as const;
+
+export type GameIconName = keyof typeof GAME_ICONS;
+`;
+writeFileSync(new URL("../src/gameIcons.ts", import.meta.url), out);
+console.log(`Записано иконок: ${lines.length}`);

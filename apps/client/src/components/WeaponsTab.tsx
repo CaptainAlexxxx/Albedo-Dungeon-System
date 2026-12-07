@@ -2,6 +2,7 @@ import { useState } from "react";
 import { formatMod, isValidDice, uid, withModifier, type Weapon } from "@dnd/engine";
 import { useActive, useRoll, useStore, useUpdate } from "../store";
 import { Empty, Field, NumInput, TextArea, TextInput } from "./common";
+import { GameIcon } from "./GameIcon";
 
 function newWeapon(): Weapon {
   return { id: uid(), name: "Новое оружие", attribute: "str", bonus: 0, damage: "1d6", type: "", range: 1.5, description: "", techniques: [] };
@@ -77,7 +78,7 @@ export function WeaponsTab() {
                     <Field label="Доп. бонус">
                       <NumInput value={w.bonus} onChange={(v) => upd(w.id, (x) => void (x.bonus = v))} />
                     </Field>
-                    <Field label={`Урон ${isValidDice(w.damage) ? "" : "⚠ неверная запись"}`}>
+                    <Field label={<>Урон{!isValidDice(w.damage) && <span className="field-warning"><GameIcon className="warn-icon" name="hazard-sign" /> неверная запись</span>}</>}>
                       <TextInput value={w.damage} placeholder="1d6+2" onChange={(v) => upd(w.id, (x) => void (x.damage = v))} />
                     </Field>
                     <Field label="Тип">

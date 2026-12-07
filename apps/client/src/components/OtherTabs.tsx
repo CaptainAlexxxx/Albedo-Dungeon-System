@@ -1,6 +1,8 @@
-import { isValidDice, uid, type Ability, type Item } from "@dnd/engine";
+import { isValidDice, uid, type Ability } from "@dnd/engine";
 import { useActive, useRoll, useStore, useUpdate } from "../store";
 import { Empty, Field, NumInput, TextArea, TextInput } from "./common";
+import { ConditionGlyph } from "./ConditionIcons";
+import { GameIcon } from "./GameIcon";
 
 export function AbilitiesTab() {
   const { c, edit } = useActive();
@@ -39,7 +41,7 @@ export function AbilitiesTab() {
               <Field label="Мана">
                 <NumInput value={a.mp} min={0} onChange={(v) => upd(a.id, (x) => void (x.mp = v))} />
               </Field>
-              <Field label={`Бросок ${a.dice && !isValidDice(a.dice) ? "⚠" : ""}`}>
+              <Field label={<>Бросок{a.dice && !isValidDice(a.dice) && <span className="field-warning"><GameIcon className="warn-icon" name="hazard-sign" /> неверная запись</span>}</>}>
                 <TextInput value={a.dice} placeholder="2d6" onChange={(v) => upd(a.id, (x) => void (x.dice = v))} />
               </Field>
             </div>
@@ -141,50 +143,6 @@ export function ClassTab() {
   );
 }
 
-export function InventoryTab() {
-  const { c, readOnly } = useActive();
-  const update = useUpdate();
-  const upd = (id: string, fn: (i: Item) => void) =>
-    update((ch) => {
-      const i = ch.inventory.find((x) => x.id === id);
-      if (i) fn(i);
-    });
-  // инвентарь редактируется всегда — им пользуются прямо в игре
-  return (
-    <div className="tab-body">
-      <div className="table-head inv-grid">
-        <span>Предмет</span>
-        <span className="center">Кол-во</span>
-        <span>Описание</span>
-        <span />
-      </div>
-      {c.inventory.length === 0 && <Empty>Инвентарь пуст.</Empty>}
-      {readOnly &&
-        c.inventory.map((i) => (
-          <div className="inv-grid inv-row inv-ro" key={i.id}>
-            <span>{i.name}</span>
-            <span className="center">{i.qty}</span>
-            <span className="muted">{i.description}</span>
-            <span />
-          </div>
-        ))}
-      {!readOnly && c.inventory.map((i) => (
-        <div className="inv-grid inv-row" key={i.id}>
-          <TextInput value={i.name} onChange={(v) => upd(i.id, (x) => void (x.name = v))} />
-          <NumInput value={i.qty} min={0} onChange={(v) => upd(i.id, (x) => void (x.qty = v))} />
-          <TextInput value={i.description} onChange={(v) => upd(i.id, (x) => void (x.description = v))} />
-          <button className="btn btn-danger" onClick={() => update((ch) => void (ch.inventory = ch.inventory.filter((x) => x.id !== i.id)))}>
-            ✕
-          </button>
-        </div>
-      ))}
-      {!readOnly && <button className="btn add-btn" onClick={() => update((ch) => void ch.inventory.push({ id: uid(), name: "", qty: 1, description: "" }))}>
-        + Добавить предмет
-      </button>}
-    </div>
-  );
-}
-
 export function ConditionsTab() {
   const { c, rs, readOnly } = useActive();
   const update = useUpdate();
@@ -202,6 +160,7 @@ export function ConditionsTab() {
                 update((ch) => void (ch.conditions = on ? ch.conditions.filter((x) => x !== cd.id) : [...ch.conditions, cd.id]))
               }
             />
+            <span className="condition-badge" aria-hidden="true"><ConditionGlyph condition={cd} /></span>
             <div>
               <b>{cd.name}</b>
               <p className="prose">{cd.description}</p>

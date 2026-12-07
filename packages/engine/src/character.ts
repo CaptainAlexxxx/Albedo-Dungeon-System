@@ -1,5 +1,6 @@
 import { evaluate, type Vars } from "./expr.ts";
-import type { RuleSet } from "./ruleset.ts";
+import { defaultRuleset, type RuleSet } from "./ruleset.ts";
+import type { EquipSlot, ItemPosition, ItemRotation, ItemType } from "./inventory.ts";
 
 export interface Technique {
   id: string;
@@ -40,6 +41,15 @@ export interface Item {
   name: string;
   qty: number;
   description: string;
+  type?: ItemType;
+  image?: string;
+  athletics?: number;
+  /** вес одной штуки в кг */
+  weight?: number;
+  position?: ItemPosition;
+  rotation?: ItemRotation;
+  /** надет в слот экипировки — тогда бонусы предмета действуют */
+  slot?: EquipSlot;
 }
 
 export interface SkillState {
@@ -64,6 +74,7 @@ export interface Character {
   weapons: Weapon[];
   abilities: Ability[];
   inventory: Item[];
+  stash?: Item[];
   conditions: string[];
   personality: { race: string; background: string; traits: string; ideals: string; bonds: string; flaws: string };
   classInfo: { name: string; subclass: string; notes: string };
@@ -81,9 +92,23 @@ export interface ComputedSkill {
 export interface ComputedAttribute {
   id: string;
   name: string;
+  /** значение с учётом штрафов (перевес) */
   value: number;
+  /** значение из анкеты, без штрафов */
+  base: number;
   mod: number;
   skills: ComputedSkill[];
+}
+
+export interface ComputedLoad {
+  /** общий вес предметов в инвентаре (вместе с надетыми), кг */
+  weight: number;
+  capacity: number;
+  /** кг сверх грузоподъёмности, 0 — перевеса нет */
+  over: number;
+  penalty: number;
+  /** характеристика, которую уменьшает штраф */
+  attribute: string;
 }
 
 export interface ComputedSheet {
@@ -98,6 +123,7 @@ export interface ComputedSheet {
   speed: number;
   armorClass: number;
   weaponAttack: Record<string, number>;
+  load: ComputedLoad;
   /** ошибки в формулах (не роняем интерфейс, а показываем) */
   errors: string[];
   vars: Vars;
@@ -138,7 +164,7 @@ export function createCharacter(rs: RuleSet, name = "Новый персонаж
 }
 
 /** Посчитать все производные значения персонажа по правилам. */
-export function computeSheet(c: Character, rs: RuleSet): ComputedSheet {
+export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory): ComputedSheet {
   const errors: string[] = [];
   const f = rs.formulas;
   const safe = (label: string, src: string, vars: Vars): number => {
@@ -156,9 +182,17 @@ export function computeSheet(c: Character, rs: RuleSet): ComputedSheet {
   const prof = safe("Бонус мастерства", f.proficiencyBonus, { level });
   const vars: Vars = { level, prof };
 
+  const base = (id: string) => c.attributes[id] ?? rs.attributes.find((a) => a.id === id)?.default ?? 0;
+  const baseVars: Vars = { ...vars };
+  for (const a of rs.attributes) baseVars[a.id] = base(a.id);
+  for (const a of rs.attributes) baseVars[`${a.id}_mod`] = safe(`Модификатор (${a.name})`, f.attributeMod, { value: base(a.id), level });
+  const load = computeLoad(inventory, rs, baseVars, safe);
+
+  const values: Record<string, number> = {};
   const mods: Record<string, number> = {};
   for (const a of rs.attributes) {
-    const value = c.attributes[a.id] ?? a.default;
+    const value = base(a.id) - (a.id === load.attribute ? load.penalty : 0);
+    values[a.id] = value;
     mods[a.id] = safe(`Модификатор (${a.name})`, f.attributeMod, { value, level });
     vars[a.id] = value;
     vars[`${a.id}_mod`] = mods[a.id];
@@ -168,7 +202,8 @@ export function computeSheet(c: Character, rs: RuleSet): ComputedSheet {
   const attributes: ComputedAttribute[] = rs.attributes.map((a) => ({
     id: a.id,
     name: a.name,
-    value: c.attributes[a.id] ?? a.default,
+    value: values[a.id],
+    base: base(a.id),
     mod: mods[a.id],
     skills: [],
   }));
@@ -182,7 +217,8 @@ export function computeSheet(c: Character, rs: RuleSet): ComputedSheet {
       ranks: st.ranks,
       proficient: st.proficient,
     });
-    const cs: ComputedSkill = { id: s.id, name: s.name, attribute: s.attribute, bonus };
+    const itemBonus = s.id === "athletics" ? inventory.reduce((sum, item) => sum + (item.slot ? item.athletics ?? 0 : 0), 0) : 0;
+    const cs: ComputedSkill = { id: s.id, name: s.name, attribute: s.attribute, bonus: bonus + itemBonus };
     skillById[s.id] = cs;
     attributeById[s.attribute]?.skills.push(cs);
   }
@@ -208,9 +244,41 @@ export function computeSheet(c: Character, rs: RuleSet): ComputedSheet {
     speed: safe("Скорость", f.speed, vars),
     armorClass: safe("КД", f.armorClass, vars),
     weaponAttack,
+    load,
     errors,
     vars,
   };
+}
+
+/** Общий вес предметов: вес штуки × количество. */
+export function itemsWeight(items: Item[]): number {
+  const total = items.reduce((sum, item) => sum + Math.max(0, item.weight ?? 0) * Math.max(0, item.qty ?? 1), 0);
+  return Math.round(total * 100) / 100;
+}
+
+function computeLoad(inventory: Item[], rs: RuleSet, vars: Vars, safe: (label: string, src: string, vars: Vars) => number): ComputedLoad {
+  const rule = rs.encumbrance ?? defaultRuleset.encumbrance!;
+  const weight = itemsWeight(inventory);
+  const capacity = safe("Грузоподъёмность", rule.capacity, vars);
+  const over = Math.max(0, Math.round((weight - capacity) * 100) / 100);
+  const penalty = over > 0 ? Math.max(0, Math.round(safe("Штраф за перевес", rule.penalty, { ...vars, over }))) : 0;
+  return { weight, capacity, over, penalty, attribute: rule.attribute };
+}
+
+/**
+ * Повысить уровень, пока опыта хватает до следующего.
+ * Излишек опыта переходит на новый уровень; отрицательный опыт обрезается до нуля.
+ */
+export function applyXp(c: Character, rs: RuleSet, xp = c.xp): { level: number; xp: number } {
+  let level = c.level;
+  let rest = Math.max(0, xp);
+  for (let guard = 0; guard < 1000; guard++) {
+    const maxXp = computeSheet({ ...c, level }, rs).maxXp;
+    if (!(maxXp > 0) || rest < maxXp) break;
+    rest -= maxXp;
+    level++;
+  }
+  return { level, xp: rest };
 }
 
 /** Применить «Отдых»: вернуть новые HP/MP по формулам правил. */

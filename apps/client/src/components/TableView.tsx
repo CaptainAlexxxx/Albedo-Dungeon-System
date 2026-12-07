@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 
 import { computeSheet, formatMeters, pathLength, uid, type Point, type Token } from "@dnd/engine";
 import { useStore } from "../store";
 import { fetchImage, uploadMap, useNet } from "../net";
+import { GameIcon } from "./GameIcon";
 
 type Tool = "move" | "ruler" | "calibrate";
 interface View {
@@ -47,7 +48,6 @@ export function TableView() {
   const [addOpen, setAddOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const rulerClear = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const mpp = table?.metersPerPixel ?? 0.05;
   const world = table?.map ?? BLANK;
@@ -129,6 +129,7 @@ export function TableView() {
     tokenId?: string;
     start?: Point;
     lastSent?: number;
+    buttons?: number;
     pinch?: { dist: number; center: Point; view: View };
   }>({ pointers: new Map(), mode: null });
 
@@ -167,8 +168,9 @@ export function TableView() {
     if (tool === "move" && t && isGm) setSelected(t.id);
 
     if (tool === "ruler" || tool === "calibrate") {
-      clearTimeout(rulerClear.current);
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       st.mode = "ruler";
+      st.buttons = e.buttons;
       setRuler([p, p]);
       return;
     }
@@ -214,8 +216,19 @@ export function TableView() {
       return;
     }
     if (st.mode === "ruler") {
+      if (e.pointerType === "mouse") {
+        // доп. кнопки мыши при зажатой ЛКМ приходят как pointermove
+        const pressed = e.buttons & ~(st.buttons ?? 0);
+        st.buttons = e.buttons;
+        if (!(e.buttons & 1)) {
+          finishRuler();
+          st.mode = null;
+          return;
+        }
+        if (pressed & 2) addBend();
+      }
       setRuler((r) => {
-        const next = r ? [r[0], p] : [p, p];
+        const next = r ? [...r.slice(0, -1), p] : [p, p];
         if (tool === "ruler") {
           const now = performance.now();
           if (!st.lastSent || now - st.lastSent > 80) {
@@ -241,26 +254,47 @@ export function TableView() {
       if (moved * viewRef.current.scale < 4 && isGm) setSelected(drag.id);
       setDrag(null);
     }
-    if (st.mode === "ruler" && ruler) {
-      if (tool === "calibrate") {
-        const px = pathLength(ruler);
-        if (px > 5) {
-          const answer = prompt("Сколько метров на этом отрезке?", "10");
-          const meters = answer ? Number(answer.replace(",", ".")) : NaN;
-          if (meters > 0) send({ type: "gm:table", patch: { metersPerPixel: meters / px } });
-        }
-        setRuler(null);
-        setTool("move");
-      } else {
-        shareRuler(ruler);
-        rulerClear.current = setTimeout(() => {
-          setRuler(null);
-          shareRuler(null);
-        }, 6000);
-      }
-    }
+    if (st.mode === "ruler") finishRuler();
     st.mode = null;
   };
+
+  // --- линейка: изгиб и завершение ---
+  const addBend = () =>
+    setRuler((r) => {
+      if (!r) return r;
+      const last = r[r.length - 1];
+      const prev = r[r.length - 2];
+      if (prev && Math.hypot(last.x - prev.x, last.y - prev.y) * viewRef.current.scale < 3) return r;
+      return [...r, last];
+    });
+
+  const finishRuler = () => {
+    if (ruler && tool === "calibrate") {
+      const px = pathLength(ruler);
+      if (px > 5) {
+        const answer = prompt("Сколько метров на этом отрезке?", "10");
+        const meters = answer ? Number(answer.replace(",", ".")) : NaN;
+        if (meters > 0) send({ type: "gm:table", patch: { metersPerPixel: meters / px } });
+      }
+      setTool("move");
+    } else {
+      shareRuler(null);
+    }
+    setRuler(null);
+  };
+
+  // Ctrl / Shift во время протяжки — точка изгиба
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || g.current.mode !== "ruler") return;
+      if (e.key === "Control" || e.key === "Shift") {
+        e.preventDefault();
+        addBend();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // --- мастер: токены ---
   const viewCenter = (): Point => {
@@ -310,7 +344,7 @@ export function TableView() {
   if (!table) return <div className="empty">Подключись к мастеру, чтобы увидеть игровой стол.</div>;
 
   return (
-    <div className={`table-viewport tool-${tool}`} ref={vpRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+    <div className={`table-viewport tool-${tool}`} ref={vpRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onContextMenu={(e) => tool !== "move" && e.preventDefault()}>
       <div className="table-world" style={{ width: world.width, height: world.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
         {mapSrc ? <img className="table-map" src={mapSrc} draggable={false} alt="" /> : <div className="table-blank" />}
 
@@ -368,14 +402,14 @@ export function TableView() {
       <div className="table-hud hud-top">
         <div className="segmented segmented-inline">
           <button className={tool === "move" ? "active" : ""} onClick={() => setTool("move")} title="Двигать токены и карту">
-            ✋ Двигать
+            <GameIcon className="btn-icon" name="hand" /> Двигать
           </button>
           <button className={tool === "ruler" ? "active" : ""} onClick={() => setTool("ruler")} title="Измерить расстояние в метрах">
-            📏 Линейка
+            <GameIcon className="btn-icon" name="measure-tape" /> Линейка
           </button>
           {isGm && (
             <button className={tool === "calibrate" ? "active" : ""} onClick={() => setTool("calibrate")} title="Провести линию по известному расстоянию на карте">
-              ⚖ Масштаб
+              <GameIcon className="btn-icon" name="scales" /> Масштаб
             </button>
           )}
         </div>
@@ -386,14 +420,14 @@ export function TableView() {
           <button className="btn" onClick={() => zoomAt(vpRef.current!.clientWidth / 2, vpRef.current!.clientHeight / 2, 0.8)}>
             −
           </button>
-          <button className="btn" onClick={fit} title="Вписать карту">
-            ⤢
+          <button className="btn" onClick={fit} title="Вписать карту" aria-label="Вписать карту">
+            <GameIcon className="btn-icon" name="expand" />
           </button>
         </div>
         {isGm && (
           <div className="row">
             <button className="btn" disabled={uploading} onClick={() => fileRef.current?.click()}>
-              {uploading ? "Загрузка…" : "🗺 Карта"}
+              {uploading ? "Загрузка…" : <><GameIcon className="btn-icon" name="treasure-map" /> Карта</>}
             </button>
             <button className="btn btn-primary" onClick={() => setAddOpen(!addOpen)}>
               + Токен
@@ -412,7 +446,7 @@ export function TableView() {
           </div>
         )}
         {tool === "calibrate" && <div className="hud-hint">Проведи линию по объекту известной длины (например, мост) и введи её длину в метрах.</div>}
-        {tool === "ruler" && <div className="hud-hint">Тяни по карте — расстояние увидят все.</div>}
+        {tool === "ruler" && <div className="hud-hint">Тяни по карте — расстояние увидят все. ПКМ, Ctrl или Shift — точка изгиба.</div>}
         {mapError && <div className="alert alert-error">{mapError}</div>}
       </div>
 
@@ -492,7 +526,7 @@ export function TableView() {
       )}
 
       {!table.map && (
-        <div className="table-hud hud-center muted">{isGm ? "Загрузи карту кнопкой «🗺 Карта» — или ставь токены на пустое поле." : "Мастер ещё не загрузил карту."}</div>
+        <div className="table-hud hud-center muted">{isGm ? "Загрузи карту кнопкой «Карта» — или ставь токены на пустое поле." : "Мастер ещё не загрузил карту."}</div>
       )}
     </div>
   );

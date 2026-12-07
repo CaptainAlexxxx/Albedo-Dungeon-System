@@ -15,6 +15,7 @@ export default defineConfig({
       "/ws": { target: "ws://localhost:8787", ws: true },
       "/api": "http://localhost:8787",
       "/maps": "http://localhost:8787",
+      "/items": "http://localhost:8787",
     },
   },
   plugins: [

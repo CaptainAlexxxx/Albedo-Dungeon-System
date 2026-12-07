@@ -1,6 +1,7 @@
 import { withModifier, type ComputedAttribute } from "@dnd/engine";
 import { useActive, useRoll, useStore, useUpdate } from "../store";
 import { ModBox, NumInput } from "./common";
+import { StatIcon } from "./StatIcons";
 
 function AttributeGroup({ a }: { a: ComputedAttribute }) {
   const { c, rs, edit } = useActive();
@@ -10,12 +11,14 @@ function AttributeGroup({ a }: { a: ComputedAttribute }) {
   return (
     <section className="attr-group">
       <div className="attr-head">
+        <StatIcon id={a.id} className="attr-icon" />
         <span className="attr-name">{a.name}</span>
         <span className="attr-line" />
         {edit ? (
-          <NumInput className="attr-value-input" value={a.value} onChange={(v) => update((ch) => void (ch.attributes[a.id] = v))} />
+          <NumInput className="attr-value-input" value={a.base} onChange={(v) => update((ch) => void (ch.attributes[a.id] = v))} />
         ) : (
-          <span className="attr-value">{a.value}</span>
+          <span className={a.value < a.base ? "attr-value attr-value-penalty" : "attr-value"}
+            title={a.value < a.base ? `${a.base} − ${a.base - a.value} за перевес` : undefined}>{a.value}</span>
         )}
         <ModBox
           value={a.mod}
@@ -38,6 +41,7 @@ function AttributeGroup({ a }: { a: ComputedAttribute }) {
                     }
                   />
                 </label>
+                <StatIcon id={s.id} className="skill-icon" />
                 <span className="skill-name">{s.name}</span>
                 <NumInput
                   className="rank-input"
@@ -51,7 +55,8 @@ function AttributeGroup({ a }: { a: ComputedAttribute }) {
                 className={"skill-chip" + (st.proficient ? " proficient" : "")}
                 onClick={() => doRoll(s.name, withModifier(rs.checkDie, s.bonus), { check: true })}
               >
-                {s.name}
+                <StatIcon id={s.id} className="skill-icon" />
+                <span className="skill-label">{s.name}</span>
               </button>
             )}
             <ModBox value={s.bonus} onClick={() => doRoll(s.name, withModifier(rs.checkDie, s.bonus), { check: true })} />
@@ -67,18 +72,24 @@ export function StatsPanel() {
   const col = (id: string, i: number) => rs.attributes.find((a) => a.id === id)?.column ?? ((i % 2) + 1);
   const left = sheet.attributes.filter((a, i) => col(a.id, i) === 1);
   const right = sheet.attributes.filter((a, i) => col(a.id, i) === 2);
+  // Ряды: напротив каждой характеристики с навыками — следующая из правой колонки;
+  // характеристика без навыков (Удача) прилипает снизу к предыдущей в своей колонке.
+  const rows: [ComputedAttribute[], ComputedAttribute[]][] = [];
+  let next = 0;
+  for (const a of left) {
+    const last = rows[rows.length - 1];
+    if (a.skills.length === 0 && last) last[0].push(a);
+    else rows.push([[a], a.skills.length > 0 && right[next] ? [right[next++]] : []]);
+  }
+  for (; next < right.length; next++) rows.push([[], [right[next]]]);
   return (
     <div className="stats-panel">
-      <div className="stats-col">
-        {left.map((a) => (
-          <AttributeGroup key={a.id} a={a} />
-        ))}
-      </div>
-      <div className="stats-col">
-        {right.map((a) => (
-          <AttributeGroup key={a.id} a={a} />
-        ))}
-      </div>
+      {rows.map(([l, r], i) => (
+        <div className="stats-row" key={l[0]?.id ?? r[0]?.id ?? i}>
+          <div className="stats-cell">{l.map((a) => <AttributeGroup key={a.id} a={a} />)}</div>
+          <div className="stats-cell">{r.map((a) => <AttributeGroup key={a.id} a={a} />)}</div>
+        </div>
+      ))}
     </div>
   );
 }

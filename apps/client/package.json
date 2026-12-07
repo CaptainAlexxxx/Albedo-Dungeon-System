@@ -7,7 +7,8 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "icons": "node scripts/game-icons.mjs"
   },
   "dependencies": {
     "@dnd/engine": "*",
@@ -16,6 +17,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@iconify-json/game-icons": "^1.2.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

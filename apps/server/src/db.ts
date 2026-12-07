@@ -52,8 +52,11 @@ export class CampaignDb {
     return { playerId, playerName, character: c, receivedAt };
   }
 
-  listCharacters(): StoredCharacter[] {
-    const rows = this.db.prepare("SELECT player_id, player_name, data, received_at FROM characters ORDER BY player_name").all() as {
+  listCharacters(playerId?: string): StoredCharacter[] {
+    const fields = "SELECT player_id, player_name, data, received_at FROM characters";
+    const rows = (playerId === undefined
+      ? this.db.prepare(`${fields} ORDER BY player_name`).all()
+      : this.db.prepare(`${fields} WHERE player_id = ?`).all(playerId)) as {
       player_id: string;
       player_name: string;
       data: string;
@@ -65,6 +68,18 @@ export class CampaignDb {
       character: JSON.parse(r.data) as Character,
       receivedAt: r.received_at,
     }));
+  }
+
+  getCharacter(id: string): StoredCharacter | undefined {
+    const r = this.db.prepare("SELECT player_id, player_name, data, received_at FROM characters WHERE id = ?").get(id) as
+      | { player_id: string; player_name: string; data: string; received_at: number }
+      | undefined;
+    if (r) return { playerId: r.player_id, playerName: r.player_name, character: JSON.parse(r.data) as Character, receivedAt: r.received_at };
+  }
+
+  updateCharacter(c: Character) {
+    this.db.prepare("UPDATE characters SET data = ?, updated_at = ? WHERE id = ?")
+      .run(JSON.stringify(c), c.updatedAt, c.id);
   }
 
   getKv<T>(key: string): T | undefined {

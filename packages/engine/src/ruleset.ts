@@ -65,6 +65,17 @@ export interface RuleSet {
   formulas: RuleFormulas;
   /** что восстанавливает «Отдых»: ресурс → формула нового значения */
   rest: { hp: string; mp: string };
+  /** перевес: автоматическое состояние, когда груз тяжелее грузоподъёмности */
+  encumbrance?: EncumbranceRule;
+}
+
+export interface EncumbranceRule {
+  /** грузоподъёмность в кг; переменные как у maxHp */
+  capacity: string;
+  /** штраф к характеристике; + переменная over (кг сверх грузоподъёмности) */
+  penalty: string;
+  /** какую характеристику уменьшает штраф */
+  attribute: string;
 }
 
 export const defaultRuleset: RuleSet = {
@@ -133,4 +144,9 @@ export const defaultRuleset: RuleSet = {
     weaponAttack: "attrMod + bonus",
   },
   rest: { hp: "maxHp", mp: "maxMp" },
+  encumbrance: {
+    capacity: "str * 5",
+    penalty: "ceil(over / 5)",
+    attribute: "dex",
+  },
 };

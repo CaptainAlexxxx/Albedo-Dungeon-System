@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
   applyRest,
+  arrangeInventory,
   computeSheet,
   createCharacter,
   defaultRuleset,
@@ -14,6 +15,7 @@ import {
   type RollLogEntry,
   type RuleSet,
 } from "@dnd/engine";
+import { updateGmCharacter, useNet } from "./net";
 
 export type RollMode = "normal" | "adv" | "dis";
 
@@ -64,7 +66,7 @@ export const useStore = create<State>()(
           if (!cur) return s;
           const next = structuredClone(cur);
           fn(next);
-          next.updatedAt = Date.now();
+          next.updatedAt = Math.max(Date.now(), cur.updatedAt + 1);
           return { characters: { ...s.characters, [next.id]: next } };
         }),
       select: (id) => set({ activeId: id }),
@@ -93,7 +95,10 @@ export const useStore = create<State>()(
       rest: () =>
         set((s) => {
           const c = s.characters[s.activeId];
-          return c ? { characters: { ...s.characters, [c.id]: applyRest(c, s.ruleset) } } : s;
+          if (!c) return s;
+          const next = applyRest(c, s.ruleset);
+          next.updatedAt = Math.max(next.updatedAt, c.updatedAt + 1);
+          return { characters: { ...s.characters, [c.id]: next } };
         }),
       doRoll: (label, notation, opts) => {
         const s = get();
@@ -145,28 +150,28 @@ export const useStore = create<State>()(
 );
 
 /**
- * Если лист обёрнут в SheetContext — показываем переданного персонажа только для чтения
- * (так мастер смотрит анкеты игроков). Иначе — активный персонаж из локального хранилища.
+ * В контексте лист показывает анкету кампании. Без контекста — локального персонажа.
  */
 export const SheetContext = createContext<{ c: Character } | null>(null);
 
-export function useActive(): { c: Character; sheet: ComputedSheet; rs: RuleSet; edit: boolean; readOnly: boolean } {
+export function useActive(): { c: Character; sheet: ComputedSheet; rs: RuleSet; edit: boolean; readOnly: boolean; campaignSheet: boolean } {
   const ctx = useContext(SheetContext);
   const own = useStore((s) => s.characters[s.activeId] ?? Object.values(s.characters)[0]);
   const rs = useStore((s) => s.ruleset);
   const editMode = useStore((s) => s.editMode);
   const c = ctx?.c ?? own;
-  const sheet = useMemo(() => computeSheet(c, rs), [c, rs]);
-  return { c, sheet, rs, edit: ctx ? false : editMode, readOnly: !!ctx };
+  const role = useNet((s) => s.role);
+  const bag = useNet((s) => !ctx && s.inventory && Object.hasOwn(s.inventory.bags, c.id) ? s.inventory.bags[c.id] : undefined);
+  const sheet = useMemo(() => computeSheet(c, rs, ctx ? c.inventory : bag ?? arrangeInventory(c.inventory ?? [], c.stash).placed), [c, rs, ctx, bag]);
+  const readOnly = !!ctx && role !== "gm";
+  return { c, sheet, rs, edit: ctx ? !readOnly : editMode, readOnly, campaignSheet: !!ctx };
 }
 
-const noop = () => {};
-
-/** Изменение персонажа; в режиме просмотра чужой анкеты ничего не делает. */
+/** Изменение выбранной анкеты кампании или активной локальной анкеты. */
 export function useUpdate(): State["update"] {
   const ctx = useContext(SheetContext);
   const update = useStore((s) => s.update);
-  return ctx ? noop : update;
+  return ctx ? (fn) => updateGmCharacter(ctx.c.id, fn) : update;
 }
 
 /** Бросок от имени показанного персонажа. */

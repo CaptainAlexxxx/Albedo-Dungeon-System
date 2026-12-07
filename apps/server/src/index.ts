@@ -16,17 +16,21 @@ import { networkInterfaces } from "node:os";
 import { extname, join, normalize, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer, type WebSocket } from "ws";
-import type { CampaignSettings, ClientMessage, Point, RollLogEntry, ServerMessage, TableState, Token } from "@dnd/engine";
+import { cleanWeight, isEquipSlot, ITEM_TYPES, type CampaignSettings, type ClientMessage, type InventoryAction, type ItemType, type Point, type RollLogEntry, type ServerMessage, type StoredCharacter, type TableState, type Token } from "@dnd/engine";
 import { configPath, DATA_DIR, loadConfig, saveConfig } from "./config.ts";
 import { CampaignDb } from "./db.ts";
 import { DiscordWebhook } from "./discord.ts";
+import { CampaignInventory } from "./inventory.ts";
 
 const cfg = loadConfig();
 const db = new CampaignDb();
 const discord = new DiscordWebhook(cfg.discordWebhookUrl);
+const inventory = new CampaignInventory(db);
 
 const MAPS_DIR = join(DATA_DIR, "maps");
+const ITEMS_DIR = join(DATA_DIR, "items");
 mkdirSync(MAPS_DIR, { recursive: true });
+mkdirSync(ITEMS_DIR, { recursive: true });
 let table: TableState = db.getKv<TableState>("table") ?? { map: null, metersPerPixel: 0.05, tokens: [] };
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 const saveTable = () => {
@@ -53,12 +57,65 @@ const CORS = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const MAP_EXT: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
+const ITEM_IMAGE_LIMIT = 5 * 1024 * 1024;
 
 const http = createServer((req, res) => {
   const url = new URL(req.url ?? "/", "http://x");
   if (req.method === "OPTIONS") {
     res.writeHead(204, CORS);
     res.end();
+    return;
+  }
+  if (url.pathname === "/api/items" && req.method === "POST") {
+    const mime = String(req.headers["content-type"]);
+    const name = str(url.searchParams.get("name"), 120).trim();
+    const type = url.searchParams.get("type") as ItemType | null;
+    const weight = cleanWeight(url.searchParams.get("weight"));
+    const reject = (status: number, message: string) => {
+      res.writeHead(status, { ...CORS, "Content-Type": "text/plain; charset=utf-8" });
+      res.end(message);
+    };
+    if (req.headers["x-gm-key"] !== cfg.gmKey) return reject(403, "Неверный ключ мастера");
+    if (!Object.hasOwn(MAP_EXT, mime)) return reject(415, "Нужна картинка JPG, PNG или WEBP");
+    if (!name || !type || !Object.hasOwn(ITEM_TYPES, type)) return reject(400, "Укажи название и тип предмета");
+    if (Number(req.headers["content-length"]) > ITEM_IMAGE_LIMIT) return reject(413, "Максимальный размер картинки — 5 МБ");
+
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size <= ITEM_IMAGE_LIMIT) chunks.push(chunk);
+      else if (!res.writableEnded) reject(413, "Максимальный размер картинки — 5 МБ");
+    });
+    req.on("end", () => {
+      if (res.writableEnded) return;
+      const data = Buffer.concat(chunks);
+      if (!isItemImage(data, mime)) return reject(415, "Файл не соответствует формату картинки");
+      const filename = createHash("sha256").update(data).digest("hex") + MAP_EXT[mime];
+      const item = { id: randomUUID(), name, qty: 1, description: "", type, image: `/items/${filename}`, athletics: 1, weight };
+      try {
+        writeFileSync(join(ITEMS_DIR, filename), data);
+        inventory.addDraft(item);
+      } catch (error) {
+        console.error(error);
+        return reject(500, "Не удалось сохранить предмет");
+      }
+      toGms({ type: "gm:itemDrafts", drafts: inventory.drafts() });
+      res.writeHead(201, { ...CORS, "Content-Type": "application/json" });
+      res.end(JSON.stringify(item));
+    });
+    return;
+  }
+  if (req.method === "GET" && url.pathname.startsWith("/items/")) {
+    const match = /^\/items\/([a-f0-9]{64}\.(jpg|png|webp))$/.exec(url.pathname);
+    const file = match && join(ITEMS_DIR, match[1]);
+    if (!file || !existsSync(file)) {
+      res.writeHead(404, CORS);
+      res.end();
+      return;
+    }
+    res.writeHead(200, { ...CORS, "Content-Type": match[2] === "jpg" ? "image/jpeg" : `image/${match[2]}`, "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=31536000, immutable" });
+    createReadStream(file).pipe(res);
     return;
   }
   // загрузка карты мастером: POST /api/map, тело — картинка
@@ -146,6 +203,47 @@ const settings = (): CampaignSettings => ({
 const str = (v: unknown, max: number) => String(v ?? "").slice(0, max);
 const num = (v: unknown, def = 0) => (Number.isFinite(Number(v)) ? Number(v) : def);
 
+function isItemImage(data: Buffer, mime: string): boolean {
+  if (mime === "image/jpeg") return data.length > 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+  if (mime === "image/png") return data.length > 8 && data.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"));
+  return data.length > 12 && data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP";
+}
+
+function validInventoryAction(action: InventoryAction | undefined): action is InventoryAction {
+  if (!action) return false;
+  switch (action.kind) {
+    case "saveNote": {
+      const item = action.item;
+      return !!item && typeof item.id === "string" && item.id.length > 0 && item.id.length <= 64 &&
+        typeof item.name === "string" && typeof item.description === "string" && Number.isFinite(item.qty);
+    }
+    case "move":
+      return typeof action.itemId === "string" && !!action.position && Number.isInteger(action.position.x) && Number.isInteger(action.position.y) &&
+        (action.rotation === undefined || [0, 1, 2, 3].includes(action.rotation)) &&
+        (action.container === undefined || action.container === "bag" || action.container === "stash");
+    case "discard":
+      return typeof action.itemId === "string" && (action.container === "bag" || action.container === "stash");
+    case "equip":
+      return typeof action.itemId === "string" && isEquipSlot(action.slot);
+    case "unequip":
+      return typeof action.itemId === "string";
+    case "store":
+    case "retrieve":
+    case "deleteNote":
+      return typeof action.itemId === "string";
+    default:
+      return false;
+  }
+}
+
+function publishInventory(target: StoredCharacter) {
+  const snapshot = inventory.snapshot(target.playerId);
+  for (const [ws, session] of sessions) {
+    if (session.role === "player" && session.playerId === target.playerId) send(ws, { type: "inventory", inventory: snapshot });
+  }
+  toGms({ type: "character:changed", character: inventory.withInventory(target) });
+}
+
 const tableFor = (role: Session["role"]): TableState =>
   role === "gm" ? table : { ...table, tokens: table.tokens.filter((t) => !t.hidden) };
 const broadcastTable = () => {
@@ -206,6 +304,8 @@ wss.on("connection", (ws) => {
         if (!msg.playerId) return send(ws, { type: "error", message: "Нет id игрока" });
         Object.assign(s, { role: "player", playerId: str(msg.playerId, 64), playerName: str(msg.playerName, 60) || "Игрок" });
         send(ws, { type: "welcome", role: "player", campaignName: cfg.campaignName, playerId: s.playerId });
+        send(ws, { type: "character:sync", characters: db.listCharacters(s.playerId!).map((entry) => entry.character) });
+        send(ws, { type: "inventory", inventory: inventory.snapshot(s.playerId!) });
         send(ws, { type: "rolls", entries: db.recentRolls<RollLogEntry>() });
         send(ws, { type: "table", state: tableFor("player") });
         presence();
@@ -218,7 +318,10 @@ wss.on("connection", (ws) => {
         s.role = "gm";
         send(ws, { type: "welcome", role: "gm", campaignName: cfg.campaignName });
         send(ws, { type: "settings", settings: settings() });
-        send(ws, { type: "characters", characters: db.listCharacters() });
+        const characters = db.listCharacters();
+        for (const character of characters) if (inventory.register(character)) publishInventory(character);
+        send(ws, { type: "characters", characters: characters.map((character) => inventory.withInventory(character)) });
+        send(ws, { type: "gm:itemDrafts", drafts: inventory.drafts() });
         send(ws, { type: "rolls", entries: db.recentRolls<RollLogEntry>() });
         send(ws, { type: "table", state: table });
         presence();
@@ -229,10 +332,68 @@ wss.on("connection", (ws) => {
       case "character:update": {
         if (s.role !== "player") return send(ws, { type: "error", message: "Сначала подключись к кампании" });
         const c = msg.character;
-        if (!c?.id || typeof c.updatedAt !== "number") return send(ws, { type: "error", message: "Некорректная анкета" });
+        if (!c?.id || !Number.isFinite(c.updatedAt)) return send(ws, { type: "error", message: "Некорректная анкета" });
+        const existing = db.getCharacter(c.id);
+        if (existing && existing.playerId !== s.playerId) return send(ws, { type: "error", message: "Анкета принадлежит другому игроку" });
+        if (existing && msg.baseUpdatedAt !== undefined && existing.character.updatedAt > msg.baseUpdatedAt) {
+          return send(ws, { type: "character:sync", characters: [existing.character] });
+        }
         const stored = db.upsertCharacter(s.playerId!, s.playerName!, c);
         send(ws, { type: "character:ack", id: c.id, updatedAt: c.updatedAt });
-        if (stored) toGms({ type: "character:changed", character: stored });
+        const target = stored ?? db.getCharacter(c.id);
+        if (target && target.playerId === s.playerId) {
+          if (inventory.register(target)) publishInventory(target);
+          else if (stored) toGms({ type: "character:changed", character: inventory.withInventory(stored) });
+        }
+        return;
+      }
+
+      case "gm:updateCharacter": {
+        if (s.role !== "gm") return send(ws, { type: "error", message: "Чужую анкету редактирует мастер" });
+        const target = db.getCharacter(msg.id);
+        if (!target) return send(ws, { type: "error", message: "Персонаж не найден" });
+        const { patch } = msg;
+        if (!patch || typeof patch !== "object" || Array.isArray(patch) || Object.keys(patch).some((key) =>
+          ["id", "rulesetId", "updatedAt", "inventory", "stash"].includes(key) ||
+          (key !== "avatar" && !Object.hasOwn(target.character, key)))) {
+          return send(ws, { type: "error", message: "Некорректные поля анкеты" });
+        }
+        const character = {
+          ...target.character,
+          ...patch,
+          updatedAt: Math.max(Date.now(), target.character.updatedAt + 1),
+        };
+        db.updateCharacter(character);
+        toGms({ type: "character:changed", character: inventory.withInventory({ ...target, character }), editId: msg.editId });
+        for (const [client, session] of sessions) {
+          if (session.role === "player" && session.playerId === target.playerId) {
+            send(client, { type: "character:sync", characters: [character] });
+          }
+        }
+        return;
+      }
+
+      case "gm:giveItem": {
+        if (s.role !== "gm") return send(ws, { type: "inventory:error", message: "Предметы выдаёт мастер" });
+        const target = db.getCharacter(str(msg.characterId, 64));
+        if (!target) return send(ws, { type: "inventory:error", message: "Персонаж не найден" });
+        const error = inventory.give(str(msg.itemId, 64), target);
+        if (error) return send(ws, { type: "inventory:error", message: error });
+        publishInventory(target);
+        toGms({ type: "gm:itemDrafts", drafts: inventory.drafts() });
+        send(ws, { type: "info", message: `Предмет выдан персонажу «${target.character.name}»` });
+        return;
+      }
+
+      case "inventory:change": {
+        const target = typeof msg.characterId === "string" ? db.getCharacter(msg.characterId) : undefined;
+        if (!target || (s.role !== "gm" && (s.role !== "player" || target.playerId !== s.playerId))) {
+          return send(ws, { type: "inventory:error", message: "Инвентарь доступен владельцу персонажа и мастеру" });
+        }
+        if (!validInventoryAction(msg.action)) return send(ws, { type: "inventory:error", message: "Некорректное действие" });
+        const error = inventory.change(target, msg.action);
+        if (error) return send(ws, { type: "inventory:error", message: error });
+        publishInventory(target);
         return;
       }
 

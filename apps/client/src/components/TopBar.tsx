@@ -23,7 +23,9 @@ export function TopBar(props: { view: View; setView: (v: View) => void; onConnec
   const fileRef = useRef<HTMLInputElement>(null);
 
   const exportJson = () => {
-    const blob = new Blob([JSON.stringify(c, null, 2)], { type: "application/json" });
+    const bags = useNet.getState().inventory?.bags;
+    const character = bags && Object.hasOwn(bags, c.id) ? { ...c, inventory: bags[c.id], stash: undefined } : c;
+    const blob = new Blob([JSON.stringify(character, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `${c.name || "character"}.json`;
@@ -52,7 +54,7 @@ export function TopBar(props: { view: View; setView: (v: View) => void; onConnec
         <StatusDot /> {status === "online" ? campaignName || "Онлайн" : status === "connecting" ? "Подключаюсь…" : status === "error" && autoConnect ? "Нет связи…" : "Подключиться"}
         {pending > 0 && <span className="chip" title="Изменения ждут отправки мастеру">⟳ {pending}</span>}
       </button>
-      {props.view === "sheet" && (<>
+      {props.view === "sheet" && role !== "gm" && (<>
       <select className="char-select" value={c.id} onChange={(e) => select(e.target.value)}>
         {Object.values(characters).map((ch) => (
           <option key={ch.id} value={ch.id}>

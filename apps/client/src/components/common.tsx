@@ -9,18 +9,20 @@ export function NumInput(props: {
   max?: number;
   className?: string;
   title?: string;
+  /** дробные числа (клавиатура с запятой) */
+  decimal?: boolean;
 }) {
   const [text, setText] = useState(String(props.value));
   useEffect(() => setText(String(props.value)), [props.value]);
   return (
     <input
       className={"num-input " + (props.className ?? "")}
-      inputMode="numeric"
+      inputMode={props.decimal ? "decimal" : "numeric"}
       title={props.title}
       value={text}
       onChange={(e) => {
         setText(e.target.value);
-        const n = Number(e.target.value);
+        const n = Number(e.target.value.replace(",", "."));
         if (e.target.value.trim() !== "" && Number.isFinite(n)) {
           let v = n;
           if (props.min !== undefined) v = Math.max(props.min, v);
@@ -66,7 +68,7 @@ export function ModBox(props: { value: number; onClick?: () => void; title?: str
   );
 }
 
-export function Field(props: { label: string; children: ReactNode }) {
+export function Field(props: { label: ReactNode; children: ReactNode }) {
   return (
     <label className="field">
       <span className="field-label">{props.label}</span>

@@ -19,6 +19,7 @@ npm run dev        # приложение: http://localhost:5173 (и по IP в 
 npm test           # тесты движка
 npm run build      # сборка PWA в apps/client/dist
 npm run server     # сервер мастера: http://localhost:8787
+npm run gm         # сервер мастера + автопересборка PWA и автоперезапуск сервера при правках
 ```
 
 При первом запуске сервер создаёт `apps/server/data/config.json` с кодом кампании для игроков,
@@ -36,7 +37,7 @@ npm run server     # сервер мастера: http://localhost:8787
 
 ## Игра по сети
 
-1. Мастер: `npm run build`, затем `npm run server`. В консоли будут **код для игроков** и **ключ мастера**.
+1. Мастер: `npm run gm` (или `npm run build`, затем `npm run server`). В консоли будут **код для игроков** и **ключ мастера**.
 2. Открыть сервер в интернет (бесплатный статический домен ngrok):
    ```powershell
    ngrok http 8787 --url=<твой-домен>.ngrok-free.app
@@ -49,6 +50,19 @@ npm run server     # сервер мастера: http://localhost:8787
 
 Анкеты хранятся на устройстве игрока. Правки без связи копятся (счётчик ⟳ на кнопке) и уходят
 мастеру автоматически при следующем подключении. Броски видят все подключённые, и они уходят в Discord.
+
+## Приложение на GitHub Pages (без установки)
+
+Игроку не нужны ни Node.js, ни git: только браузер и ссылка.
+
+1. Залить репозиторий на GitHub, затем Settings → Pages → Source: **GitHub Actions**.
+2. После каждого пуша в `main`/`master` workflow `.github/workflows/pages.yml` гоняет тесты,
+   собирает PWA и выкладывает её на `https://<ник>.github.io/<репозиторий>/`.
+3. Игрок открывает ссылку в Chrome/Edge (на Android — Chrome) → «Установить» / «Добавить на главный экран».
+   Дальше приложение работает и без интернета, лист хранится на устройстве.
+4. Для игры: «Подключиться» → в поле адреса вписать **ngrok-адрес мастера** (`https://….ngrok-free.app`).
+   Адрес `http://192.168.x.x:8787` со страницы GitHub Pages не подойдёт: браузер не пускает
+   с https-страницы на http-сервер. В локальной сети открывай приложение прямо с сервера мастера.
 
 ## Игровой стол
 
@@ -64,3 +78,15 @@ npm run server     # сервер мастера: http://localhost:8787
 - Управление: перетаскивание — двигать карту, колесо или два пальца — масштаб, ⤢ — вписать карту.
 
 Данные мастера: `apps/server/data/` (`config.json` — настройки, `campaign.db` — анкеты и броски).
+
+## Иконки
+
+Все иконки берутся с [game-icons.net](https://game-icons.net) (авторы Lorc, Delapouite и другие, лицензия [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Ссылка на авторов показана внизу приложения.
+
+Чтобы добавить иконку: найди её на сайте, впиши имя (последнюю часть адреса, например `broadsword`) в список `ICONS` в `apps/client/scripts/game-icons.mjs` и запусти:
+
+```
+npm run icons -w @dnd/client
+```
+
+Скрипт берёт иконки из пакета `@iconify-json/game-icons` и записывает их в `apps/client/src/gameIcons.ts`. В интерфейсе: `<GameIcon name="broadsword" />` из `components/GameIcon.tsx`.

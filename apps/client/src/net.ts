@@ -10,9 +10,15 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
+  rearrangePlayerInventory,
   uid,
   type CampaignSettings,
+  type Character,
+  type CharacterPatch,
   type ClientMessage,
+  type Item,
+  type ItemType,
+  type PlayerInventory,
   type RulerState,
   type ServerMessage,
   type StoredCharacter,
@@ -49,6 +55,9 @@ interface NetState extends NetSettings {
   gmCharacters: Record<string, StoredCharacter>;
   online: string[];
   settings: CampaignSettings | null;
+  itemDrafts: Item[];
+  inventory: PlayerInventory | null;
+  inventoryError: string;
   // игровой стол
   table: TableState | null;
   rulers: Record<string, RulerState>;
@@ -66,6 +75,9 @@ let pingTimer: ReturnType<typeof setInterval> | undefined;
 let retryDelay = 1000;
 /** пользователь сам нажал «Отключиться» или сервер отказал (неверный код) — не переподключаемся */
 let stopRetry = false;
+let playerReady = false;
+const playerUploads = new Set<string>();
+const gmEdits = new Map<string, { id: string; patch: CharacterPatch }[]>();
 
 /** HTTP-адрес сервера мастера (для карт и загрузки). */
 export function httpBase(url: string): string {
@@ -75,12 +87,32 @@ export function httpBase(url: string): string {
   return u.toString().replace(/\/$/, "");
 }
 
-/** Загрузить картинку с сервера мастера (заголовок обходит страницу-предупреждение ngrok). */
-export async function fetchImage(path: string): Promise<string> {
+/** Загрузить картинку с сервера мастера, включая подключение через ngrok. */
+export async function fetchImage(path: string, signal?: AbortSignal): Promise<string> {
   if (path.startsWith("data:")) return path;
-  const res = await fetch(httpBase(useNet.getState().url) + path, { headers: { "ngrok-skip-browser-warning": "1" } });
-  if (!res.ok) throw new Error(`Карта не загрузилась (${res.status})`);
+  const res = await fetch(httpBase(useNet.getState().url) + path, { headers: { "ngrok-skip-browser-warning": "1" }, signal });
+  if (!res.ok) throw new Error(`Картинка не загрузилась (${res.status})`);
   return URL.createObjectURL(await res.blob());
+}
+
+export async function generateItem(file: File, name: string, type: ItemType, weight = 0): Promise<Item> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Нужна картинка JPG, PNG или WEBP");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Максимальный размер картинки — 5 МБ");
+  const { url, gmKey } = useNet.getState();
+  try {
+    const image = await createImageBitmap(file);
+    image.close();
+  } catch {
+    throw new Error("Не удалось открыть картинку");
+  }
+  const query = new URLSearchParams({ name, type, weight: String(weight) });
+  const res = await fetch(`${httpBase(url)}/api/items?${query}`, {
+    method: "POST",
+    headers: { "Content-Type": file.type, "x-gm-key": gmKey, "ngrok-skip-browser-warning": "1" },
+    body: file,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json() as Promise<Item>;
 }
 
 /** Мастер: отправить файл карты на сервер, вернуть её путь и размеры. */
@@ -125,10 +157,17 @@ export const useNet = create<NetState>()(
       gmCharacters: {},
       online: [],
       settings: null,
+      itemDrafts: [],
+      inventory: null,
+      inventoryError: "",
       table: null,
       rulers: {},
 
-      configure: (patch) => set(patch),
+      configure: (patch) => set((s) => {
+        const changedCampaign = (patch.url !== undefined && patch.url !== s.url) ||
+          (patch.code !== undefined && patch.code !== s.code) || (patch.playerId !== undefined && patch.playerId !== s.playerId);
+        return changedCampaign ? { ...patch, inventory: null, acked: {} } : patch;
+      }),
 
       toggleLinked: (id) => {
         const linked = get().linked.includes(id) ? get().linked.filter((x) => x !== id) : [...get().linked, id];
@@ -145,9 +184,13 @@ export const useNet = create<NetState>()(
       disconnect: () => {
         stopRetry = true;
         clearTimeout(retryTimer);
+        clearInterval(pingTimer);
         set({ autoConnect: false });
         ws?.close();
         ws = null;
+        playerReady = false;
+        playerUploads.clear();
+        gmEdits.clear();
         set({ status: "off", role: null, error: "", info: "" });
       },
 
@@ -163,7 +206,10 @@ export const useNet = create<NetState>()(
           set({ status: "error", error: "Неверный адрес сервера" });
           return;
         }
-        set({ status: "connecting", error: "", info: "" });
+        playerReady = false;
+        playerUploads.clear();
+        gmEdits.clear();
+        set({ status: "connecting", error: "", info: "", inventoryError: "", itemDrafts: [], gmCharacters: {} });
         const sock = new WebSocket(url);
         ws = sock;
 
@@ -202,7 +248,11 @@ export const useNet = create<NetState>()(
     }),
     {
       name: "dnd-net",
-      version: 1,
+      version: 2,
+      migrate: (persisted) => {
+        const state = persisted as NetSettings & Pick<NetState, "inventory">;
+        return state.inventory ? { ...state, inventory: rearrangePlayerInventory(state.inventory) } : state;
+      },
       partialize: (s) => ({
         url: s.url,
         code: s.code,
@@ -213,6 +263,7 @@ export const useNet = create<NetState>()(
         gmKey: s.gmKey,
         asGm: s.asGm,
         autoConnect: s.autoConnect,
+        inventory: s.inventory,
       }),
     },
   ),
@@ -223,7 +274,17 @@ function handle(msg: ServerMessage) {
   switch (msg.type) {
     case "welcome":
       set({ status: "online", role: msg.role, campaignName: msg.campaignName, error: "", autoConnect: true });
-      if (msg.role === "player") syncNow();
+      return;
+    case "inventory":
+      playerReady = true;
+      set({ inventory: msg.inventory, inventoryError: "" });
+      scheduleSync();
+      return;
+    case "inventory:error":
+      set({ inventoryError: msg.message });
+      return;
+    case "gm:itemDrafts":
+      set({ itemDrafts: msg.drafts, inventoryError: "" });
       return;
     case "error":
       // ошибка входа — не долбим сервер повторами
@@ -237,17 +298,59 @@ function handle(msg: ServerMessage) {
       set({ info: msg.message });
       return;
     case "character:ack": {
+      playerUploads.delete(msg.id);
       const acked = useNet.getState().acked;
       if ((acked[msg.id] ?? 0) < msg.updatedAt) set({ acked: { ...acked, [msg.id]: msg.updatedAt } });
+      scheduleSync();
+      return;
+    }
+    case "character:sync": {
+      const { linked, acked } = useNet.getState();
+      const versions = { ...acked };
+      const characters = { ...useStore.getState().characters };
+      let changed = false;
+      let conflict = false;
+      for (const character of msg.characters) {
+        const { id, updatedAt } = character;
+        playerUploads.delete(id);
+        const local = characters[id];
+        const base = acked[id] ?? 0;
+        if (!linked.includes(id) || !local || updatedAt <= base) continue;
+        if (local.updatedAt > base && local.updatedAt !== updatedAt) conflict = true;
+        characters[id] = character;
+        versions[id] = updatedAt;
+        changed = true;
+      }
+      if (changed) {
+        set(conflict ? { acked: versions, error: "Анкета изменилась на сервере. Загружена серверная версия." } : { acked: versions });
+        useStore.setState({ characters });
+      }
+      scheduleSync();
       return;
     }
     case "characters":
       set({ gmCharacters: Object.fromEntries(msg.characters.map((c) => [c.character.id, c])) });
       return;
-    case "character:changed":
-      set((s) => ({ gmCharacters: { ...s.gmCharacters, [msg.character.character.id]: msg.character } }));
+    case "character:changed": {
+      const { character } = msg.character;
+      const pending = gmEdits.get(character.id)?.filter((edit) => edit.id !== msg.editId) ?? [];
+      if (pending.length) gmEdits.set(character.id, pending);
+      else gmEdits.delete(character.id);
+      const visible = Object.assign({ ...character }, ...pending.map((edit) => edit.patch));
+      set((s) => {
+        const gmCharacters = { ...s.gmCharacters };
+        for (const entry of Object.values(s.gmCharacters)) {
+          if (entry.character.id !== character.id && entry.playerId === msg.character.playerId) {
+            gmCharacters[entry.character.id] = { ...entry, character: { ...entry.character, stash: character.stash } };
+          }
+        }
+        gmCharacters[character.id] = { ...msg.character, character: visible };
+        return { gmCharacters };
+      });
       return;
+    }
     case "character:deleted":
+      gmEdits.delete(msg.id);
       set((s) => {
         const rest = { ...s.gmCharacters };
         delete rest[msg.id];
@@ -287,6 +390,29 @@ function handle(msg: ServerMessage) {
   }
 }
 
+export function updateGmCharacter(id: string, change: (character: Character) => void) {
+  const { gmCharacters, role, send } = useNet.getState();
+  const stored = gmCharacters[id];
+  if (role !== "gm" || !stored) return;
+  const { character } = stored;
+  const next = structuredClone(character);
+  change(next);
+  const fields = Object.keys(next) as (keyof Character)[];
+  const patch: CharacterPatch = Object.fromEntries(fields.flatMap((key) => {
+    if (key === "id" || key === "rulesetId" || key === "updatedAt" || key === "inventory" || key === "stash" ||
+      JSON.stringify(next[key]) === JSON.stringify(character[key])) return [];
+    return [[key, next[key]]];
+  }));
+  if (!Object.keys(patch).length) return;
+  const editId = uid();
+  if (!send({ type: "gm:updateCharacter", id, editId, patch })) {
+    useNet.setState({ error: "Соединение потеряно. Изменение анкеты не сохранено." });
+    return;
+  }
+  gmEdits.set(id, [...(gmEdits.get(id) ?? []), { id: editId, patch }]);
+  useNet.setState({ gmCharacters: { ...gmCharacters, [id]: { ...stored, character: { ...character, ...patch } } } });
+}
+
 /** Анкеты, которые изменились, но ещё не подтверждены сервером. */
 export function pendingIds(): string[] {
   const { linked, acked } = useNet.getState();
@@ -296,9 +422,15 @@ export function pendingIds(): string[] {
 
 function syncNow() {
   const net = useNet.getState();
-  if (net.role !== "player") return;
+  if (net.role !== "player" || !playerReady) return;
+  const bags = net.inventory?.bags;
   const chars = useStore.getState().characters;
-  for (const id of pendingIds()) net.send({ type: "character:update", character: chars[id] });
+  const ids = new Set(pendingIds());
+  if (bags) for (const id of net.linked) if (chars[id] && !Object.hasOwn(bags, id)) ids.add(id);
+  for (const id of ids) {
+    if (playerUploads.has(id)) continue;
+    if (net.send({ type: "character:update", character: chars[id], baseUpdatedAt: net.acked[id] ?? 0 })) playerUploads.add(id);
+  }
 }
 
 let syncTimer: ReturnType<typeof setTimeout> | undefined;
@@ -307,15 +439,11 @@ function scheduleSync() {
   syncTimer = setTimeout(syncNow, 700);
 }
 
-// --- подписки ---
-useStore.subscribe((s, prev) => {
-  if (s.characters !== prev.characters) scheduleSync();
-});
-setRollHook((entry) => {
-  useNet.getState().send({ type: "roll", entry });
-});
-
 export function initNet() {
+  useStore.subscribe((s, prev) => {
+    if (s.characters !== prev.characters) scheduleSync();
+  });
+  setRollHook((entry) => useNet.getState().send({ type: "roll", entry }));
   if (useNet.getState().autoConnect) useNet.getState().connect();
   // телефон проснулся / вернулась сеть — переподключаемся сразу
   const kick = () => {

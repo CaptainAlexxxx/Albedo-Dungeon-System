@@ -1,13 +1,15 @@
 import { useRef, useState } from "react";
-import { formatMod, withModifier } from "@dnd/engine";
+import { applyRest, applyXp, formatMod, withModifier } from "@dnd/engine";
 import { useActive, useRoll, useStore, useUpdate } from "../store";
 import { NumInput, TextInput } from "./common";
+import { ConditionIcons, overweightCondition } from "./ConditionIcons";
+import { GameIcon } from "./GameIcon";
 
-function Bar(props: { kind: "hp" | "mp" | "xp"; cur: number; max: number; onClick?: () => void; small?: boolean }) {
+function Bar(props: { kind: "hp" | "mp"; cur: number; max: number; onClick?: () => void }) {
   const pct = props.max > 0 ? Math.max(0, Math.min(100, (props.cur / props.max) * 100)) : 0;
-  const label = props.kind === "xp" ? "XP" : props.kind.toUpperCase();
+  const label = props.kind.toUpperCase();
   return (
-    <button className={`bar bar-${props.kind} ${props.small ? "bar-small" : ""}`} onClick={props.onClick} disabled={!props.onClick}>
+    <button className={`bar bar-${props.kind}`} onClick={props.onClick} disabled={!props.onClick}>
       <span className="bar-fill" style={{ width: `${pct}%` }} />
       <span className="bar-text">
         {props.cur}/{props.max} {label}
@@ -65,6 +67,62 @@ function ResourcePopover(props: { kind: "hp" | "mp"; onClose: () => void }) {
   );
 }
 
+/** Круглая кнопка уровня: кольцо вокруг цифры заполняется опытом. */
+function LevelBadge(props: { level: number; xp: number; maxXp: number; open: boolean; onClick?: () => void }) {
+  const pct = props.maxXp > 0 ? Math.max(0, Math.min(1, props.xp / props.maxXp)) : 0;
+  const r = 17;
+  const length = 2 * Math.PI * r;
+  return (
+    <button type="button" className={`level-badge${props.open ? " open" : ""}`} onClick={props.onClick} disabled={!props.onClick}
+      aria-label={`Уровень ${props.level}, опыт ${props.xp} из ${props.maxXp}`} aria-expanded={props.onClick ? props.open : undefined}
+      title={`Опыт: ${props.xp} / ${props.maxXp}`}>
+      <svg className="level-ring" viewBox="0 0 40 40" aria-hidden="true">
+        <circle className="level-ring-track" cx="20" cy="20" r={r} />
+        <circle className="level-ring-fill" cx="20" cy="20" r={r} strokeDasharray={length} strokeDashoffset={length * (1 - pct)} />
+      </svg>
+      <span className="level-number">{props.level}</span>
+    </button>
+  );
+}
+
+/** Панель опыта: точное значение, правка и добавление. */
+function XpPopover(props: { onClose: () => void }) {
+  const { c, sheet, rs, edit } = useActive();
+  const update = useUpdate();
+  const [amount, setAmount] = useState(1);
+  /** Опыт сверх порога поднимает уровень, излишек переходит дальше. */
+  const setXp = (xp: number) => {
+    const next = applyXp(c, rs, xp);
+    if (next.level !== c.level || next.xp !== c.xp) update((ch) => void Object.assign(ch, next));
+  };
+  return (
+    <div className="popover xp-popover" onClick={(e) => e.stopPropagation()}>
+      <div className="popover-title">Уровень {c.level}</div>
+      {edit && (
+        <div className="popover-row">
+          <span className="muted">Уровень</span>
+          <NumInput value={c.level} min={1} onChange={(v) => update((ch) => void (ch.level = v))} />
+        </div>
+      )}
+      <div className="popover-row">
+        <span className="muted">Опыт</span>
+        {/* при вводе число копится как есть, уровень пересчитывается по уходу из поля или Enter */}
+        <span className="xp-current" onBlur={() => setXp(c.xp)} onKeyDown={(e) => { if (e.key === "Enter") setXp(c.xp); }}>
+          <NumInput value={c.xp} min={0} onChange={(v) => update((ch) => void (ch.xp = v))} /> / {sheet.maxXp}
+        </span>
+      </div>
+      <div className="xp-meter" aria-hidden="true"><span style={{ width: `${sheet.maxXp > 0 ? Math.min(100, (c.xp / sheet.maxXp) * 100) : 0}%` }} /></div>
+      <div className="popover-row">
+        <NumInput value={amount} min={0} onChange={setAmount} />
+        <button className="btn btn-ok" onClick={() => setXp(c.xp + amount)}>+ Добавить опыт</button>
+      </div>
+      <button className="btn btn-ghost" onClick={props.onClose}>
+        Закрыть
+      </button>
+    </div>
+  );
+}
+
 async function fileToAvatar(file: File): Promise<string> {
   const img = await createImageBitmap(file);
   const size = 256;
@@ -77,11 +135,11 @@ async function fileToAvatar(file: File): Promise<string> {
 }
 
 export function Header() {
-  const { c, sheet, rs, edit, readOnly } = useActive();
+  const { c, sheet, rs, edit, readOnly, campaignSheet } = useActive();
   const update = useUpdate();
   const doRoll = useRoll();
   const rest = useStore((s) => s.rest);
-  const [pop, setPop] = useState<"hp" | "mp" | null>(null);
+  const [pop, setPop] = useState<"hp" | "mp" | "xp" | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   return (
@@ -94,13 +152,15 @@ export function Header() {
             onClick={() => edit && fileRef.current?.click()}
             title={edit ? "Сменить портрет" : c.name}
           />
-          {edit ? (
-            <NumInput className="level-badge level-input" value={c.level} min={1} onChange={(v) => update((ch) => void (ch.level = v))} />
-          ) : (
-            <span className="level-badge" title="Уровень">
-              {c.level}
-            </span>
-          )}
+          <div className="level-anchor" onClick={(e) => e.stopPropagation()}>
+            <LevelBadge level={c.level} xp={c.xp} maxXp={sheet.maxXp} open={pop === "xp"}
+              onClick={readOnly ? undefined : () => setPop(pop === "xp" ? null : "xp")} />
+            {pop === "xp" && <XpPopover onClose={() => setPop(null)} />}
+          </div>
+          <ConditionIcons active={[
+            ...rs.conditions.filter((condition) => c.conditions.includes(condition.id)),
+            ...[overweightCondition(sheet, rs)].filter((condition) => !!condition),
+          ]} />
           <input
             ref={fileRef}
             type="file"
@@ -131,13 +191,6 @@ export function Header() {
               <Bar kind="mp" cur={c.mp} max={sheet.maxMp} onClick={readOnly ? undefined : () => setPop(pop === "mp" ? null : "mp")} />
               {pop === "mp" && <ResourcePopover kind="mp" onClose={() => setPop(null)} />}
             </div>
-            {edit ? (
-              <div className="xp-edit">
-                XP <NumInput value={c.xp} min={0} onChange={(v) => update((ch) => void (ch.xp = v))} /> / {sheet.maxXp}
-              </div>
-            ) : (
-              <Bar kind="xp" small cur={c.xp} max={sheet.maxXp} />
-            )}
           </div>
         </div>
       </div>
@@ -185,19 +238,21 @@ export function Header() {
             )}
           </div>
           <div className="hstat-label">
-            <span className="coin" /> Золото
+            <GameIcon className="coin" name="two-coins" /> Золото
           </div>
         </div>
         {!readOnly && (
         <button
           className="hstat hstat-btn"
           onClick={() => {
-            if (confirm("Отдохнуть? HP и MP восстановятся по правилам отдыха.")) rest();
+            if (!confirm("Отдохнуть? HP и MP восстановятся по правилам отдыха.")) return;
+            if (campaignSheet) update((character) => Object.assign(character, applyRest(character, rs)));
+            else rest();
           }}
         >
           <div className="hstat-value">Отдых</div>
           <div className="hstat-label">
-            <span className="rest-icon">☾</span>
+            <GameIcon className="rest-icon" name="campfire" />
           </div>
         </button>
         )}
