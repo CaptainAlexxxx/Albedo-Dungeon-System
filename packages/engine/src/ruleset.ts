@@ -132,7 +132,7 @@ export const defaultRuleset: RuleSet = {
   ],
   weaponTypes: ["Древковое", "Клинковое", "Дробящее", "Стрелковое", "Метательное", "Магическое"],
   formulas: {
-    attributeMod: "floor((value - 8) / 2)",
+    attributeMod: "floor((value - 10) / 2)",
     proficiencyBonus: "2 + floor((level - 1) / 4)",
     skillBonus: "attrMod + ranks + (proficient ? prof : 0)",
     maxHp: "15 + str_mod * 5",

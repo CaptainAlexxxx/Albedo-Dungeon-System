@@ -16,8 +16,8 @@ describe("формулы", () => {
     expect(evaluate("10 - 4 - 3", {})).toBe(3);
   });
   it("переменные, функции, тернарник", () => {
-    expect(evaluate("floor((value - 8) / 2)", { value: 10 })).toBe(1);
-    expect(evaluate("floor((value - 8) / 2)", { value: 7 })).toBe(-1);
+    expect(evaluate("floor((value - 10) / 2)", { value: 12 })).toBe(1);
+    expect(evaluate("floor((value - 10) / 2)", { value: 9 })).toBe(-1);
     expect(evaluate("proficient ? prof : 0", { proficient: true, prof: 3 })).toBe(3);
     expect(evaluate("max(1, min(5, x))", { x: 9 })).toBe(5);
     expect(evaluate("a >= 3 && b < 2", { a: 3, b: 1 })).toBe(1);
@@ -51,23 +51,23 @@ describe("кости", () => {
 });
 
 describe("лист персонажа", () => {
-  it("значения из макета: 10 → +1, навыки +1", () => {
+  it("значения из макета: 10 → 0, навыки 0", () => {
     const c = sampleCharacter(defaultRuleset);
     const s = computeSheet(c, defaultRuleset);
     expect(s.errors).toEqual([]);
-    expect(s.attributeById.str.mod).toBe(1);
-    expect(s.skillById.athletics.bonus).toBe(1);
-    expect(s.initiative).toBe(1);
-    expect(s.speed).toBe(7);
-    expect(s.maxHp).toBe(20);
+    expect(s.attributeById.str.mod).toBe(0);
+    expect(s.skillById.athletics.bonus).toBe(0);
+    expect(s.initiative).toBe(0);
+    expect(s.speed).toBe(6);
+    expect(s.maxHp).toBe(15);
     expect(s.maxXp).toBe(200);
-    expect(s.weaponAttack[c.weapons[0].id]).toBe(1);
+    expect(s.weaponAttack[c.weapons[0].id]).toBe(0);
   });
   it("отдых восстанавливает HP/MP", () => {
     const c = sampleCharacter(defaultRuleset);
     const r = applyRest(c, defaultRuleset);
-    expect(r.hp).toBe(20);
-    expect(r.mp).toBe(20);
+    expect(r.hp).toBe(15);
+    expect(r.mp).toBe(15);
   });
   it("опыт повышает уровень и переносит излишек", () => {
     const c = { ...createCharacter(defaultRuleset), level: 2, xp: 0 }; // до 3-го уровня нужно 20, до 4-го — 30

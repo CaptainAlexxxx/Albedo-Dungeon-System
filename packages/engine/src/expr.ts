@@ -5,7 +5,7 @@
  * (< <= > >= == !=), логика (&& || !), тернарный оператор `a ? b : c`
  * и функции: floor, ceil, round, abs, min, max, clamp.
  *
- * Пример: "floor((value - 8) / 2)"
+ * Пример: "floor((value - 10) / 2)"
  */
 
 export type Vars = Record<string, number | boolean | undefined>;
