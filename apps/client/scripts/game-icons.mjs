@@ -16,6 +16,8 @@ const ICONS = [
   "fall-down", "broken-shield", "sword-in-stone", "halt", "flame", "weight-crush",
   // груз
   "weight",
+  // вкладки листа
+  "spell-book", "drama-masks", "crossed-swords", "knapsack", "locked-chest", "heart-beats", "skills", "quill-ink",
 ];
 
 const require = createRequire(import.meta.url);
