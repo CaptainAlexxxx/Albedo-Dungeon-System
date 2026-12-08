@@ -11,6 +11,14 @@ const CONDITION_ICONS: Record<string, GameIconName> = {
   no_reaction: "halt",
   burning: "flame",
   overweight: "weight-crush",
+  slowed: "snail",
+  hindered: "manacles",
+  ac_down: "cracked-shield",
+  no_shield: "slashed-shield",
+  pushed: "push",
+  pinned: "spear-hook",
+  hidden: "invisible",
+  steady: "anchor",
 };
 
 export function ConditionGlyph({ condition }: { condition: ConditionDef }) {

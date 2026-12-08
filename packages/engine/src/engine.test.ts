@@ -3,6 +3,7 @@ import { evaluate, FormulaError } from "./expr.ts";
 import { parseDice, roll, rollMax } from "./dice.ts";
 import { defaultRuleset } from "./ruleset.ts";
 import { applyRest, applyXp, computeSheet, createCharacter, sampleCharacter, type Item } from "./character.ts";
+import { equippedWeapons, normalizeAction, TECHNIQUES, WEAPON_KINDS, weaponTechniques, type ActionSpec } from "./actions.ts";
 import {
   arrangeInventory, canPlace, changeInventory, firstPosition, INVENTORY_HEIGHT as H, INVENTORY_WIDTH as W, itemSize,
   rearrangePlayerInventory, slotOccupant, warehouseHeight,
@@ -61,7 +62,7 @@ describe("лист персонажа", () => {
     expect(s.speed).toBe(6);
     expect(s.maxHp).toBe(15);
     expect(s.maxXp).toBe(200);
-    expect(s.weaponAttack[c.weapons[0].id]).toBe(0);
+    expect(s.weaponAttack[c.inventory[0].id]).toBe(0);
   });
   it("отдых восстанавливает HP/MP", () => {
     const c = sampleCharacter(defaultRuleset);
@@ -244,5 +245,30 @@ describe("перевес", () => {
     expect(bag[0].weight).toBeUndefined();
     changeInventory(bag, [], { kind: "saveNote", item: { id: "n", name: "Мешок", qty: 2, description: "", weight: 1.5 } });
     expect(bag[0].weight).toBe(1.5);
+  });
+});
+
+describe("приёмы оружия", () => {
+  it("у каждого типа оружия приёмы есть в каталоге", () => {
+    for (const k of WEAPON_KINDS) expect(weaponTechniques(k, TECHNIQUES)).toHaveLength(k.techniques.length);
+  });
+  it("Натиск (x) получает свои кости, правки персонажа применяются", () => {
+    const pike = WEAPON_KINDS.find((k) => k.id === "pike")!;
+    const onslaught = weaponTechniques(pike, TECHNIQUES).find((t) => t.id === "onslaught:4")!;
+    expect(onslaught.name).toBe("Натиск (4)");
+    expect(onslaught.dice).toBe("4d2");
+    const edited = weaponTechniques(pike, TECHNIQUES, { "onslaught:4": { ...onslaught, attackMod: -1 } });
+    expect(edited.find((t) => t.id === "onslaught:4")!.attackMod).toBe(-1);
+  });
+  it("старая способность со строковой стоимостью читается", () => {
+    const a = normalizeAction({ id: "a", name: "Огонь", cost: "1 бонусное действие", description: "жжёт" } as never) as ActionSpec;
+    expect(a.cost).toBe("bonus");
+    expect(a.note).toBe("жжёт");
+    expect(a.self).toEqual([]);
+  });
+  it("оружие берётся из рук; пустые руки — безоружная атака", () => {
+    const c = sampleCharacter(defaultRuleset);
+    expect(equippedWeapons(c.inventory, WEAPON_KINDS).map((w) => w.kind?.id)).toEqual(["spear", "dagger"]);
+    expect(equippedWeapons([], WEAPON_KINDS)[0].id).toBe("unarmed");
   });
 });

@@ -12,6 +12,7 @@ import {
   uid,
   type Character,
   type ComputedSheet,
+  type Item,
   type RollLogEntry,
   type RuleSet,
 } from "@dnd/engine";
@@ -154,7 +155,7 @@ export const useStore = create<State>()(
  */
 export const SheetContext = createContext<{ c: Character } | null>(null);
 
-export function useActive(): { c: Character; sheet: ComputedSheet; rs: RuleSet; edit: boolean; readOnly: boolean; campaignSheet: boolean } {
+export function useActive(): { c: Character; sheet: ComputedSheet; rs: RuleSet; edit: boolean; readOnly: boolean; campaignSheet: boolean; items: Item[] } {
   const ctx = useContext(SheetContext);
   const own = useStore((s) => s.characters[s.activeId] ?? Object.values(s.characters)[0]);
   const rs = useStore((s) => s.ruleset);
@@ -162,9 +163,10 @@ export function useActive(): { c: Character; sheet: ComputedSheet; rs: RuleSet; 
   const c = ctx?.c ?? own;
   const role = useNet((s) => s.role);
   const bag = useNet((s) => !ctx && s.inventory && Object.hasOwn(s.inventory.bags, c.id) ? s.inventory.bags[c.id] : undefined);
-  const sheet = useMemo(() => computeSheet(c, rs, ctx ? c.inventory : bag ?? arrangeInventory(c.inventory ?? [], c.stash).placed), [c, rs, ctx, bag]);
+  const items = useMemo(() => ctx ? c.inventory : bag ?? arrangeInventory(c.inventory ?? [], c.stash).placed, [c, ctx, bag]);
+  const sheet = useMemo(() => computeSheet(c, rs, items), [c, rs, items]);
   const readOnly = !!ctx && role !== "gm";
-  return { c, sheet, rs, edit: ctx ? !readOnly : editMode, readOnly, campaignSheet: !!ctx };
+  return { c, sheet, rs, edit: ctx ? !readOnly : editMode, readOnly, campaignSheet: !!ctx, items };
 }
 
 /** Изменение выбранной анкеты кампании или активной локальной анкеты. */

@@ -16,7 +16,7 @@ import { networkInterfaces } from "node:os";
 import { extname, join, normalize, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer, type WebSocket } from "ws";
-import { cleanWeight, isEquipSlot, ITEM_TYPES, type CampaignSettings, type ClientMessage, type InventoryAction, type ItemType, type Point, type RollLogEntry, type ServerMessage, type StoredCharacter, type TableState, type Token } from "@dnd/engine";
+import { cleanWeight, isEquipSlot, ITEM_TYPES, WEAPON_KINDS, type CampaignSettings, type ClientMessage, type InventoryAction, type ItemType, type Point, type RollLogEntry, type ServerMessage, type StoredCharacter, type TableState, type Token } from "@dnd/engine";
 import { configPath, DATA_DIR, loadConfig, saveConfig } from "./config.ts";
 import { CampaignDb } from "./db.ts";
 import { DiscordWebhook } from "./discord.ts";
@@ -71,6 +71,8 @@ const http = createServer((req, res) => {
     const name = str(url.searchParams.get("name"), 120).trim();
     const type = url.searchParams.get("type") as ItemType | null;
     const weight = cleanWeight(url.searchParams.get("weight"));
+    const kindParam = url.searchParams.get("weaponKind");
+    const weaponKind = (type === "weapon" || type === "twoHandedWeapon") && WEAPON_KINDS.some((k) => k.id === kindParam) ? kindParam! : undefined;
     const reject = (status: number, message: string) => {
       res.writeHead(status, { ...CORS, "Content-Type": "text/plain; charset=utf-8" });
       res.end(message);
@@ -92,7 +94,7 @@ const http = createServer((req, res) => {
       const data = Buffer.concat(chunks);
       if (!isItemImage(data, mime)) return reject(415, "Файл не соответствует формату картинки");
       const filename = createHash("sha256").update(data).digest("hex") + MAP_EXT[mime];
-      const item = { id: randomUUID(), name, qty: 1, description: "", type, image: `/items/${filename}`, athletics: 1, weight };
+      const item = { id: randomUUID(), name, qty: 1, description: "", type, image: `/items/${filename}`, athletics: 1, weight, weaponKind };
       try {
         writeFileSync(join(ITEMS_DIR, filename), data);
         inventory.addDraft(item);

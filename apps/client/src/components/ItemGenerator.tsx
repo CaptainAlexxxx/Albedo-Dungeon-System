@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { ITEM_TYPES, type ItemType, type StoredCharacter } from "@dnd/engine";
+import { ITEM_TYPES, WEAPON_GROUPS, WEAPON_KINDS, type ItemType, type StoredCharacter, type WeaponGroup } from "@dnd/engine";
 import { generateItem, useNet } from "../net";
 import { Field, NumInput } from "./common";
 import { ItemDetails, ItemImage } from "./InventoryTab";
@@ -11,6 +11,8 @@ export function ItemGenerator({ characters }: { characters: StoredCharacter[] })
   const [name, setName] = useState("");
   const [type, setType] = useState<ItemType>("clothing");
   const [weight, setWeight] = useState(0);
+  const [weaponKind, setWeaponKind] = useState("");
+  const isWeapon = type === "weapon" || type === "twoHandedWeapon";
   const [selected, setSelected] = useState("");
   const [recipient, setRecipient] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -25,7 +27,7 @@ export function ItemGenerator({ characters }: { characters: StoredCharacter[] })
     setFormError("");
     setUploading(true);
     try {
-      const item = await generateItem(file, name.trim(), type, weight);
+      const item = await generateItem(file, name.trim(), type, weight, isWeapon ? weaponKind : "");
       setSelected(item.id);
       setFile(undefined);
       setName("");
@@ -63,6 +65,16 @@ export function ItemGenerator({ characters }: { characters: StoredCharacter[] })
             {Object.entries(ITEM_TYPES).map(([id, spec]) => <option key={id} value={id}>{spec.label} · {spec.width}×{spec.height}</option>)}
           </select>
         </Field>
+        {isWeapon && <Field label="Тип оружия (задаёт урон и приёмы)">
+          <select value={weaponKind} disabled={uploading} onChange={(e) => setWeaponKind(e.target.value)}>
+            <option value="">не выбран</option>
+            {(Object.keys(WEAPON_GROUPS) as WeaponGroup[]).map((g) => (
+              <optgroup key={g} label={WEAPON_GROUPS[g]}>
+                {WEAPON_KINDS.filter((k) => k.group === g && k.id !== "unarmed").map((k) => <option key={k.id} value={k.id}>{k.name} · {k.damage || "без урона"}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </Field>}
         <Field label="Вес, кг">
           <NumInput value={weight} min={0} decimal onChange={setWeight} />
         </Field>

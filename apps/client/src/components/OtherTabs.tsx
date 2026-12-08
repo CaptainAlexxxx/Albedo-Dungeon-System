@@ -1,77 +1,35 @@
-import { isValidDice, uid, type Ability } from "@dnd/engine";
-import { useActive, useRoll, useStore, useUpdate } from "../store";
-import { Empty, Field, NumInput, TextArea, TextInput } from "./common";
+import { ACTION_DEFAULTS, normalizeAction, uid } from "@dnd/engine";
+import { ActionCard, type ActionData } from "./ActionCard";
+import { useActive, useUpdate } from "../store";
+import { Empty, Field, TextArea, TextInput } from "./common";
 import { ConditionGlyph } from "./ConditionIcons";
-import { GameIcon } from "./GameIcon";
 
 export function AbilitiesTab() {
-  const { c, edit } = useActive();
+  const { c, edit, readOnly } = useActive();
   const update = useUpdate();
-  const doRoll = useRoll();
-  const upd = (id: string, fn: (a: Ability) => void) =>
+  const abilities = c.abilities.map((a) => normalizeAction(a));
+  const upd = (id: string) => (fn: (a: ActionData) => void) =>
     update((ch) => {
-      const a = ch.abilities.find((x) => x.id === id);
-      if (a) fn(a);
+      const i = ch.abilities.findIndex((x) => x.id === id);
+      if (i < 0) return;
+      const next = normalizeAction(ch.abilities[i]);
+      fn(next);
+      ch.abilities[i] = next;
     });
-
-  const use = (a: Ability) => {
-    if (a.mp > 0) {
-      if (c.mp < a.mp) {
-        alert(`Не хватает маны: нужно ${a.mp}, есть ${c.mp}`);
-        return;
-      }
-      update((ch) => void (ch.mp -= a.mp));
-    }
-    if (a.dice && isValidDice(a.dice)) doRoll(a.name, a.dice);
-  };
 
   return (
     <div className="tab-body">
-      {c.abilities.length === 0 && <Empty>Способностей пока нет.</Empty>}
-      {c.abilities.map((a) =>
-        edit ? (
-          <div className="card" key={a.id}>
-            <div className="edit-grid">
-              <Field label="Название">
-                <TextInput value={a.name} onChange={(v) => upd(a.id, (x) => void (x.name = v))} />
-              </Field>
-              <Field label="Стоимость">
-                <TextInput value={a.cost} placeholder="1 действие" onChange={(v) => upd(a.id, (x) => void (x.cost = v))} />
-              </Field>
-              <Field label="Мана">
-                <NumInput value={a.mp} min={0} onChange={(v) => upd(a.id, (x) => void (x.mp = v))} />
-              </Field>
-              <Field label={<>Бросок{a.dice && !isValidDice(a.dice) && <span className="field-warning"><GameIcon className="warn-icon" name="hazard-sign" /> неверная запись</span>}</>}>
-                <TextInput value={a.dice} placeholder="2d6" onChange={(v) => upd(a.id, (x) => void (x.dice = v))} />
-              </Field>
-            </div>
-            <TextArea value={a.description} onChange={(v) => upd(a.id, (x) => void (x.description = v))} />
-            <button className="btn btn-danger" onClick={() => update((ch) => void (ch.abilities = ch.abilities.filter((x) => x.id !== a.id)))}>
-              Удалить
-            </button>
-          </div>
-        ) : (
-          <div className="card" key={a.id}>
-            <div className="card-head">
-              <b>{a.name}</b>
-              <span className="muted">
-                {a.cost}
-                {a.mp > 0 && ` · ${a.mp} MP`}
-              </span>
-              {(a.mp > 0 || a.dice) && (
-                <button className="btn" onClick={() => use(a)}>
-                  Использовать{a.dice ? ` (${a.dice})` : ""}
-                </button>
-              )}
-            </div>
-            <p className="prose">{a.description}</p>
-          </div>
-        ),
-      )}
+      {abilities.length === 0 && <Empty>Способностей пока нет.</Empty>}
+      <div className="action-list">
+        {abilities.map((a) => (
+          <ActionCard key={a.id} action={a} source={{ attackBonus: 0, dice: "" }} kind="ability" editing={edit} readOnly={readOnly}
+            onChange={upd(a.id)} onDelete={() => update((ch) => void (ch.abilities = ch.abilities.filter((x) => x.id !== a.id)))} />
+        ))}
+      </div>
       {edit && (
         <button
           className="btn add-btn"
-          onClick={() => update((ch) => void ch.abilities.push({ id: uid(), name: "Новая способность", cost: "", dice: "", mp: 0, description: "" }))}
+          onClick={() => update((ch) => void ch.abilities.push({ ...ACTION_DEFAULTS, attack: false, damage: "none", id: uid(), name: "Новая способность", mp: 0 }))}
         >
           + Добавить способность
         </button>

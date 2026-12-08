@@ -14,6 +14,9 @@ const ICONS = [
   "broadsword", "breastplate", "visored-helm", "gauntlet", "boots", "cloak", "gem-pendant", "diamond-ring", "underwear", "belt-buckles",
   // состояния
   "fall-down", "broken-shield", "sword-in-stone", "halt", "flame", "weight-crush",
+  "snail", "manacles", "cracked-shield", "slashed-shield", "push", "spear-hook", "invisible", "anchor",
+  // действия и приёмы
+  "fist", "fulguro-punch", "dice-twenty-faces-twenty",
   // груз
   "weight",
   // вкладки листа

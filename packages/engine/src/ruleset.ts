@@ -5,6 +5,7 @@
  * ВНИМАНИЕ: формулы в defaultRuleset — ВРЕМЕННЫЕ заглушки, подобранные под макет
  * (характеристика 10 → модификатор +1). Замени их на настоящие правила.
  */
+import { TECHNIQUES, WEAPON_KINDS, type Technique, type WeaponKind } from "./actions.ts";
 
 export interface AttributeDef {
   /** латинский id, используется в формулах: str, str_mod */
@@ -59,7 +60,10 @@ export interface RuleSet {
   attributes: AttributeDef[];
   skills: SkillDef[];
   conditions: ConditionDef[];
-  weaponTypes: string[];
+  /** каталог приёмов оружия */
+  techniques: Technique[];
+  /** типы оружия и их приёмы */
+  weaponKinds: WeaponKind[];
   /** кость для проверок навыков/атак */
   checkDie: string;
   formulas: RuleFormulas;
@@ -129,8 +133,17 @@ export const defaultRuleset: RuleSet = {
     { id: "stuck_weapon", name: "Оружие застряло", description: "Нужно потратить ход на высвобождение оружия." },
     { id: "no_reaction", name: "Без реакции", description: "Не может использовать реакцию в этом ходу." },
     { id: "burning", name: "Горит", description: "Получает огненный урон в начале хода." },
+    { id: "slowed", name: "Замедлен", description: "Скорость вдвое меньше до следующего хода." },
+    { id: "hindered", name: "Скован", description: "Помеха на атаки и спасброски Ловкости до следующего хода." },
+    { id: "ac_down", name: "Открыт", description: "−2 КД до следующего хода." },
+    { id: "no_shield", name: "Без щита", description: "КД щита не учитывается до начала следующего хода." },
+    { id: "pushed", name: "Отброшен", description: "Отступает на 1 клетку." },
+    { id: "pinned", name: "Насажен", description: "Не может уйти, пока не выиграет состязание Силы." },
+    { id: "hidden", name: "Скрыт", description: "Местоположение не раскрыто." },
+    { id: "steady", name: "Устойчив", description: "КД щита прибавляется к спасброскам против сбивания и толчков." },
   ],
-  weaponTypes: ["Древковое", "Клинковое", "Дробящее", "Стрелковое", "Метательное", "Магическое"],
+  techniques: TECHNIQUES,
+  weaponKinds: WEAPON_KINDS,
   formulas: {
     attributeMod: "floor((value - 10) / 2)",
     proficiencyBonus: "2 + floor((level - 1) / 4)",

@@ -1,40 +1,7 @@
 import { evaluate, type Vars } from "./expr.ts";
 import { defaultRuleset, type RuleSet } from "./ruleset.ts";
 import type { EquipSlot, ItemPosition, ItemRotation, ItemType } from "./inventory.ts";
-
-export interface Technique {
-  id: string;
-  name: string;
-  /** «1 действие + 1 бонусное действие» */
-  cost: string;
-  description: string;
-}
-
-export interface Weapon {
-  id: string;
-  name: string;
-  /** характеристика, от которой считается бонус атаки */
-  attribute: string;
-  /** доп. бонус (зачарование и т.п.) */
-  bonus: number;
-  damage: string;
-  type: string;
-  /** дальность в метрах */
-  range: number;
-  description: string;
-  techniques: Technique[];
-}
-
-export interface Ability {
-  id: string;
-  name: string;
-  cost: string;
-  /** запись броска, если способность что-то бросает (напр. "2d6") */
-  dice: string;
-  /** трата маны */
-  mp: number;
-  description: string;
-}
+import { equippedWeapons, type Ability, type Technique } from "./actions.ts";
 
 export interface Item {
   id: string;
@@ -50,6 +17,10 @@ export interface Item {
   rotation?: ItemRotation;
   /** надет в слот экипировки — тогда бонусы предмета действуют */
   slot?: EquipSlot;
+  /** тип оружия (id из правил) — от него зависят урон и приёмы */
+  weaponKind?: string;
+  /** доп. бонус атаки оружия (зачарование и т.п.) */
+  bonus?: number;
 }
 
 export interface SkillState {
@@ -71,8 +42,11 @@ export interface Character {
   gold: number;
   attributes: Record<string, number>;
   skills: Record<string, SkillState>;
-  weapons: Weapon[];
   abilities: Ability[];
+  /** тип оружия, выбранный игроком для предмета, если мастер его не задал */
+  weaponKindByItem?: Record<string, string>;
+  /** правки приёмов персонажем: ключ — id приёма в оружии */
+  techniqueEdits?: Record<string, Technique>;
   inventory: Item[];
   stash?: Item[];
   conditions: string[];
@@ -148,7 +122,6 @@ export function createCharacter(rs: RuleSet, name = "Новый персонаж
     gold: 0,
     attributes: Object.fromEntries(rs.attributes.map((a) => [a.id, a.default])),
     skills: Object.fromEntries(rs.skills.map((s) => [s.id, { ranks: 0, proficient: false }])),
-    weapons: [],
     abilities: [],
     inventory: [],
     conditions: [],
@@ -224,12 +197,10 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory)
   }
 
   const weaponAttack: Record<string, number> = {};
-  for (const w of c.weapons) {
-    weaponAttack[w.id] = safe(`Атака (${w.name})`, f.weaponAttack, {
-      ...vars,
-      attrMod: mods[w.attribute] ?? 0,
-      bonus: w.bonus,
-    });
+  for (const w of equippedWeapons(inventory, rs.weaponKinds ?? [], c.weaponKindByItem)) {
+    const attr = w.kind?.attribute ?? "str";
+    const attrMod = attr === "best" ? Math.max(mods.str ?? 0, mods.dex ?? 0) : mods[attr] ?? 0;
+    weaponAttack[w.id] = safe(`Атака (${w.item?.name ?? w.kind?.name ?? w.id})`, f.weaponAttack, { ...vars, attrMod, bonus: w.item?.bonus ?? 0 });
   }
 
   return {
@@ -309,33 +280,18 @@ export function sampleCharacter(rs: RuleSet): Character {
   c.mp = 10;
   c.inspiration = 1;
   c.gold = 1000000;
-  c.weapons = [
+  c.inventory = [
     {
       id: uid(),
-      name: "Копье вечного огня",
-      attribute: "str",
-      bonus: 0,
-      damage: "1d6",
-      type: "Древковое",
-      range: 2,
+      name: "Копьё вечного огня",
+      qty: 1,
       description: "Раз в 3 хода наносит 1d6 огненного урона.",
-      techniques: [
-        {
-          id: uid(),
-          name: "Широкий удар",
-          cost: "1 действие + 1 бонусное действие",
-          description:
-            "Ваше оружие описывает дугу, нанося повреждения всем противникам в радиусе 2 м перед вами. Совершите один бросок атаки и сравните его с КД каждой цели, попадающей под удар. Каждая следующая цель после первой получает +1 КД против этой атаки, а вы +2 к общему урону. Урон равномерно распределяется между целями, не зависимо от попадания.",
-        },
-        {
-          id: uid(),
-          name: "Удар в прыжке",
-          cost: "1 действие",
-          description:
-            "Вы совершаете прыжок на дистанцию не менее 1,5 м и расходуете удвоенное значение скорости. Не зависимо от успеха вы теряете реакцию на этот ход и должны потратить следующий ход на высвобождение оружия. Все атаки по вам в течение этого и следующего хода совершаются с преимуществом. При успехе вы наносите максимальный урон костей. Цель совершает спасбросок силы (сложность 10 + ваш модификатор силы) и если проваливает, то падает ничком на землю и должна потратить действие, чтобы подняться. Критический успех позволяет высвободить оружие сразу, но не увеличивает урон.",
-        },
-      ],
+      type: "weapon",
+      weaponKind: "spear",
+      slot: "rightHand",
+      weight: 3,
     },
+    { id: uid(), name: "Кинжал", qty: 1, description: "", type: "weapon", weaponKind: "dagger", slot: "leftHand", weight: 1 },
   ];
   c.updatedAt = Date.now();
   return c;

@@ -95,7 +95,7 @@ export async function fetchImage(path: string, signal?: AbortSignal): Promise<st
   return URL.createObjectURL(await res.blob());
 }
 
-export async function generateItem(file: File, name: string, type: ItemType, weight = 0): Promise<Item> {
+export async function generateItem(file: File, name: string, type: ItemType, weight = 0, weaponKind = ""): Promise<Item> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Нужна картинка JPG, PNG или WEBP");
   if (file.size > 5 * 1024 * 1024) throw new Error("Максимальный размер картинки — 5 МБ");
   const { url, gmKey } = useNet.getState();
@@ -105,7 +105,7 @@ export async function generateItem(file: File, name: string, type: ItemType, wei
   } catch {
     throw new Error("Не удалось открыть картинку");
   }
-  const query = new URLSearchParams({ name, type, weight: String(weight) });
+  const query = new URLSearchParams({ name, type, weight: String(weight), ...(weaponKind && { weaponKind }) });
   const res = await fetch(`${httpBase(url)}/api/items?${query}`, {
     method: "POST",
     headers: { "Content-Type": file.type, "x-gm-key": gmKey, "ngrok-skip-browser-warning": "1" },
