@@ -3,8 +3,14 @@ import { useActive, useRoll, useStore, useUpdate } from "../store";
 import { ModBox, NumInput } from "./common";
 import { StatIcon } from "./StatIcons";
 
+/** Подсказка, откуда взялось значение: из анкеты, от баффов и за перевес. */
+function attrTitle(base: number, buff: number, value: number): string {
+  const penalty = base + buff - value;
+  return [String(base), buff && `${buff > 0 ? "+" : "−"} ${Math.abs(buff)} от эффектов`, penalty && `− ${penalty} за перевес`].filter(Boolean).join(" ");
+}
+
 function AttributeGroup({ a }: { a: ComputedAttribute }) {
-  const { c, rs, edit } = useActive();
+  const { c, rs, edit, sheet } = useActive();
   const update = useUpdate();
   const doRoll = useRoll();
 
@@ -17,8 +23,8 @@ function AttributeGroup({ a }: { a: ComputedAttribute }) {
         {edit ? (
           <NumInput className="attr-value-input" value={a.base} onChange={(v) => update((ch) => void (ch.attributes[a.id] = v))} />
         ) : (
-          <span className={a.value < a.base ? "attr-value attr-value-penalty" : "attr-value"}
-            title={a.value < a.base ? `${a.base} − ${a.base - a.value} за перевес` : undefined}>{a.value}</span>
+          <span className={a.value < a.base ? "attr-value attr-value-penalty" : a.value > a.base ? "attr-value attr-value-buff" : "attr-value"}
+            title={a.value !== a.base ? attrTitle(a.base, sheet.mods[`attr:${a.id}`] ?? 0, a.value) : undefined}>{a.value}</span>
         )}
         <ModBox
           value={a.mod}

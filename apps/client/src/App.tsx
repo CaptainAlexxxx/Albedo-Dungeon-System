@@ -50,10 +50,6 @@ export function App() {
     <div className={"app" + (view === "table" ? " app-table" : "")}>
       <TopBar view={view} setView={setView} onConnect={() => setConnectOpen(true)} />
       {content}
-      {view !== "table" && <footer className="app-credits">
-        Иконки: <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a> (Lorc, Delapouite и другие авторы), лицензия{" "}
-        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>
-      </footer>}
       <RollLog />
       {connectOpen && <ConnectDialog onClose={() => setConnectOpen(false)} />}
     </div>

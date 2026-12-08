@@ -3,6 +3,7 @@
  * Общие для клиента и сервера, чтобы типы не расходились.
  */
 import type { Character, Item } from "./character.ts";
+import type { ExchangeMode } from "./effects.ts";
 import type { EquipSlot, ItemContainer, ItemPosition, ItemRotation, PlayerInventory } from "./inventory.ts";
 
 export interface RollLogEntry {
@@ -14,6 +15,8 @@ export interface RollLogEntry {
   total: number;
   breakdown: string;
   natural?: number;
+  /** запись без броска: срабатывание эффекта, конец состояния */
+  note?: boolean;
 }
 
 /** Настройки кампании, которые видит и меняет только мастер. */
@@ -49,6 +52,8 @@ export interface Token {
   speed?: number;
   /** скрыт от игроков */
   hidden?: boolean;
+  /** радиус обзора в метрах; считает сервер по анкете (только у токенов персонажей) */
+  vision?: number;
 }
 
 export interface TableState {
@@ -56,6 +61,8 @@ export interface TableState {
   /** масштаб: сколько метров в одном пикселе карты (задаётся калибровкой) */
   metersPerPixel: number;
   tokens: Token[];
+  /** туман войны: игроки видят только круги обзора своих персонажей */
+  fog?: boolean;
 }
 
 export interface RulerState {
@@ -71,7 +78,7 @@ export type ClientMessage =
   /** показать свою линейку всем (null — убрать) */
   | { type: "ruler"; points: Point[] | null }
   /** мастер: карта и масштаб */
-  | { type: "gm:table"; patch: Partial<Pick<TableState, "map" | "metersPerPixel">> }
+  | { type: "gm:table"; patch: Partial<Pick<TableState, "map" | "metersPerPixel" | "fog">> }
   /** мастер: добавить/изменить токен */
   | { type: "gm:token"; token: Token }
   | { type: "gm:tokenDelete"; id: string }
@@ -90,6 +97,10 @@ export type ClientMessage =
   | { type: "gm:discordTest" }
   /** мастер удаляет анкету из кампании */
   | { type: "gm:deleteCharacter"; id: string }
+  /** обмен показателями с целью: сервер меняет анкету цели и отвечает новыми значениями кастера */
+  | { type: "effect:exchange"; requestId: string; casterId: string; targetId: string; source: string; label: string; mode: ExchangeMode; keys: string[]; values: Record<string, number>; buffId: string }
+  /** откатить обмен: снять бафф с анкеты цели */
+  | { type: "effect:release"; targetId: string; buffId: string }
   | { type: "ping" };
 
 export type ServerMessage =
@@ -117,6 +128,9 @@ export type ServerMessage =
   | { type: "token:moved"; id: string; x: number; y: number }
   /** линейки других участников: ключ — id соединения */
   | { type: "ruler"; id: string; ruler: RulerState | null }
+  /** ответ на effect:exchange (только тому, кто просил) */
+  | { type: "effect:exchanged"; requestId: string; ok: true; targetName: string; mine: Record<string, number>; before: Record<string, number> }
+  | { type: "effect:exchanged"; requestId: string; ok: false; message: string }
   | { type: "pong" };
 
 export type InventoryAction =

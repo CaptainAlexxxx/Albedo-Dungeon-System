@@ -49,6 +49,8 @@ export interface RuleFormulas {
   armorClass: string;
   /** + переменные: attrMod, bonus (доп. бонус оружия) */
   weaponAttack: string;
+  /** радиус обзора в метрах (туман войны); + переменная perception — бонус навыка Восприятие */
+  vision?: string;
 }
 
 export interface RuleSet {
@@ -155,6 +157,7 @@ export const defaultRuleset: RuleSet = {
     speed: "6 + dex_mod",
     armorClass: "10 + dex_mod",
     weaponAttack: "attrMod + bonus",
+    vision: "max(1, 8 + perception)",
   },
   rest: { hp: "maxHp", mp: "maxMp" },
   encumbrance: {

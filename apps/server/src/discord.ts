@@ -20,6 +20,10 @@ export class DiscordWebhook {
   }
 
   sendRoll(e: RollLogEntry) {
+    if (e.note) {
+      this.send({ username: e.who.slice(0, 80) || "Эффект", content: e.label });
+      return;
+    }
     const crit = e.natural === 20 ? " — **КРИТ!**" : e.natural === 1 ? " — *провал*" : "";
     this.send({
       username: e.who.slice(0, 80) || "Бросок",

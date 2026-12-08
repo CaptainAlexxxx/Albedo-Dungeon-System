@@ -15,6 +15,8 @@ interface View {
 const BLANK = { width: 2000, height: 2000 };
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 8;
+/** базовый диаметр токена персонажа, м */
+const CHARACTER_SIZE = 4;
 
 const initials = (name: string) =>
   name
@@ -52,6 +54,12 @@ export function TableView() {
   const mpp = table?.metersPerPixel ?? 0.05;
   const world = table?.map ?? BLANK;
   const tokens = table?.tokens ?? [];
+  const fog = !!table?.fog;
+  /** круги обзора: только токены персонажей игроков, у NPC обзора нет */
+  const sight = tokens.filter((t) => t.characterId && t.vision !== undefined && !t.hidden);
+  const inSight = (t: Token) => sight.some((v) => Math.hypot(t.x - v.x, t.y - v.y) <= v.vision! / mpp + t.size / mpp / 2);
+  /** игрок в тумане не видит чужие токены вне кругов обзора */
+  const fogged = (t: Token) => fog && !isGm && !t.characterId && !inSight(t);
 
   // --- картинка карты ---
   useEffect(() => {
@@ -348,7 +356,7 @@ export function TableView() {
       <div className="table-world" style={{ width: world.width, height: world.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
         {mapSrc ? <img className="table-map" src={mapSrc} draggable={false} alt="" /> : <div className="table-blank" />}
 
-        {tokens.map((t) => {
+        {tokens.filter((t) => !fogged(t)).map((t) => {
           const d = t.size / mpp;
           return (
             <div
@@ -369,6 +377,8 @@ export function TableView() {
             </div>
           );
         })}
+
+        {fog && <FogLayer world={world} sight={sight} mpp={mpp} gm={isGm} />}
 
         <svg className="table-overlay" width={world.width} height={world.height}>
           {drag && (
@@ -407,6 +417,11 @@ export function TableView() {
           <button className={tool === "ruler" ? "active" : ""} onClick={() => setTool("ruler")} title="Измерить расстояние в метрах">
             <GameIcon className="btn-icon" name="measure-tape" /> Линейка
           </button>
+          {isGm && (
+            <button className={fog ? "active" : ""} onClick={() => send({ type: "gm:table", patch: { fog: !fog } })} title="Туман войны: игроки видят только круги обзора своих персонажей">
+              <GameIcon className="btn-icon" name="fog" /> Туман
+            </button>
+          )}
           {isGm && (
             <button className={tool === "calibrate" ? "active" : ""} onClick={() => setTool("calibrate")} title="Провести линию по известному расстоянию на карте">
               <GameIcon className="btn-icon" name="scales" /> Масштаб
@@ -469,6 +484,7 @@ export function TableView() {
                   characterId: sc.character.id,
                   ownerPlayerId: sc.playerId,
                   color: "#4a6f8c",
+                  size: CHARACTER_SIZE,
                 })
               }
             >
@@ -505,6 +521,7 @@ export function TableView() {
               <input type="color" value={sel.color.length === 7 ? sel.color : "#6fa8dc"} onChange={(e) => updateToken({ color: e.target.value })} />
             </label>
           </div>
+          {sel.vision !== undefined && <div className="muted small">Обзор: {formatMeters(sel.vision)} (от Восприятия)</div>}
           <label className="check-row">
             <input type="checkbox" checked={!!sel.hidden} onChange={(e) => updateToken({ hidden: e.target.checked })} /> Скрыт от игроков
           </label>
@@ -529,6 +546,36 @@ export function TableView() {
         <div className="table-hud hud-center muted">{isGm ? "Загрузи карту кнопкой «Карта» — или ставь токены на пустое поле." : "Мастер ещё не загрузил карту."}</div>
       )}
     </div>
+  );
+}
+
+/**
+ * Туман войны: тьма поверх карты и токенов с дырами-кругами обзора.
+ * Игрокам — непрозрачная, мастеру — полупрозрачная (видно, что скрыто от игроков).
+ */
+function FogLayer({ world, sight, mpp, gm }: { world: { width: number; height: number }; sight: Token[]; mpp: number; gm: boolean }) {
+  // запас за краями карты, чтобы при отдалении не было видно границы тумана
+  const m = Math.max(world.width, world.height) * 3;
+  return (
+    <svg className="table-overlay table-fog" width={world.width} height={world.height}>
+      <defs>
+        <radialGradient id="fog-hole">
+          <stop offset="80%" stopColor="#000" stopOpacity={1} />
+          <stop offset="100%" stopColor="#000" stopOpacity={0} />
+        </radialGradient>
+        <mask id="fog-mask" maskUnits="userSpaceOnUse" x={-m} y={-m} width={world.width + 2 * m} height={world.height + 2 * m}>
+          <rect x={-m} y={-m} width={world.width + 2 * m} height={world.height + 2 * m} fill="#fff" />
+          {sight.map((t) => (
+            <circle key={t.id} cx={t.x} cy={t.y} r={t.vision! / mpp} fill="url(#fog-hole)" />
+          ))}
+        </mask>
+      </defs>
+      <rect x={-m} y={-m} width={world.width + 2 * m} height={world.height + 2 * m} fill={gm ? "#000000" : "#05080b"} fillOpacity={gm ? 0.45 : 1} mask="url(#fog-mask)" />
+      {gm &&
+        sight.map((t) => (
+          <circle key={t.id} cx={t.x} cy={t.y} r={t.vision! / mpp} fill="none" stroke="#6fa8dc" strokeOpacity={0.5} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        ))}
+    </svg>
   );
 }
 

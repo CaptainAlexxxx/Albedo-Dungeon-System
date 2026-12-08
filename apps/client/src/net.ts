@@ -297,6 +297,12 @@ function handle(msg: ServerMessage) {
     case "info":
       set({ info: msg.message });
       return;
+    case "effect:exchanged": {
+      const done = exchangeWaiters.get(msg.requestId);
+      exchangeWaiters.delete(msg.requestId);
+      done?.(msg);
+      return;
+    }
     case "character:ack": {
       playerUploads.delete(msg.id);
       const acked = useNet.getState().acked;
@@ -388,6 +394,34 @@ function handle(msg: ServerMessage) {
     case "pong":
       return;
   }
+}
+
+type ExchangeReply = Extract<ServerMessage, { type: "effect:exchanged" }>;
+const exchangeWaiters = new Map<string, (reply: ExchangeReply) => void>();
+
+/** Обмен показателями с целью через сервер мастера. Ответа нет 8 секунд — ошибка. */
+export function requestExchange(msg: Omit<Extract<ClientMessage, { type: "effect:exchange" }>, "type" | "requestId">): Promise<ExchangeReply> {
+  const requestId = uid();
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      exchangeWaiters.delete(requestId);
+      resolve({ type: "effect:exchanged", requestId, ok: false, message: "Мастер не ответил" });
+    }, 8000);
+    exchangeWaiters.set(requestId, (reply) => {
+      clearTimeout(timer);
+      resolve(reply);
+    });
+    if (!useNet.getState().send({ type: "effect:exchange", requestId, ...msg })) {
+      clearTimeout(timer);
+      exchangeWaiters.delete(requestId);
+      resolve({ type: "effect:exchanged", requestId, ok: false, message: "Нет связи с мастером" });
+    }
+  });
+}
+
+/** Откатить обмен на анкете цели. */
+export function releaseRemoteBuff(targetId: string, buffId: string) {
+  useNet.getState().send({ type: "effect:release", targetId, buffId });
 }
 
 export function updateGmCharacter(id: string, change: (character: Character) => void) {

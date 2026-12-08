@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 
 const ICONS = [
   // слоты экипировки
-  "hand", "measure-tape", "scales", "expand", "treasure-map", "campfire", "hazard-sign", "two-coins",
+  "hand", "measure-tape", "fog", "scales", "expand", "treasure-map", "campfire", "hazard-sign", "two-coins",
   "biceps", "body-balance", "clover", "brain", "third-eye", "charm", "star-swirl",
   "weight-lifting-up", "muscular-torso", "acrobatic", "juggler", "hood", "gears", "scroll-unfurled", "magic-swirl", "magnifying-glass",
   "holy-symbol", "eyeball", "campfire", "medical-pack", "sherlock-holmes", "paw", "shouting", "domino-mask", "convince", "lips",
@@ -17,6 +17,8 @@ const ICONS = [
   "snail", "manacles", "cracked-shield", "slashed-shield", "push", "spear-hook", "invisible", "anchor",
   // действия и приёмы
   "fist", "fulguro-punch", "dice-twenty-faces-twenty",
+  // эффекты способностей и ходы
+  "heart-plus", "bleeding-wound", "upgrade", "arrow-dunk", "potion-ball", "hourglass", "cycle", "player-next", "sands-of-time", "sparkles", "drop", "cancel",
   // груз
   "weight",
   // вкладки листа

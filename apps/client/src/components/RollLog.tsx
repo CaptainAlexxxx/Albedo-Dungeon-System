@@ -61,6 +61,13 @@ export function RollLog() {
 }
 
 function RollCard({ e, fresh }: { e: import("@dnd/engine").RollLogEntry; fresh?: boolean }) {
+  if (e.note) {
+    return (
+      <div className={"roll-card roll-note" + (fresh ? " fresh" : "")}>
+        <div className="roll-label">{e.label}</div>
+      </div>
+    );
+  }
   const crit = e.natural === 20 ? " crit" : e.natural === 1 ? " fumble" : "";
   return (
     <div className={"roll-card" + crit + (fresh ? " fresh" : "")}>

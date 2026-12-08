@@ -2,6 +2,7 @@ import { evaluate, type Vars } from "./expr.ts";
 import { defaultRuleset, type RuleSet } from "./ruleset.ts";
 import type { EquipSlot, ItemPosition, ItemRotation, ItemType } from "./inventory.ts";
 import { equippedWeapons, type Ability, type Technique } from "./actions.ts";
+import type { LastingEffect, ScheduledEffect } from "./effects.ts";
 
 export interface Item {
   id: string;
@@ -50,6 +51,16 @@ export interface Character {
   inventory: Item[];
   stash?: Item[];
   conditions: string[];
+  /** номер хода в бою (0 — вне боя); от него считаются задержки и длительности эффектов */
+  turn?: number;
+  /** эффекты, которые ждут своего хода или повторяются */
+  effects?: ScheduledEffect[];
+  /** действующие состояния и баффы с таймером (свои и наложенные на цели) */
+  buffs?: LastingEffect[];
+  /** перезарядка: id действия → ход, с которого его снова можно использовать */
+  cooldowns?: Record<string, number>;
+  /** сколько раз действие использовано с последнего отдыха */
+  uses?: Record<string, number>;
   personality: { race: string; background: string; traits: string; ideals: string; bonds: string; flaws: string };
   classInfo: { name: string; subclass: string; notes: string };
   journal: string;
@@ -95,13 +106,20 @@ export interface ComputedSheet {
   maxXp: number;
   initiative: number;
   speed: number;
+  /** радиус обзора в метрах (туман войны) */
+  vision: number;
   armorClass: number;
   weaponAttack: Record<string, number>;
   load: ComputedLoad;
+  /** сумма действующих баффов и дебаффов по ключу показателя (ac, attack, damage, attr:str, skill:athletics…) */
+  mods: Record<string, number>;
   /** ошибки в формулах (не роняем интерфейс, а показываем) */
   errors: string[];
   vars: Vars;
 }
+
+/** формула обзора, если в правилах её нет (старые сохранённые правила) */
+const DEFAULT_VISION = "max(1, 8 + perception)";
 
 export function uid(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
@@ -151,24 +169,28 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory)
     }
   };
 
+  const mods: Record<string, number> = {};
+  for (const b of c.buffs ?? []) if (b.to === "self" && b.kind === "modifier") mods[b.key] = (mods[b.key] ?? 0) + b.value;
+  const mod = (key: string) => mods[key] ?? 0;
+
   const level = c.level;
   const prof = safe("Бонус мастерства", f.proficiencyBonus, { level });
   const vars: Vars = { level, prof };
 
-  const base = (id: string) => c.attributes[id] ?? rs.attributes.find((a) => a.id === id)?.default ?? 0;
+  const base = (id: string) => (c.attributes[id] ?? rs.attributes.find((a) => a.id === id)?.default ?? 0) + mod(`attr:${id}`);
   const baseVars: Vars = { ...vars };
   for (const a of rs.attributes) baseVars[a.id] = base(a.id);
   for (const a of rs.attributes) baseVars[`${a.id}_mod`] = safe(`Модификатор (${a.name})`, f.attributeMod, { value: base(a.id), level });
   const load = computeLoad(inventory, rs, baseVars, safe);
 
   const values: Record<string, number> = {};
-  const mods: Record<string, number> = {};
+  const attrMods: Record<string, number> = {};
   for (const a of rs.attributes) {
     const value = base(a.id) - (a.id === load.attribute ? load.penalty : 0);
     values[a.id] = value;
-    mods[a.id] = safe(`Модификатор (${a.name})`, f.attributeMod, { value, level });
+    attrMods[a.id] = safe(`Модификатор (${a.name})`, f.attributeMod, { value, level });
     vars[a.id] = value;
-    vars[`${a.id}_mod`] = mods[a.id];
+    vars[`${a.id}_mod`] = attrMods[a.id];
   }
 
   const skillById: Record<string, ComputedSkill> = {};
@@ -176,8 +198,8 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory)
     id: a.id,
     name: a.name,
     value: values[a.id],
-    base: base(a.id),
-    mod: mods[a.id],
+    base: c.attributes[a.id] ?? a.default,
+    mod: attrMods[a.id],
     skills: [],
   }));
   const attributeById = Object.fromEntries(attributes.map((a) => [a.id, a]));
@@ -186,12 +208,12 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory)
     const st = c.skills[s.id] ?? { ranks: 0, proficient: false };
     const bonus = safe(`Навык (${s.name})`, f.skillBonus, {
       ...vars,
-      attrMod: mods[s.attribute] ?? 0,
+      attrMod: attrMods[s.attribute] ?? 0,
       ranks: st.ranks,
       proficient: st.proficient,
     });
     const itemBonus = s.id === "athletics" ? inventory.reduce((sum, item) => sum + (item.slot ? item.athletics ?? 0 : 0), 0) : 0;
-    const cs: ComputedSkill = { id: s.id, name: s.name, attribute: s.attribute, bonus: bonus + itemBonus };
+    const cs: ComputedSkill = { id: s.id, name: s.name, attribute: s.attribute, bonus: bonus + itemBonus + mod(`skill:${s.id}`) };
     skillById[s.id] = cs;
     attributeById[s.attribute]?.skills.push(cs);
   }
@@ -199,8 +221,8 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory)
   const weaponAttack: Record<string, number> = {};
   for (const w of equippedWeapons(inventory, rs.weaponKinds ?? [], c.weaponKindByItem)) {
     const attr = w.kind?.attribute ?? "str";
-    const attrMod = attr === "best" ? Math.max(mods.str ?? 0, mods.dex ?? 0) : mods[attr] ?? 0;
-    weaponAttack[w.id] = safe(`Атака (${w.item?.name ?? w.kind?.name ?? w.id})`, f.weaponAttack, { ...vars, attrMod, bonus: w.item?.bonus ?? 0 });
+    const attrMod = attr === "best" ? Math.max(attrMods.str ?? 0, attrMods.dex ?? 0) : attrMods[attr] ?? 0;
+    weaponAttack[w.id] = safe(`Атака (${w.item?.name ?? w.kind?.name ?? w.id})`, f.weaponAttack, { ...vars, attrMod, bonus: w.item?.bonus ?? 0 }) + mod("attack");
   }
 
   return {
@@ -208,14 +230,16 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory)
     attributeById,
     skillById,
     prof,
-    maxHp: safe("Макс. HP", f.maxHp, vars),
-    maxMp: safe("Макс. MP", f.maxMp, vars),
+    maxHp: safe("Макс. HP", f.maxHp, vars) + mod("maxHp"),
+    maxMp: safe("Макс. MP", f.maxMp, vars) + mod("maxMp"),
     maxXp: safe("Опыт до уровня", f.maxXp, vars),
-    initiative: safe("Инициатива", f.initiative, vars),
-    speed: safe("Скорость", f.speed, vars),
-    armorClass: safe("КД", f.armorClass, vars),
+    initiative: safe("Инициатива", f.initiative, vars) + mod("initiative"),
+    speed: safe("Скорость", f.speed, vars) + mod("speed"),
+    armorClass: safe("КД", f.armorClass, vars) + mod("ac"),
+    vision: Math.max(0, safe("Обзор", f.vision ?? DEFAULT_VISION, { ...vars, perception: skillById.perception?.bonus ?? 0 }) + mod("vision")),
     weaponAttack,
     load,
+    mods,
     errors,
     vars,
   };
@@ -267,6 +291,7 @@ export function applyRest(c: Character, rs: RuleSet): Character {
     ...c,
     hp: Math.min(sheet.maxHp, Math.round(calc(rs.rest.hp, c.hp))),
     mp: Math.min(sheet.maxMp, Math.round(calc(rs.rest.mp, c.mp))),
+    uses: {},
     updatedAt: Date.now(),
   };
 }

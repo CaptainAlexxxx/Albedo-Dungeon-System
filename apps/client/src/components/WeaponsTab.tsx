@@ -7,6 +7,7 @@ import { ActionCard, type ActionData } from "./ActionCard";
 import { Empty, Field } from "./common";
 import { GameIcon } from "./GameIcon";
 import { ItemImage } from "./InventoryTab";
+import { TurnBar } from "./TurnBar";
 
 const ATTRIBUTE_LABEL = { str: "Сила", dex: "Ловкость", best: "Сила или Ловкость" } as const;
 
@@ -99,6 +100,7 @@ export function WeaponsTab() {
   const weapons = equippedWeapons(items, rs.weaponKinds ?? [], c.weaponKindByItem);
   return (
     <div className="tab-body">
+      <TurnBar />
       {weapons.map((w) => <WeaponCard key={w.id} w={w} />)}
       {weapons[0]?.id === "unarmed" && <Empty>Оружие в руках не держишь. Надень его в слот руки во вкладке «Инвентарь».</Empty>}
     </div>

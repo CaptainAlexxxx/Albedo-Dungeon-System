@@ -4,6 +4,7 @@ import { parseDice, roll, rollMax } from "./dice.ts";
 import { defaultRuleset } from "./ruleset.ts";
 import { applyRest, applyXp, computeSheet, createCharacter, sampleCharacter, type Item } from "./character.ts";
 import { equippedWeapons, normalizeAction, TECHNIQUES, WEAPON_KINDS, weaponTechniques, type ActionSpec } from "./actions.ts";
+import { applyExchangeResult, clearEffects, createEffect, exchangeOnTarget, nextTurn, releaseBuff, runEffects, scheduleEffects, type EffectHost, type ExchangeRequest } from "./effects.ts";
 import {
   arrangeInventory, canPlace, changeInventory, firstPosition, INVENTORY_HEIGHT as H, INVENTORY_WIDTH as W, itemSize,
   rearrangePlayerInventory, slotOccupant, warehouseHeight,
@@ -264,11 +265,140 @@ describe("приёмы оружия", () => {
     const a = normalizeAction({ id: "a", name: "Огонь", cost: "1 бонусное действие", description: "жжёт" } as never) as ActionSpec;
     expect(a.cost).toBe("bonus");
     expect(a.note).toBe("жжёт");
-    expect(a.self).toEqual([]);
+    expect(a.effects).toEqual([]);
+  });
+  it("старые self/target становятся эффектами", () => {
+    const a = normalizeAction({ id: "a", name: "Удар", attack: true, self: ["no_reaction"], target: ["prone"] } as never) as ActionSpec;
+    expect(a.effects.map((e) => [e.to, e.kind, e.key, e.when])).toEqual([["self", "condition", "no_reaction", "always"], ["target", "condition", "prone", "success"]]);
+    expect(a.effects[0].duration).toBe(1);
+    const leap = TECHNIQUES.find((x) => x.id === "leap")!;
+    expect(leap.effects.some((e) => e.to === "target" && e.key === "prone")).toBe(true);
   });
   it("оружие берётся из рук; пустые руки — безоружная атака", () => {
     const c = sampleCharacter(defaultRuleset);
     expect(equippedWeapons(c.inventory, WEAPON_KINDS).map((w) => w.kind?.id)).toEqual(["spear", "dagger"]);
     expect(equippedWeapons([], WEAPON_KINDS)[0].id).toBe("unarmed");
+  });
+});
+
+describe("эффекты способностей", () => {
+  const host = () => {
+    const log: string[] = [];
+    const h: EffectHost = {
+      roll: (label, notation) => { const n = Number(notation) || roll(notation).total; log.push(`${label} = ${n}`); return n; },
+      note: (label) => log.push(label),
+    };
+    return { h, log };
+  };
+
+  it("бафф держится заданное число ходов и меняет лист", () => {
+    const c = createCharacter(defaultRuleset);
+    const ac = computeSheet(c, defaultRuleset).armorClass;
+    const { h } = host();
+    scheduleEffects(c, [createEffect({ kind: "modifier", key: "ac", bonus: "2", duration: 2 })], "Щит веры");
+    runEffects(c, defaultRuleset, h);
+    expect(computeSheet(c, defaultRuleset).armorClass).toBe(ac + 2);
+    nextTurn(c, defaultRuleset, h);
+    expect(computeSheet(c, defaultRuleset).armorClass).toBe(ac + 2);
+    nextTurn(c, defaultRuleset, h);
+    expect(computeSheet(c, defaultRuleset).armorClass).toBe(ac);
+  });
+
+  it("лечение каждые 2 хода, 3 раза; не выше максимума", () => {
+    const c = createCharacter(defaultRuleset);
+    const max = c.hp;
+    c.hp = 1;
+    const { h, log } = host();
+    scheduleEffects(c, [createEffect({ kind: "heal", bonus: "3", every: 2, times: 3 })], "Регенерация");
+    runEffects(c, defaultRuleset, h);
+    expect(c.hp).toBe(4);
+    nextTurn(c, defaultRuleset, h);
+    expect(c.hp).toBe(4);
+    nextTurn(c, defaultRuleset, h);
+    expect(c.hp).toBe(7);
+    for (let i = 0; i < 6; i++) nextTurn(c, defaultRuleset, h);
+    expect(c.hp).toBe(Math.min(max, 10));
+    expect(c.effects).toEqual([]);
+    expect(log.filter((x) => x.includes("Регенерация")).length).toBe(3);
+  });
+
+  it("себе сейчас, цели через ход; состояние снимается по таймеру", () => {
+    const c = createCharacter(defaultRuleset);
+    const { h, log } = host();
+    scheduleEffects(c, [
+      createEffect({ to: "self", kind: "condition", key: "hidden", duration: 1 }),
+      createEffect({ to: "target", kind: "damage", dice: "1d6", text: "огонь", delay: 1 }),
+    ], "Отложенный взрыв");
+    runEffects(c, defaultRuleset, h);
+    expect(c.conditions).toContain("hidden");
+    expect(log.some((x) => x.includes("цель"))).toBe(false);
+    nextTurn(c, defaultRuleset, h);
+    expect(c.conditions).not.toContain("hidden");
+    expect(log.some((x) => x.includes("цель: урон (огонь)"))).toBe(true);
+  });
+
+  it("урон себе сначала снимает временные HP; конец боя всё чистит", () => {
+    const c = createCharacter(defaultRuleset);
+    c.tempHp = 3;
+    const hp = c.hp;
+    const { h } = host();
+    scheduleEffects(c, [
+      createEffect({ kind: "damage", bonus: "5" }),
+      createEffect({ kind: "condition", key: "burning" }),
+      createEffect({ kind: "note", text: "раз в ход", every: 1 }),
+    ], "Кровавая цена");
+    runEffects(c, defaultRuleset, h);
+    expect(c.tempHp).toBe(0);
+    expect(c.hp).toBe(hp - 2);
+    clearEffects(c);
+    expect(c.conditions).not.toContain("burning");
+    expect(c.effects).toEqual([]);
+    expect(c.turn).toBe(0);
+  });
+
+  it("обмен с целью: HP меняются, Сила на 2 хода, по окончании откат на обеих анкетах", () => {
+    const rs = defaultRuleset;
+    const me = createCharacter(rs, "Я");
+    const foe = createCharacter(rs, "Враг");
+    me.attributes.str = 8;
+    foe.attributes.str = 16;
+    me.hp = 5;
+    foe.hp = 12;
+    const requests: ExchangeRequest[] = [];
+    const released: string[] = [];
+    const h: EffectHost = { roll: () => 0, note: () => {}, exchange: (r) => requests.push(r), release: (r) => released.push(r.buffId) };
+    scheduleEffects(me, [
+      createEffect({ kind: "exchange", key: "hp", mode: "swap" }),
+      createEffect({ kind: "exchange", key: "attr:str", mode: "swap", duration: 2 }),
+    ], "Подмена", { id: foe.id, name: foe.name });
+    runEffects(me, rs, h);
+    expect(requests.length).toBe(2);
+    // сервер
+    for (const [i, req] of requests.entries()) {
+      const res = exchangeOnTarget(foe, computeSheet(foe, rs), rs, { ...req, casterName: me.name, buffId: `x${i}` });
+      applyExchangeResult(me, computeSheet(me, rs), rs, req, `x${i}`, res.mine);
+    }
+    expect([me.hp, foe.hp]).toEqual([10, 5]); // у кастера макс. HP 10 — больше не влезает
+    expect(computeSheet(me, rs).attributeById.str.value).toBe(16);
+    expect(computeSheet(foe, rs).attributeById.str.value).toBe(8);
+    nextTurn(me, rs, h);
+    expect(released).toEqual([]);
+    nextTurn(me, rs, h);
+    expect(released).toEqual(["x1:attr:str"]);
+    expect(computeSheet(me, rs).attributeById.str.value).toBe(8);
+    releaseBuff(foe, released[0]);
+    expect(computeSheet(foe, rs).attributeById.str.value).toBe(16);
+  });
+
+  it("синхронизация поровну и без цели — только запись", () => {
+    const rs = defaultRuleset;
+    const a = createCharacter(rs), b = createCharacter(rs);
+    a.mp = 2; b.mp = 10;
+    const res = exchangeOnTarget(b, computeSheet(b, rs), rs, { source: "s", casterName: "a", mode: "average", keys: ["mp"], values: { mp: a.mp }, buffId: "y", label: "" });
+    expect([res.mine.mp, b.mp]).toEqual([6, 6]);
+    const log: string[] = [];
+    scheduleEffects(a, [createEffect({ kind: "exchange", key: "hp" })], "s");
+    runEffects(a, rs, { roll: () => 0, note: (l) => log.push(l) });
+    expect(log[0]).toContain("цель не выбрана");
   });
 });

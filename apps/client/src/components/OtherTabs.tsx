@@ -3,6 +3,7 @@ import { ActionCard, type ActionData } from "./ActionCard";
 import { useActive, useUpdate } from "../store";
 import { Empty, Field, TextArea, TextInput } from "./common";
 import { ConditionGlyph } from "./ConditionIcons";
+import { TurnBar } from "./TurnBar";
 
 export function AbilitiesTab() {
   const { c, edit, readOnly } = useActive();
@@ -19,6 +20,7 @@ export function AbilitiesTab() {
 
   return (
     <div className="tab-body">
+      <TurnBar />
       {abilities.length === 0 && <Empty>Способностей пока нет.</Empty>}
       <div className="action-list">
         {abilities.map((a) => (

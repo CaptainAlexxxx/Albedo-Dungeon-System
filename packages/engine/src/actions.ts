@@ -5,6 +5,7 @@
  */
 import type { Item } from "./character.ts";
 import { isTwoHanded, type EquipSlot } from "./inventory.ts";
+import { createEffect, normalizeEffect, type Effect } from "./effects.ts";
 
 export type ActionCost = "action" | "bonus" | "both";
 export type ActionShape = "single" | "arc" | "circle" | "line" | "frontBack";
@@ -60,10 +61,14 @@ export interface ActionSpec {
   saveDc: string;
   /** состязание навыков (id навыка) или пусто */
   contest: string;
-  /** состояния на себя (id из правил) */
-  self: string[];
-  /** состояния на цель: при попадании или проваленном спасброске */
-  target: string[];
+  /** эффекты: состояния, баффы, лечение, урон, ресурсы — себе или цели, сразу, позже или каждые N ходов */
+  effects: Effect[];
+  /** перезарядка в ходах (0 — нет) */
+  cooldown: number;
+  /** сколько раз можно использовать до отдыха (0 — без ограничения) */
+  uses: number;
+  /** цена в HP (формула), напр. "5" или "level" */
+  hpCost: string;
   /** короткая пометка, если правило не уложилось в поля */
   note: string;
 }
@@ -95,10 +100,28 @@ export const ACTION_DEFAULTS: ActionSpec = {
   save: "",
   saveDc: "10 + str_mod",
   contest: "",
-  self: [],
-  target: [],
+  effects: [],
+  cooldown: 0,
+  uses: 0,
+  hpCost: "",
   note: "",
 };
+
+/** Есть ли у действия проверка, от исхода которой зависят эффекты «при успехе/неудаче». */
+export const hasCheck = (a: Pick<ActionSpec, "attack" | "save" | "contest">) => a.attack || !!a.save || !!a.contest;
+
+/** Сколько ходов держатся состояния из правил, когда их накладывает приём (остальные — пока не снимут). */
+const CONDITION_TURNS: Record<string, number> = {
+  no_reaction: 1, advantage_against: 1, slowed: 1, hindered: 1, ac_down: 1, no_shield: 1,
+};
+
+/** Старые поля self/target (списки состояний) в эффекты. */
+function legacyEffects(self: string[], target: string[], check: boolean): Effect[] {
+  return [
+    ...self.map((key) => createEffect({ to: "self", kind: "condition", key, duration: CONDITION_TURNS[key] ?? 0 })),
+    ...target.map((key) => createEffect({ to: "target", kind: "condition", key, when: check ? "success" : "always", duration: CONDITION_TURNS[key] ?? 0 })),
+  ];
+}
 
 const pick = <T extends string>(map: Record<T, string>, value: unknown, fallback: T): T =>
   typeof value === "string" && Object.hasOwn(map, value) ? (value as T) : fallback;
@@ -118,14 +141,19 @@ export function normalizeAction<T extends { id: string; name: string }>(raw: T &
   const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
   const str = (v: unknown, d: string) => (typeof v === "string" ? v : d);
   const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  const attack = typeof r.attack === "boolean" ? r.attack : ACTION_DEFAULTS.attack;
+  const effects = Array.isArray(r.effects)
+    ? r.effects.map(normalizeEffect)
+    : legacyEffects(list(r.self), list(r.target), hasCheck({ attack, save: str(r.save, ""), contest: str(r.contest, "") }));
+  const { self: _s, target: _t, ...rest } = raw as typeof raw & { self?: unknown; target?: unknown };
   return {
-    ...raw,
+    ...(rest as T),
     cost: legacyCost(r.cost),
     shape: pick(ACTION_SHAPES, r.shape, "single"),
     radius: num(r.radius, 0),
     approach: num(r.approach, 0),
     speed: r.speed === 1 || r.speed === 2 ? r.speed : 0,
-    attack: typeof r.attack === "boolean" ? r.attack : ACTION_DEFAULTS.attack,
+    attack,
     attackMod: num(r.attackMod, 0),
     damage: pick(DAMAGE_MODES, r.damage, "normal"),
     dice: str(r.dice, ""),
@@ -134,13 +162,19 @@ export function normalizeAction<T extends { id: string; name: string }>(raw: T &
     save: str(r.save, ""),
     saveDc: str(r.saveDc, ACTION_DEFAULTS.saveDc),
     contest: str(r.contest, ""),
-    self: list(r.self),
-    target: list(r.target),
+    effects,
+    cooldown: Math.max(0, Math.round(num(r.cooldown, 0))),
+    uses: Math.max(0, Math.round(num(r.uses, 0))),
+    hpCost: str(r.hpCost, ""),
     note: str(r.note, str(r.description, "")),
   };
 }
 
-const t = (id: string, name: string, spec: Partial<ActionSpec>): Technique => ({ ...ACTION_DEFAULTS, ...spec, id, name });
+type TechniqueSpec = Partial<ActionSpec> & { self?: string[]; target?: string[] };
+const t = (id: string, name: string, { self = [], target = [], ...spec }: TechniqueSpec): Technique => {
+  const a = { ...ACTION_DEFAULTS, ...spec, id, name };
+  return { ...a, effects: legacyEffects(self, target, hasCheck(a)).map((e, i) => ({ ...e, id: `${id}-${i}` })) };
+};
 
 /** Приёмы из «Оружие: ребаланс и приёмы», сокращённые до полей. */
 export const TECHNIQUES: Technique[] = [

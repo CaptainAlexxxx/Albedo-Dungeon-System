@@ -38,6 +38,8 @@ interface State {
   rest: () => void;
   /** check=true — это проверка d20, к ней применяется режим преимущества/помехи */
   doRoll: (label: string, notation: string, opts?: { check?: boolean; who?: string }) => RollLogEntry | null;
+  /** запись в журнал без броска (срабатывание эффекта) */
+  addNote: (label: string, opts?: { who?: string }) => void;
   /** добавить броски, пришедшие с сервера (без дублей) */
   mergeRolls: (entries: RollLogEntry[]) => void;
   clearRolls: () => void;
@@ -132,6 +134,15 @@ export const useStore = create<State>()(
           return null;
         }
       },
+      addNote: (label, opts) => {
+        const s = get();
+        const entry: RollLogEntry = {
+          id: uid(), at: Date.now(), who: opts?.who ?? s.characters[s.activeId]?.name ?? "?",
+          label, notation: "", total: 0, breakdown: "", note: true,
+        };
+        set({ rolls: [entry, ...s.rolls].slice(0, 100) });
+        rollHook?.(entry);
+      },
       clearRolls: () => set({ rolls: [] }),
       mergeRolls: (entries) =>
         set((s) => {
@@ -174,6 +185,13 @@ export function useUpdate(): State["update"] {
   const ctx = useContext(SheetContext);
   const update = useStore((s) => s.update);
   return ctx ? (fn) => updateGmCharacter(ctx.c.id, fn) : update;
+}
+
+/** Запись в журнал от имени показанного персонажа. */
+export function useNote(): State["addNote"] {
+  const ctx = useContext(SheetContext);
+  const addNote = useStore((s) => s.addNote);
+  return ctx ? (label, o) => addNote(label, { ...o, who: ctx.c.name }) : addNote;
 }
 
 /** Бросок от имени показанного персонажа. */
