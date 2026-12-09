@@ -6,6 +6,7 @@ import { GmView } from "./components/GmView";
 import { TableView } from "./components/TableView";
 import { ConnectDialog } from "./components/ConnectDialog";
 import { PointAwardNotice } from "./components/PointAwardNotice";
+import { CritPrompt } from "./components/CritPrompt";
 import { useNet } from "./net";
 import { SheetContext } from "./store";
 
@@ -59,6 +60,7 @@ export function App() {
       {content}
       <RollLog />
       <PointAwardNotice />
+      <CritPrompt />
       {connectOpen && <ConnectDialog onClose={() => setConnectOpen(false)} />}
     </div>
   );

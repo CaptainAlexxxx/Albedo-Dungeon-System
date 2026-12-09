@@ -9,3 +9,4 @@ export * from "./actions.ts";
 export * from "./effects.ts";
 export * from "./statuses.ts";
 export * from "./summonAppearance.ts";
+export * from "./crits.ts";

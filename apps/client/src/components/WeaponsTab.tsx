@@ -10,6 +10,7 @@ import { ItemImage } from "./InventoryTab";
 import { TurnBar } from "./TurnBar";
 import { BuffDelta, BuffTip, hasBuff, statBuff } from "./Buffed";
 import { ModBox } from "./common";
+import { promptCrit } from "./CritPrompt";
 
 const ATTRIBUTE_LABEL = { str: "Сила", dex: "Ловкость", best: "Сила или Ловкость" } as const;
 
@@ -36,7 +37,8 @@ function WeaponCard({ w }: { w: EquippedWeapon }) {
   const atk = sheet.weaponAttack[w.id] ?? 0;
   const dice = kind?.damage ?? "";
   const techniques = weaponTechniques(kind, rs.techniques, c.techniqueEdits);
-  const source = { attackBonus: atk, dice, label: name };
+  const ranged = !!kind?.group.endsWith("Ranged");
+  const source = { attackBonus: atk, dice, label: name, ranged };
   const damageMod = sheet.mods.damage ?? 0;
   const atkBuff = statBuff(sheet, { title: `Попадание: ${name}`, keys: ["attack"], pick: (s) => s.weaponAttack[w.id] ?? 0, via: "характеристики", format: formatMod });
   const dmgBuff = statBuff(sheet, {
@@ -66,7 +68,7 @@ function WeaponCard({ w }: { w: EquippedWeapon }) {
             {kind && ` · ${ATTRIBUTE_LABEL[kind.attribute]} · ${kind.range} ${rs.distanceUnit}`}
           </span>
         </div>
-        <ModBox value={atk} title="Бросок атаки" buff={atkBuff} onClick={() => doRoll(`Атака: ${name}`, withModifier(rs.checkDie, atk), { check: true })} />
+        <ModBox value={atk} title="Бросок атаки" buff={atkBuff} onClick={() => promptCrit(doRoll(`Атака: ${name}`, withModifier(rs.checkDie, atk), { check: true }), ranged ? "ranged" : "melee", c)} />
         {dice && (
           <button className={"dmg-box" + (hasBuff(dmgBuff) ? ` buffed ${damageMod > 0 ? "up" : "down"}` : "")}
             title={hasBuff(dmgBuff) ? undefined : "Бросок урона"} onClick={() => doRoll(`Урон: ${name}`, withModifier(dice, damageMod))}>

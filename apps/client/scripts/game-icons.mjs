@@ -17,6 +17,9 @@ const ICONS = [
   "snail", "manacles", "cracked-shield", "slashed-shield", "push", "spear-hook", "invisible", "anchor",
   // действия и приёмы
   "fist", "fulguro-punch", "dice-twenty-faces-twenty",
+  // таблицы критов
+  "dice-twenty-faces-one", "knocked-out-stars", "knockout", "armor-downgrade", "broken-bone", "death-skull", "internal-injury",
+  "surprised", "back-pain", "unbalanced", "foot-trip", "drop-weapon", "shattered-sword", "backstab", "sword-wound", "eye-target", "blindfold",
   // эффекты способностей и ходы
   "heart-plus", "bleeding-wound", "upgrade", "cursed-star", "beams-aura", "trash-can", "arrow-dunk", "potion-ball", "hourglass", "cycle", "player-next", "sands-of-time", "sparkles", "drop", "cancel",
   // груз

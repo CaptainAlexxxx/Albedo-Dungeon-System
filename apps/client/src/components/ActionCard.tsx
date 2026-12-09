@@ -15,6 +15,7 @@ import { useEffectRunner, useExchangeTargets } from "./TurnBar";
 import { useNet } from "../net";
 import { PortraitEditor } from "./PortraitEditor";
 import { SummonToken } from "./SummonToken";
+import { promptCrit } from "./CritPrompt";
 
 type Target = { id: string; name: string } | undefined;
 
@@ -28,6 +29,8 @@ export interface ActionSource {
   dice: string;
   /** подпись для журнала бросков, напр. название оружия */
   label?: string;
+  /** дальнобойное оружие: для таблицы критов */
+  ranged?: boolean;
 }
 
 function useVars() {
@@ -69,7 +72,7 @@ function useBlocked(a: ActionData): string | null {
  * Возвращает true, если есть эффекты, которые ждут исхода проверки.
  */
 function useAction() {
-  const { sheet, rs } = useActive();
+  const { c, sheet, rs } = useActive();
   const doRoll = useRoll();
   const vars = useVars();
   const run = useEffectRunner();
@@ -97,7 +100,13 @@ function useAction() {
       const save = rs.attributes.find((x) => x.id === a.save);
       if (save) rolls[rolls.length - 1].label += ` → цель: спасбросок ${save.name} СЛ ${formulaValue(a.saveDc, vars)}`;
     }
-    for (const r of rolls) doRoll(r.label, r.notation, { check: r.check, pointCheck: r.pointCheck });
+    for (const r of rolls) {
+      const entry = doRoll(r.label, r.notation, { check: r.check, pointCheck: r.pointCheck });
+      // крит на атаке или на проверке навыка, который наносит урон: бросок по таблице критов
+      if (r.check && (a.attack || a.damage !== "none")) {
+        promptCrit(entry, (source.ranged ?? a.radius > 1.5) ? "ranged" : "melee", c);
+      }
+    }
 
     const check = hasCheck(a);
     const now = a.effects.filter((e) => e.when === "always" || (!check && e.when === "success"));

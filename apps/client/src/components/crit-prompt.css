@@ -1,0 +1,106 @@
+/* Hallmark · v2.0.0 · scope: component (crit prompt modal) · theme: project's own dark tokens (by request) · signature: the d20 face landing on the table result */
+/* critique: one idea per state, ask then answer; the die is the only motion, gold for a hit, blood for a miss, the outcome text is the payload */
+
+:root {
+  --crit-hit: var(--gold);
+  --crit-hit-glow: #e8b84a40;
+  --crit-miss: var(--hp);
+  --crit-miss-glow: #d23c3c40;
+  --crit-scrim: #050b10cc;
+  --crit-shadow: #000c;
+  --crit-ink-on-hit: var(--text);
+  --crit-ink-on-miss: var(--text);
+}
+
+.crit-backdrop {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center; padding: 16px;
+  background: var(--crit-scrim);
+  animation: crit-fade 0.18s ease-out;
+}
+
+.crit-dialog {
+  --tone: var(--crit-hit);
+  --tone-glow: var(--crit-hit-glow);
+  --tone-ink: var(--crit-ink-on-hit);
+  width: min(440px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto;
+  display: grid; justify-items: center; gap: 12px; text-align: center;
+  padding: 28px 24px 24px;
+  background: var(--panel);
+  border-top: 4px solid var(--tone); border-radius: 12px;
+  box-shadow: 0 24px 48px var(--crit-shadow);
+  animation: crit-rise 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-wrap: break-word;
+}
+.crit-dialog.miss { --tone: var(--crit-miss); --tone-glow: var(--crit-miss-glow); --tone-ink: var(--crit-ink-on-miss); }
+
+.crit-die { width: 76px; height: 76px; display: grid; place-items: center; color: var(--tone); filter: drop-shadow(0 0 14px var(--tone-glow)); }
+.crit-die-icon { width: 100%; height: 100%; fill: currentColor; }
+.crit-dialog .crit-die-icon path { fill: currentColor; }
+
+.crit-title { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.15; color: var(--tone); min-width: 0; }
+.crit-cause { margin: 0; font-size: 14px; color: var(--muted); }
+.crit-ask { margin: 4px 0 0; font-size: 16px; color: var(--text); max-width: 32ch; }
+
+.crit-range { display: inline-flex; padding: 4px; gap: 4px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; }
+.crit-range-btn {
+  padding: 8px 16px; font-size: 14px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--muted);
+  transition: background-color 0.15s, color 0.15s;
+}
+.crit-range-btn:hover { color: var(--text); }
+.crit-range-btn.active { background: var(--chip-hover); color: var(--text); }
+
+.crit-roll {
+  margin-top: 8px; min-width: 200px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 12px 24px; font-size: 17px; font-weight: 700;
+  color: var(--tone-ink); background: var(--tone);
+  border: 0; border-radius: 8px;
+  box-shadow: 0 6px 20px var(--tone-glow);
+  transition: transform 0.12s, filter 0.12s;
+}
+.crit-roll:hover { filter: brightness(1.1); }
+.crit-roll:active { transform: translateY(1px) scale(0.98); }
+.crit-roll-icon { width: 24px; height: 24px; }
+.crit-roll-icon path { fill: currentColor; }
+
+.crit-skip { padding: 4px 12px; font-size: 13px; color: var(--muted); background: transparent; border: 0; text-decoration: underline; text-underline-offset: 3px; }
+.crit-skip:hover { color: var(--text); }
+
+.crit-range-btn:focus-visible, .crit-roll:focus-visible, .crit-skip:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px; transition: none;
+}
+
+.crit-face {
+  width: 96px; height: 96px; display: grid; place-items: center;
+  border: 2px solid var(--tone); border-radius: 18px; background: var(--bg-2);
+  box-shadow: inset 0 0 24px var(--tone-glow);
+}
+.crit-face-num { font-size: 48px; font-weight: 800; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+.crit-face.rolling { animation: crit-tumble 0.18s linear infinite; }
+.crit-face.rolling .crit-face-num { opacity: 0.55; }
+.crit-face.landed { animation: crit-land 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+.crit-face.landed .crit-face-num { color: var(--tone); }
+
+.crit-result { display: grid; justify-items: center; gap: 8px; min-height: 12px; }
+.crit-outcome-head { display: flex; align-items: center; gap: 12px; animation: crit-rise 0.3s ease-out; }
+.crit-outcome-icon { width: 34px; height: 34px; flex: none; color: var(--tone); }
+.crit-outcome-icon path { fill: currentColor; }
+.crit-outcome-title { margin: 0; font-size: 22px; font-weight: 800; color: var(--text); min-width: 0; }
+.crit-outcome-text { margin: 0; font-size: 16px; line-height: 1.45; color: var(--text); max-width: 36ch; animation: crit-fade 0.4s ease-out; }
+.crit-outcome-range { margin: 0; font-size: 13px; color: var(--muted); }
+
+@keyframes crit-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes crit-rise { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes crit-tumble {
+  0% { transform: rotate(0) scale(1); }
+  50% { transform: rotate(14deg) scale(0.94); }
+  100% { transform: rotate(0) scale(1); }
+}
+@keyframes crit-land { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .crit-backdrop, .crit-dialog, .crit-face.rolling, .crit-face.landed, .crit-outcome-head, .crit-outcome-text { animation: none; }
+  .crit-range-btn, .crit-roll { transition: none; }
+}

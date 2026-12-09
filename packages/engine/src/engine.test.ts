@@ -595,3 +595,24 @@ describe("ручные баффы и дебаффы", () => {
     expect(log).toContain("Яд — закончилось");
   });
 });
+
+describe("таблицы критов", () => {
+  it("каждое значение d20 попадает ровно в одну строку", async () => {
+    const { CRIT_TABLES } = await import("./crits.ts");
+    for (const byRange of Object.values(CRIT_TABLES)) {
+      for (const table of Object.values(byRange)) {
+        for (let d = 1; d <= 20; d++) expect(table.filter((r) => d >= r.from && d <= r.to)).toHaveLength(1);
+      }
+    }
+  });
+
+  it("выбирает строку по броску", async () => {
+    const { critKind, critOutcome } = await import("./crits.ts");
+    expect(critKind(20)).toBe("hit");
+    expect(critKind(1)).toBe("miss");
+    expect(critKind(7)).toBeNull();
+    expect(critOutcome("hit", "melee", 13).title).toBe("Потеря брони!");
+    expect(critOutcome("hit", "ranged", 13).title).toBe("Сбит с ног!");
+    expect(critOutcome("miss", "ranged", 15).title).toBe("Дружественный выстрел!");
+  });
+});
