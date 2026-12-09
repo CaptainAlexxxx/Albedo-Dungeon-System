@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
   applyRest,
+  abilityPointType,
   arrangeInventory,
   computeSheet,
   createCharacter,
@@ -11,14 +12,18 @@ import {
   sampleCharacter,
   uid,
   type Character,
+  type ClientMessage,
   type ComputedSheet,
   type Item,
+  type PointCheck,
   type RollLogEntry,
   type RuleSet,
 } from "@dnd/engine";
 import { updateGmCharacter, useNet } from "./net";
 
 export type RollMode = "normal" | "adv" | "dis";
+type RollOptions = { check?: boolean; character?: Character; pointCheck?: PointCheck };
+type RollHook = (entry: RollLogEntry, pointCheck?: Extract<ClientMessage, { type: "roll" }>["pointCheck"]) => void;
 
 interface State {
   ruleset: RuleSet;
@@ -37,7 +42,7 @@ interface State {
   setRollMode: (m: RollMode) => void;
   rest: () => void;
   /** check=true — это проверка d20, к ней применяется режим преимущества/помехи */
-  doRoll: (label: string, notation: string, opts?: { check?: boolean; who?: string }) => RollLogEntry | null;
+  doRoll: (label: string, notation: string, opts?: RollOptions) => RollLogEntry | null;
   /** запись в журнал без броска (срабатывание эффекта) */
   addNote: (label: string, opts?: { who?: string }) => void;
   /** добавить броски, пришедшие с сервера (без дублей) */
@@ -46,8 +51,8 @@ interface State {
 }
 
 /** Вызывается после каждого локального броска (сетевой слой отправляет его мастеру). */
-let rollHook: ((e: RollLogEntry) => void) | null = null;
-export function setRollHook(fn: ((e: RollLogEntry) => void) | null) {
+let rollHook: RollHook | null = null;
+export function setRollHook(fn: RollHook | null) {
   rollHook = fn;
 }
 
@@ -105,7 +110,7 @@ export const useStore = create<State>()(
         }),
       doRoll: (label, notation, opts) => {
         const s = get();
-        const c = s.characters[s.activeId];
+        const c = opts?.character ?? s.characters[s.activeId];
         let n = notation;
         let suffix = "";
         if (opts?.check && s.rollMode !== "normal") {
@@ -119,7 +124,7 @@ export const useStore = create<State>()(
           const entry: RollLogEntry = {
             id: uid(),
             at: Date.now(),
-            who: opts?.who ?? c?.name ?? "?",
+            who: c?.name ?? "?",
             label: label + suffix,
             notation: n,
             total: r.total,
@@ -127,7 +132,10 @@ export const useStore = create<State>()(
             natural: r.natural,
           };
           set({ rolls: [entry, ...s.rolls].slice(0, 100) });
-          rollHook?.(entry);
+          const pointCheck = opts?.pointCheck && c
+            ? { ...opts.pointCheck, characterId: c.id, pointType: abilityPointType(c) }
+            : undefined;
+          rollHook?.(entry, pointCheck);
           return entry;
         } catch (e) {
           alert((e as Error).message);
@@ -198,5 +206,5 @@ export function useNote(): State["addNote"] {
 export function useRoll(): State["doRoll"] {
   const ctx = useContext(SheetContext);
   const doRoll = useStore((s) => s.doRoll);
-  return ctx ? (label, n, o) => doRoll(label, n, { ...o, who: ctx.c.name }) : doRoll;
+  return ctx ? (label, n, o) => doRoll(label, n, { ...o, character: ctx.c }) : doRoll;
 }

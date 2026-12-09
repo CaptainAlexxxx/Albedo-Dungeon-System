@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { arrangeInventory, changeInventory, cleanWeight, firstPosition, rearrangePlayerInventory, type InventoryAction, type Item, type PlayerInventory, type StoredCharacter } from "@dnd/engine";
+import { arrangeInventory, changeInventory, cleanWeight, firstPosition, ITEM_FEATURE_LIMIT, rearrangePlayerInventory, transferStashItem, type InventoryAction, type Item, type PlacedItem, type PlayerInventory, type StoredCharacter } from "@dnd/engine";
 import type { CampaignDb } from "./db.ts";
 
 interface CampaignInventoryState {
   layoutVersion?: 1;
   drafts: Item[];
   players: Record<string, PlayerInventory>;
+  sharedStash?: PlacedItem[];
 }
 
 const KEY = "inventory";
@@ -32,9 +33,13 @@ export class CampaignInventory {
   private importSheet(state: CampaignInventoryState, { character, playerId }: StoredCharacter) {
     const player = this.player(state, playerId);
     if (Object.hasOwn(player.bags, character.id)) return false;
+    const usedIds = new Set([player.stash, ...Object.values(player.bags)].flatMap((bag) => bag.map((item) => item.id)));
     const notes = (items: Item[] | undefined) => (Array.isArray(items) ? items : []).flatMap((item) => {
       if (!item || typeof item.name !== "string" || typeof item.description !== "string" || !Number.isFinite(item.qty)) return [];
-      return [{ id: randomUUID(), name: item.name.slice(0, 120), qty: Math.max(0, item.qty), description: item.description.slice(0, 2000), weight: cleanWeight(item.weight), position: item.position }];
+      const id = typeof item.id === "string" && item.id.length > 0 && item.id.length <= 64 && !usedIds.has(item.id) ? item.id : randomUUID();
+      usedIds.add(id);
+      const characterFeatures = typeof item.characterFeatures === "string" ? item.characterFeatures.slice(0, ITEM_FEATURE_LIMIT) : undefined;
+      return [{ id, name: item.name.slice(0, 120), qty: Math.max(0, item.qty), description: item.description.slice(0, 2000), weight: cleanWeight(item.weight), position: item.position, characterFeatures }];
     });
     const { placed, stash } = arrangeInventory(notes(character.inventory), notes(character.stash));
     Object.defineProperty(player.bags, character.id, { value: placed, enumerable: true, writable: true, configurable: true });
@@ -86,10 +91,32 @@ export class CampaignInventory {
     this.db.setKv(KEY, state);
   }
 
-  change(target: StoredCharacter, action: InventoryAction): string | undefined {
+  sharedStash(): PlacedItem[] {
+    return this.load().sharedStash ?? [];
+  }
+
+  transferStash(playerId: string, itemId: string, from: "personal" | "shared"): string | undefined {
+    const state = this.load();
+    const { stash } = this.player(state, playerId);
+    const shared = (state.sharedStash ??= []);
+    const error = from === "personal"
+      ? transferStashItem(stash, shared, itemId, randomUUID())
+      : transferStashItem(shared, stash, itemId, randomUUID());
+    if (error) return error;
+    this.db.setKv(KEY, state);
+  }
+
+  change(target: StoredCharacter, action: InventoryAction, stashAccess: boolean): string | undefined {
     const state = this.load();
     this.importSheet(state, target);
     const { bags, stash } = this.player(state, target.playerId);
+    if (!stashAccess) {
+      const stashAction = action.kind === "retrieve" ||
+        ((action.kind === "move" || action.kind === "discard") && action.container === "stash") ||
+        (action.kind === "saveNote" && stash.some((item) => item.id === action.item.id)) ||
+        (action.kind === "deleteNote" && stash.some((item) => item.id === action.itemId));
+      if (stashAction) return "ГМ ещё не открыл доступ к дому";
+    }
     const error = changeInventory(bags[target.character.id], stash, action);
     if (error) return error;
     this.db.setKv(KEY, state);

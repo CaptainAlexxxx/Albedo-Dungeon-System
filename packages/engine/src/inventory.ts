@@ -181,13 +181,26 @@ export function cleanWeight(weight: unknown): number | undefined {
   return Number.isFinite(value) && value > 0 ? Math.min(value, 100000) : undefined;
 }
 
+export function transferStashItem(source: PlacedItem[], destination: PlacedItem[], itemId: string, newId: string): string | undefined {
+  const index = source.findIndex((item) => item.id === itemId);
+  if (index < 0) return "Предмета больше нет на складе";
+  const item = { ...source[index], id: newId };
+  const position = firstPosition(destination, item, WAREHOUSE_GRID);
+  if (!position) return "Предмет не помещается на складе";
+  destination.push({ ...item, position });
+  source.splice(index, 1);
+}
+
+export const ITEM_FEATURE_LIMIT = 500;
+
 /** Изменяет контейнеры только после проверки действия. */
 export function changeInventory(bag: PlacedItem[], stash: PlacedItem[], action: InventoryAction): string | undefined {
   if (action.kind === "saveNote") {
-    const { id, name, qty, description, weight } = action.item;
+    const { id, name, qty, description, weight, characterFeatures } = action.item;
     const existing = bag.find((item) => item.id === id) ?? stash.find((item) => item.id === id);
     if (existing?.type) return "Этот предмет выдал мастер";
-    const fields = { name: name.slice(0, 120), qty: Math.max(0, qty), description: description.slice(0, 2000), weight: cleanWeight(weight) };
+    const fields = { name: name.slice(0, 120), qty: Math.max(0, qty), description: description.slice(0, 2000), weight: cleanWeight(weight),
+      characterFeatures: characterFeatures?.slice(0, ITEM_FEATURE_LIMIT) ?? existing?.characterFeatures };
     if (existing) {
       Object.assign(existing, fields);
       return;

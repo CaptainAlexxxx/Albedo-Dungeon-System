@@ -27,7 +27,30 @@ export class CampaignDb {
         at   INTEGER NOT NULL,
         data TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS summon_commands (
+        id TEXT PRIMARY KEY
+      );
     `);
+  }
+
+  transaction<T>(run: () => T): T {
+    this.db.exec("BEGIN");
+    try {
+      const result = run();
+      this.db.exec("COMMIT");
+      return result;
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  hasSummonCommand(id: string): boolean {
+    return !!this.db.prepare("SELECT 1 FROM summon_commands WHERE id = ?").get(id);
+  }
+
+  addSummonCommand(id: string) {
+    this.db.prepare("INSERT INTO summon_commands (id) VALUES (?)").run(id);
   }
 
   /**
@@ -98,7 +121,7 @@ export class CampaignDb {
   }
 
   addRoll(id: string, at: number, data: unknown) {
-    this.db.prepare("INSERT OR IGNORE INTO rolls (id, at, data) VALUES (?, ?, ?)").run(id, at, JSON.stringify(data));
+    return this.db.prepare("INSERT OR IGNORE INTO rolls (id, at, data) VALUES (?, ?, ?)").run(id, at, JSON.stringify(data)).changes > 0;
   }
 
   recentRolls<T>(limit = 50): T[] {

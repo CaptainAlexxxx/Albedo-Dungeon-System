@@ -1,10 +1,13 @@
 import { useState, type ComponentType } from "react";
+import { activeStatuses } from "@dnd/engine";
 import { useActive } from "../store";
 import { Header } from "./Header";
 import { StatsPanel } from "./StatsPanel";
 import { WeaponsTab } from "./WeaponsTab";
-import { AbilitiesTab, ClassTab, ConditionsTab, JournalTab, PersonalityTab, SkillTreeTab } from "./OtherTabs";
-import { InventoryTab, WarehouseTab } from "./InventoryTab";
+import { AbilitiesTab, ClassTab, ConditionsTab, NotesTab, PersonalityTab, SkillTreeTab } from "./OtherTabs";
+import { InventoryTab } from "./InventoryTab";
+import { HomeTab } from "./HomeTab";
+import { useNet } from "../net";
 import { GameIcon } from "./GameIcon";
 import type { GameIconName } from "../gameIcons";
 
@@ -14,18 +17,23 @@ const TABS: [string, string, GameIconName, ComponentType][] = [
   ["personality", "Личность", "drama-masks", PersonalityTab],
   ["class", "Класс", "crossed-swords", ClassTab],
   ["inventory", "Инвентарь", "knapsack", InventoryTab],
-  ["warehouse", "Склад", "locked-chest", WarehouseTab],
+  ["home", "Дом", "locked-chest", HomeTab],
   ["conditions", "Состояния", "heart-beats", ConditionsTab],
   ["tree", "Дерево навыков", "skills", SkillTreeTab],
-  ["journal", "Дневник игрока", "quill-ink", JournalTab],
+  ["notes", "Заметки", "quill-ink", NotesTab],
 ];
 
 /** Лист персонажа целиком. Показывает активного персонажа или того, что в SheetContext. */
 export function Sheet() {
   const [tab, setTab] = useState("weapons");
-  const { sheet, c, readOnly } = useActive();
-  const tabs = readOnly ? TABS.filter(([id]) => id !== "warehouse") : TABS;
-  const Active = (tabs.find((t) => t[0] === tab) ?? tabs[0])[3];
+  const { sheet, c, readOnly, campaignSheet } = useActive();
+  const showHome = useNet((s) => s.status === "online" && (campaignSheet
+    ? s.role === "gm"
+    : s.role === "player" && s.homeImages !== null && !!s.inventory && Object.hasOwn(s.inventory.bags, c.id)));
+  const statusCount = sheet.conditions.length + activeStatuses(c).length;
+  const tabs = TABS.filter(([id]) => id !== "home" || (!readOnly && showHome));
+  const [active, , , Active] = tabs.find(([id]) => id === tab) ??
+    tabs.find(([id]) => id === "inventory") ?? tabs[0];
 
   return (
     <>
@@ -45,10 +53,10 @@ export function Sheet() {
         <section className="tabs-panel">
           <div className="tabs" role="tablist">
             {tabs.map(([id, label, icon]) => (
-              <button key={id} role="tab" aria-selected={tab === id} className={"tab" + (tab === id ? " active" : "")} onClick={() => setTab(id)}>
+              <button key={id} role="tab" aria-selected={active === id} className={"tab" + (active === id ? " active" : "")} onClick={() => setTab(id)}>
                 <GameIcon name={icon} className="tab-icon" />
                 <span className="tab-label">{label}</span>
-                {id === "conditions" && c.conditions.length > 0 && <span className="badge">{c.conditions.length}</span>}
+                {id === "conditions" && statusCount > 0 && <span className="badge">{statusCount}</span>}
               </button>
             ))}
           </div>

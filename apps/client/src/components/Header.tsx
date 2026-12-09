@@ -1,48 +1,75 @@
-import { useRef, useState } from "react";
-import { applyRest, applyXp, formatMod, withModifier } from "@dnd/engine";
+import { useId, useState } from "react";
+import { ABILITY_POINTS, applyDamage, applyRest, applyXp, formatMod, getAbilityPoints, setAbilityPoints, withModifier, type AbilityPointType } from "@dnd/engine";
 import { useActive, useRoll, useStore, useUpdate } from "../store";
 import { NumInput, TextInput } from "./common";
 import { ConditionIcons, overweightCondition } from "./ConditionIcons";
 import { GameIcon } from "./GameIcon";
+import { CharacterToken } from "./CharacterToken";
+import { PortraitEditor } from "./PortraitEditor";
+import { BuffDelta, BuffTip, Buffed, hasBuff, statBuff, type StatBuff } from "./Buffed";
 
-function Bar(props: { kind: "hp" | "mp"; cur: number; max: number; onClick?: () => void }) {
+const POINT_HUE_SHIFT: Record<AbilityPointType, number> = { MP: 0, RP: 180, AP: -60, LP: -130, TP: 120, CP: 40, IP: 85 };
+const BATTLE_POINT_RULES = {
+  MP: "Мана полностью восстанавливается после отдыха и в начале боя.",
+  RP: "В бою получаешь 1 RP за каждую единицу снятых HP, включая временные. В начале и конце боя запас равен 0.",
+  AP: "В бою получаешь 1 AP за каждый подтверждённый уворот. В начале и конце боя запас равен 0.",
+};
+
+function Bar(props: { kind: "hp" | "mp"; cur: number; max: number; pointType?: AbilityPointType; describedBy?: string; onClick?: () => void; maxDelta?: number }) {
   const pct = props.max > 0 ? Math.max(0, Math.min(100, (props.cur / props.max) * 100)) : 0;
-  const label = props.kind.toUpperCase();
+  const label = props.pointType ?? "HP";
+  const shift = props.pointType ? POINT_HUE_SHIFT[props.pointType] : 0;
   return (
-    <button className={`bar bar-${props.kind}`} onClick={props.onClick} disabled={!props.onClick}>
-      <span className="bar-fill" style={{ width: `${pct}%` }} />
+    <button className={`bar bar-${props.kind}`} onClick={props.onClick} disabled={!props.onClick} aria-describedby={props.describedBy}>
+      <span className="bar-fill" style={{ width: `${pct}%`, filter: shift ? `hue-rotate(${shift}deg)` : undefined }} />
       <span className="bar-text">
-        {props.cur}/{props.max} {label}
+        {props.cur}/{props.max}{props.maxDelta ? <> <BuffDelta delta={props.maxDelta} /></> : null} {label}
       </span>
     </button>
   );
 }
 
-/** Окно урона/лечения для HP или MP. */
+function PointTooltip({ id, type, attribute, buff }: { id: string; type: AbilityPointType; attribute: string; buff?: StatBuff }) {
+  const rule = type === "MP" || type === "RP" || type === "AP" ? BATTLE_POINT_RULES[type] : (
+    `Начальный запас 0. За успешную проверку характеристики «${attribute}» мастер может начислить до 3 ${type}. Уведомление появляется с итога 10. Бой и отдых запас не меняют.`
+  );
+  return (
+    <span id={id} role="tooltip" className="point-tooltip">
+      <strong>{type} · {ABILITY_POINTS[type].name}</strong>
+      <span>Максимум зависит от характеристики «{attribute}».</span>
+      <span>{rule}</span>
+      {hasBuff(buff) && <span className="point-tooltip-buffs">
+        {buff.rows.map((r, i) => (
+          <span className="buff-tip-row" key={i}>
+            <span className="buff-tip-label">{r.label}</span>
+            <span className={`buff-tip-value ${r.value > 0 ? "up" : "down"}`}>{r.value > 0 ? "+" : "−"}{Math.abs(r.value)} к максимуму</span>
+          </span>
+        ))}
+      </span>}
+    </span>
+  );
+}
+
+/** Окно правки здоровья или очков способностей. */
 function ResourcePopover(props: { kind: "hp" | "mp"; onClose: () => void }) {
   const { c, sheet } = useActive();
   const update = useUpdate();
   const [amount, setAmount] = useState(1);
   const max = props.kind === "hp" ? sheet.maxHp : sheet.maxMp;
+  const type = sheet.abilityPointType;
+  const points = getAbilityPoints(c, sheet);
   const apply = (sign: 1 | -1) => {
     update((ch) => {
-      if (props.kind === "hp" && sign < 0) {
-        // урон сначала снимает временные HP
-        let dmg = amount;
-        const fromTemp = Math.min(ch.tempHp, dmg);
-        ch.tempHp -= fromTemp;
-        dmg -= fromTemp;
-        ch.hp = Math.max(0, ch.hp - dmg);
-      } else {
-        ch[props.kind] = Math.max(0, Math.min(max, ch[props.kind] + sign * amount));
-      }
+      if (props.kind === "mp") setAbilityPoints(ch, sheet, getAbilityPoints(ch, sheet) + sign * amount);
+      else if (sign < 0) applyDamage(ch, sheet, amount);
+      else ch.hp = Math.max(0, Math.min(max, ch.hp + amount));
     });
     props.onClose();
   };
   return (
     <div className="popover" onClick={(e) => e.stopPropagation()}>
       <div className="popover-title">
-        {props.kind === "hp" ? "Здоровье" : "Мана"}: {c[props.kind]}/{max}
+        {props.kind === "hp" ? `Здоровье: ${c.hp}/${max}` : `${ABILITY_POINTS[type].name}: ${points}/${max}`}
         {props.kind === "hp" && c.tempHp > 0 ? ` (+${c.tempHp} врем.)` : ""}
       </div>
       <NumInput value={amount} min={0} onChange={setAmount} />
@@ -123,58 +150,59 @@ function XpPopover(props: { onClose: () => void }) {
   );
 }
 
-async function fileToAvatar(file: File): Promise<string> {
-  const img = await createImageBitmap(file);
-  const size = 256;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  const s = Math.min(img.width, img.height);
-  ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
-  return canvas.toDataURL("image/webp", 0.85);
-}
-
 export function Header() {
   const { c, sheet, rs, edit, readOnly, campaignSheet } = useActive();
+  const pointTooltipId = useId();
+  const pointType = sheet.abilityPointType;
+  const pointAttribute = ABILITY_POINTS[pointType].attribute;
+  const pointAttributeName = sheet.attributeById[pointAttribute]?.name ?? pointAttribute;
   const update = useUpdate();
   const doRoll = useRoll();
   const rest = useStore((s) => s.rest);
   const [pop, setPop] = useState<"hp" | "mp" | "xp" | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [portraitId, setPortraitId] = useState<string | null>(null);
+  const kmh = (n: number) => `${n} км/ч`;
+  const speedBuff = statBuff(sheet, { title: "Скорость", keys: ["speed"], pick: (s) => s.speed, via: "навыки", format: kmh });
+  const initBuff = statBuff(sheet, { title: "Инициатива", keys: ["initiative"], pick: (s) => s.initiative, via: "характеристики", format: formatMod });
+  const acBuff = statBuff(sheet, { title: "Класс доспехов", keys: ["ac"], pick: (s) => s.armorClass, via: "характеристики" });
+  const hpBuff = statBuff(sheet, { title: "Макс. HP", keys: ["maxHp"], pick: (s) => s.maxHp, via: "характеристики" });
+  const mpBuff = statBuff(sheet, { title: `Макс. ${pointType}`, keys: ["maxMp"], pick: (s) => s.maxMp, via: "характеристики" });
 
   return (
     <header className="sheet-header" onClick={() => setPop(null)}>
       <div className="identity">
         <div className="avatar-wrap">
-          <button
-            className="avatar"
-            style={{ backgroundImage: `url(${c.avatar ?? import.meta.env.BASE_URL + "avatar-placeholder.png"})` }}
-            onClick={() => edit && fileRef.current?.click()}
-            title={edit ? "Сменить портрет" : c.name}
-          />
+          {readOnly ? (
+            <span className="avatar"><CharacterToken className={c.classInfo.name} avatar={c.avatar} portraitCrop={c.portraitCrop} /></span>
+          ) : (
+            <button type="button" className="avatar" aria-label="Настроить портрет токена" onClick={() => setPortraitId(c.id)}>
+              <CharacterToken className={c.classInfo.name} avatar={c.avatar} portraitCrop={c.portraitCrop} />
+            </button>
+          )}
+          {!readOnly && portraitId === c.id && (
+            <PortraitEditor
+              className={c.classInfo.name}
+              initialAvatar={c.avatar}
+              initialCrop={c.portraitCrop}
+              onClose={() => setPortraitId(null)}
+              onSave={(avatar, portraitCrop) => {
+                update((ch) => {
+                  ch.avatar = avatar;
+                  ch.portraitCrop = portraitCrop;
+                });
+                setPortraitId(null);
+              }}
+            />
+          )}
           <div className="level-anchor" onClick={(e) => e.stopPropagation()}>
             <LevelBadge level={c.level} xp={c.xp} maxXp={sheet.maxXp} open={pop === "xp"}
               onClick={readOnly ? undefined : () => setPop(pop === "xp" ? null : "xp")} />
             {pop === "xp" && <XpPopover onClose={() => setPop(null)} />}
           </div>
           <ConditionIcons active={[
-            ...rs.conditions.filter((condition) => c.conditions.includes(condition.id)),
+            ...rs.conditions.filter((condition) => sheet.conditions.includes(condition.id)),
             ...[overweightCondition(sheet, rs)].filter((condition) => !!condition),
           ]} />
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (f) {
-                const url = await fileToAvatar(f);
-                update((ch) => void (ch.avatar = url));
-              }
-              e.target.value = "";
-            }}
-          />
         </div>
         <div className="identity-main">
           {edit ? (
@@ -183,12 +211,16 @@ export function Header() {
             <h1 className="char-name">{c.name}</h1>
           )}
           <div className="bars" onClick={(e) => e.stopPropagation()}>
-            <div className="bar-anchor">
-              <Bar kind="hp" cur={c.hp + c.tempHp} max={sheet.maxHp} onClick={readOnly ? undefined : () => setPop(pop === "hp" ? null : "hp")} />
+            <div className={"bar-anchor" + (hasBuff(hpBuff) ? " buffed" : "")} tabIndex={readOnly && hasBuff(hpBuff) ? 0 : undefined}>
+              <Bar kind="hp" cur={c.hp + c.tempHp} max={sheet.maxHp} maxDelta={hpBuff.delta} onClick={readOnly ? undefined : () => setPop(pop === "hp" ? null : "hp")} />
+              {!pop && hasBuff(hpBuff) && <BuffTip buff={hpBuff} align="start" />}
               {pop === "hp" && <ResourcePopover kind="hp" onClose={() => setPop(null)} />}
             </div>
-            <div className="bar-anchor">
-              <Bar kind="mp" cur={c.mp} max={sheet.maxMp} onClick={readOnly ? undefined : () => setPop(pop === "mp" ? null : "mp")} />
+            <div className="bar-anchor" tabIndex={readOnly ? 0 : undefined} aria-describedby={readOnly && !pop ? pointTooltipId : undefined}>
+              <Bar kind="mp" cur={getAbilityPoints(c, sheet)} max={sheet.maxMp} pointType={pointType} maxDelta={mpBuff.delta}
+                describedBy={!readOnly && !pop ? pointTooltipId : undefined}
+                onClick={readOnly ? undefined : () => setPop(pop === "mp" ? null : "mp")} />
+              {!pop && <PointTooltip id={pointTooltipId} type={pointType} attribute={pointAttributeName} buff={mpBuff} />}
               {pop === "mp" && <ResourcePopover kind="mp" onClose={() => setPop(null)} />}
             </div>
           </div>
@@ -197,17 +229,18 @@ export function Header() {
 
       <div className="header-stats">
         <div className="hstat">
-          <div className="hstat-value">
-            {sheet.speed} {rs.distanceUnit}
-          </div>
+          <Buffed buff={speedBuff} className="hstat-value">{kmh(sheet.speed)}</Buffed>
           <div className="hstat-label">Скорость</div>
         </div>
         <button className="hstat hstat-btn" onClick={() => doRoll("Инициатива", withModifier(rs.checkDie, sheet.initiative), { check: true })}>
-          <div className="hstat-value">{formatMod(sheet.initiative)}</div>
+          <span className={"hstat-value" + (hasBuff(initBuff) ? ` buffed ${initBuff.delta > 0 ? "up" : initBuff.delta < 0 ? "down" : ""}` : "")}>
+            <span className="buffed-value">{formatMod(sheet.initiative)}</span>
+            {hasBuff(initBuff) && <><BuffDelta delta={initBuff.delta} /><BuffTip buff={initBuff} /></>}
+          </span>
           <div className="hstat-label">Инициатива</div>
         </button>
         <div className="hstat">
-          <div className="hstat-value">{sheet.armorClass}</div>
+          <Buffed buff={acBuff} className="hstat-value">{sheet.armorClass}</Buffed>
           <div className="hstat-label">КД</div>
         </div>
         <div className="hstat">

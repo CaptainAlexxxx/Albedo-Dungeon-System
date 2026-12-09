@@ -1,14 +1,15 @@
+import { useState } from "react";
 import {
-  applyExchangeResult, clearEffects, computeSheet, effectKeyName, exchangeKeys, exchangeValues, nextTurn, removeLasting,
+  applyExchangeResult, awardDodge, clearEffects, computeSheet, effectKeyName, exchangeKeys, exchangeValues, nextTurn, removeLasting,
   turnsUntil, turnsWord, uid,
   type Character, type EffectHost, type ExchangeRequest, type RuleSet, type ScheduledEffect,
 } from "@dnd/engine";
-import { releaseRemoteBuff, requestExchange, useNet } from "../net";
+import { flushCampaignSheet, releaseRemoteBuff, requestExchange, useNet } from "../net";
 import { useActive, useNote, useRoll, useUpdate } from "../store";
 import { ConditionGlyph } from "./ConditionIcons";
 import { GameIcon } from "./GameIcon";
 
-const RUNTIME_FIELDS = ["hp", "mp", "tempHp", "conditions", "turn", "effects", "buffs", "cooldowns", "uses"] as const;
+const RUNTIME_FIELDS = ["hp", "mp", "abilityPoints", "tempHp", "conditions", "turn", "effects", "buffs", "statusEffects", "cooldowns", "uses"] as const;
 
 /**
  * Изменить персонажа вместе с эффектами: работаем на копии (броски уходят в журнал),
@@ -80,13 +81,26 @@ function scheduledText(s: ScheduledEffect, turn: number, rs: RuleSet): string {
 
 /** Номер хода, кнопка «Новый ход» и всё, что сейчас действует или ждёт своего хода. */
 export function TurnBar() {
-  const { c, rs, readOnly } = useActive();
+  const { c, rs, sheet, readOnly } = useActive();
   const run = useEffectRunner();
+  const update = useUpdate();
+  const [syncing, setSyncing] = useState(false);
   const turn = c.turn ?? 0;
   const buffs = c.buffs ?? [];
   const scheduled = c.effects ?? [];
   const cooldowns = Object.entries(c.cooldowns ?? {}).filter(([, t]) => t > turn);
   const busy = turn > 0 || buffs.length > 0 || scheduled.length > 0 || cooldowns.length > 0;
+  const changeTurn = (change: (draft: Character, host: EffectHost) => void) => {
+    run(change);
+    const net = useNet.getState();
+    const hasSummon = net.table?.tokens.some((token) => token.summon?.ownerCharacterId === c.id);
+    if (net.status !== "online" || net.role !== "player" || !hasSummon) return;
+    setSyncing(true);
+    void flushCampaignSheet(c.id).then((ok) => {
+      if (!ok) useNet.setState({ error: "Ход сохранён в анкете. Призывы обновятся после синхронизации." });
+      setSyncing(false);
+    });
+  };
 
   return (
     <div className="turn-bar">
@@ -95,13 +109,18 @@ export function TurnBar() {
           <GameIcon className="btn-icon" name="hourglass" /> {turn > 0 ? `Ход ${turn}` : "Вне боя"}
         </span>
         {!readOnly && (
-          <button className="btn" title="Начало вашего хода: сработают эффекты, закончатся истёкшие" onClick={() => run((d, h) => nextTurn(d, rs, h))}>
+          <button className="btn" disabled={syncing} title="Начало вашего хода: сработают эффекты, закончатся истёкшие" onClick={() => changeTurn((d, h) => nextTurn(d, rs, h))}>
             <GameIcon className="btn-icon" name="player-next" /> {turn > 0 ? "Новый ход" : "Начать бой"}
           </button>
         )}
         {!readOnly && busy && (
-          <button className="btn btn-ghost" title="Снять все таймеры, перезарядки и состояния от эффектов" onClick={() => run((d, h) => clearEffects(d, h))}>
+          <button className="btn btn-ghost" disabled={syncing} title="Снять все таймеры, перезарядки и состояния от эффектов" onClick={() => changeTurn((d, h) => clearEffects(d, h))}>
             <GameIcon className="btn-icon" name="cancel" /> Конец боя
+          </button>
+        )}
+        {!readOnly && turn > 0 && sheet.abilityPointType === "AP" && (
+          <button className="btn" title="Подтвердить уворот и получить 1 AP" onClick={() => update((ch) => awardDodge(ch, sheet))}>
+            Уворот
           </button>
         )}
       </div>

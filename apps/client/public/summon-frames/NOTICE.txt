@@ -1,0 +1,5 @@
+Token Stamp 2 borders and matching masks
+Source and author: RollAdvantage, https://rolladvantage.com/tokenstamp/
+License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+
+Original files are bundled without modification. Users can tint the borders in the editor.

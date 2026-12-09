@@ -1,18 +1,29 @@
-import { withModifier, type ComputedAttribute } from "@dnd/engine";
+import { useState } from "react";
+import { ABILITY_POINTS, formatMod, withModifier, type ComputedAttribute } from "@dnd/engine";
 import { useActive, useRoll, useStore, useUpdate } from "../store";
 import { ModBox, NumInput } from "./common";
 import { StatIcon } from "./StatIcons";
-
-/** Подсказка, откуда взялось значение: из анкеты, от баффов и за перевес. */
-function attrTitle(base: number, buff: number, value: number): string {
-  const penalty = base + buff - value;
-  return [String(base), buff && `${buff > 0 ? "+" : "−"} ${Math.abs(buff)} от эффектов`, penalty && `− ${penalty} за перевес`].filter(Boolean).join(" ");
-}
+import { Buffed, statBuff } from "./Buffed";
 
 function AttributeGroup({ a }: { a: ComputedAttribute }) {
-  const { c, rs, edit, sheet } = useActive();
+  const { c, rs, edit, readOnly, sheet } = useActive();
   const update = useUpdate();
   const doRoll = useRoll();
+  const [difficulty, setDifficulty] = useState(0);
+  const penalty = sheet.plain ? (sheet.plain.attributeById[a.id]?.value ?? a.value) - a.base : a.value - a.base;
+  const valueBuff = statBuff(sheet, {
+    title: a.name, keys: [`attr:${a.id}`], pick: (s) => s.attributeById[a.id]?.value ?? 0, base: a.base, baseLabel: "В анкете",
+    extra: penalty < 0 ? [{ label: "Перевес", value: penalty }] : [],
+  });
+  const modBuff = statBuff(sheet, { title: `Модификатор: ${a.name}`, keys: [], pick: (s) => s.attributeById[a.id]?.mod ?? 0, via: `«${a.name}»`, format: formatMod });
+  const eligible = !readOnly && ABILITY_POINTS[sheet.abilityPointType].check === a.id;
+  const check = (label: string, bonus: number) => {
+    const dc = eligible ? difficulty || undefined : undefined;
+    doRoll(dc ? `${label} (СЛ ${dc})` : label, withModifier(rs.checkDie, bonus), {
+      check: true,
+      pointCheck: eligible ? { attribute: a.id, difficulty: dc } : undefined,
+    });
+  };
 
   return (
     <section className="attr-group">
@@ -23,15 +34,23 @@ function AttributeGroup({ a }: { a: ComputedAttribute }) {
         {edit ? (
           <NumInput className="attr-value-input" value={a.base} onChange={(v) => update((ch) => void (ch.attributes[a.id] = v))} />
         ) : (
-          <span className={a.value < a.base ? "attr-value attr-value-penalty" : a.value > a.base ? "attr-value attr-value-buff" : "attr-value"}
-            title={a.value !== a.base ? attrTitle(a.base, sheet.mods[`attr:${a.id}`] ?? 0, a.value) : undefined}>{a.value}</span>
+          <Buffed buff={valueBuff} align="end"
+            className={"attr-value" + (valueBuff.delta > 0 ? " attr-value-buff" : valueBuff.delta < 0 || penalty < 0 ? " attr-value-penalty" : "")}>{a.value}</Buffed>
         )}
         <ModBox
           value={a.mod}
+          buff={modBuff}
+          showDelta={false}
           title={`Проверка: ${a.name}`}
-          onClick={() => doRoll(`Проверка: ${a.name}`, withModifier(rs.checkDie, a.mod), { check: true })}
+          onClick={() => check(`Проверка: ${a.name}`, a.mod)}
         />
       </div>
+      {eligible && (
+        <label className="check-difficulty">
+          <span>Сложность (0 — без СЛ)</span>
+          <NumInput value={difficulty} min={0} onChange={(v) => setDifficulty(Math.trunc(v))} />
+        </label>
+      )}
       {a.skills.map((s) => {
         const st = c.skills[s.id] ?? { ranks: 0, proficient: false };
         return (
@@ -59,13 +78,15 @@ function AttributeGroup({ a }: { a: ComputedAttribute }) {
             ) : (
               <button
                 className={"skill-chip" + (st.proficient ? " proficient" : "")}
-                onClick={() => doRoll(s.name, withModifier(rs.checkDie, s.bonus), { check: true })}
+                onClick={() => check(s.name, s.bonus)}
               >
                 <StatIcon id={s.id} className="skill-icon" />
                 <span className="skill-label">{s.name}</span>
               </button>
             )}
-            <ModBox value={s.bonus} onClick={() => doRoll(s.name, withModifier(rs.checkDie, s.bonus), { check: true })} />
+            <ModBox value={s.bonus} onClick={() => check(s.name, s.bonus)} buff={statBuff(sheet, {
+              title: s.name, keys: [`skill:${s.id}`], pick: (x) => x.skillById[s.id]?.bonus ?? 0, via: `«${a.name}»`, format: formatMod,
+            })} />
           </div>
         );
       })}

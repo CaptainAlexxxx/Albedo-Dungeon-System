@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { evaluate, FormulaError } from "./expr.ts";
 import { parseDice, roll, rollMax } from "./dice.ts";
 import { defaultRuleset } from "./ruleset.ts";
-import { applyRest, applyXp, computeSheet, createCharacter, sampleCharacter, type Item } from "./character.ts";
+import { applyRest, applyXp, characterFeatureEntries, computeSheet, configureClass, createCharacter, sampleCharacter, type Item } from "./character.ts";
+import { applyDamage, awardDodge, getAbilityPoints, setAbilityPoints, suggestPointAward } from "./abilityPoints.ts";
 import { equippedWeapons, normalizeAction, TECHNIQUES, WEAPON_KINDS, weaponTechniques, type ActionSpec } from "./actions.ts";
+import { createStatus } from "./statuses.ts";
 import { applyExchangeResult, clearEffects, createEffect, exchangeOnTarget, nextTurn, releaseBuff, runEffects, scheduleEffects, type EffectHost, type ExchangeRequest } from "./effects.ts";
 import {
   arrangeInventory, canPlace, changeInventory, firstPosition, INVENTORY_HEIGHT as H, INVENTORY_WIDTH as W, itemSize,
@@ -60,10 +62,24 @@ describe("лист персонажа", () => {
     expect(s.attributeById.str.mod).toBe(0);
     expect(s.skillById.athletics.bonus).toBe(0);
     expect(s.initiative).toBe(0);
-    expect(s.speed).toBe(6);
+    expect(s.speed).toBe(7);
     expect(s.maxHp).toBe(15);
     expect(s.maxXp).toBe(200);
     expect(s.weaponAttack[c.inventory[0].id]).toBe(0);
+  });
+  it("скорость учитывает бонусы Атлетики и Акробатики", () => {
+    const c = createCharacter(defaultRuleset);
+    c.skills.athletics.ranks = 2;
+    c.skills.acrobatics.ranks = 3;
+    expect(computeSheet(c, defaultRuleset).speed).toBe(12);
+  });
+  it("итоговая скорость с учётом штрафа не падает ниже единицы", () => {
+    const c = createCharacter(defaultRuleset);
+    c.buffs = [{ id: "slow", source: "Замедление", to: "self", kind: "modifier", key: "speed", value: -2, until: null, label: "Замедление" }];
+    expect(computeSheet(c, defaultRuleset).speed).toBe(5);
+    c.attributes.str = 4;
+    c.attributes.dex = 4;
+    expect(computeSheet(c, defaultRuleset).speed).toBe(1);
   });
   it("отдых восстанавливает HP/MP", () => {
     const c = sampleCharacter(defaultRuleset);
@@ -87,6 +103,117 @@ describe("лист персонажа", () => {
     expect(s.maxHp).toBe(0);
     expect(s.errors[0]).toMatch(/Макс. HP/);
   });
+});
+
+describe("очки способностей", () => {
+  const rs = defaultRuleset;
+  const host: EffectHost = { roll: (_, notation) => Number(notation), note: () => {} };
+
+  it.each([
+    ["Изобретатель", "TP", "tal"], ["barbrian", "RP", "str"], ["Бард", "CP", "cha"],
+    ["Жрец", "MP", "wis"], ["Друид", "MP", "wis"], ["Воин", "RP", "str"], ["Monk", "AP", "dex"],
+    ["Паладин", "MP", "wis"], ["Ranger", "AP", "dex"], ["Плут", "LP", "luck"],
+    ["Чародей", "MP", "wis"], ["Колдун", "MP", "wis"], ["Wizard", "MP", "wis"],
+  ])("пресет %s использует %s и масштабируется от %s", (name, type, attribute) => {
+    const c = createCharacter(rs);
+    // Старая анкета без настроек ресурса.
+    c.classInfo.name = name;
+    c.mp = 7;
+    c.attributes[attribute] = 14;
+    const sheet = computeSheet(c, rs);
+    expect(sheet).toMatchObject({ abilityPointType: type, maxMp: 25 });
+    expect(getAbilityPoints(c, sheet)).toBe(type === "MP" ? 7 : 0);
+  });
+
+  it("смена класса применяет пресет, а смена типа инициализирует баланс", () => {
+    const c = createCharacter(rs);
+    configureClass(c, rs, [], "Монах", "RP");
+    setAbilityPoints(c, computeSheet(c, rs), 4);
+    configureClass(c, rs, [], "Варвар");
+    expect(c.classInfo.abilityPointType).toBeUndefined();
+    expect(getAbilityPoints(c, computeSheet(c, rs))).toBe(4);
+    configureClass(c, rs, [], "Плут");
+    expect(computeSheet(c, rs).abilityPointType).toBe("LP");
+    expect(getAbilityPoints(c, computeSheet(c, rs))).toBe(0);
+    configureClass(c, rs, [], "Жрец");
+    expect(c.mp).toBe(15);
+  });
+
+  it("MP заполняется отдыхом и первым ходом, но не каждым ходом", () => {
+    const c = createCharacter(rs);
+    c.attributes.wis = 12;
+    c.mp = 3;
+    expect(applyRest(c, rs).mp).toBe(20);
+    nextTurn(c, rs, host);
+    expect(c.mp).toBe(20);
+    c.mp = 3;
+    nextTurn(c, rs, host);
+    clearEffects(c);
+    expect(c.mp).toBe(3);
+  });
+
+  it("RP получает фактически снятые HP, включая временные, и сбрасывается на границах боя", () => {
+    const c = createCharacter(rs);
+    c.classInfo.name = "Воин";
+    const sheet = computeSheet(c, rs);
+    applyDamage(c, sheet, 1);
+    expect(getAbilityPoints(c, sheet)).toBe(0);
+    setAbilityPoints(c, sheet, 7);
+    nextTurn(c, rs, host);
+    expect(getAbilityPoints(c, sheet)).toBe(0);
+    c.tempHp = 2;
+    c.hp = 4;
+    applyDamage(c, sheet, 3);
+    expect([c.hp, c.tempHp, getAbilityPoints(c, sheet)]).toEqual([3, 0, 3]);
+    scheduleEffects(c, [createEffect({ kind: "damage", bonus: "20" })], "Урон");
+    runEffects(c, rs, host);
+    expect([c.hp, getAbilityPoints(c, sheet)]).toEqual([0, 6]);
+    clearEffects(c);
+    expect(getAbilityPoints(c, sheet)).toBe(0);
+  });
+
+  it("AP получает одно очко за уворот в бою до максимума", () => {
+    const c = createCharacter(rs);
+    c.classInfo.name = "Следопыт";
+    const sheet = computeSheet(c, rs);
+    awardDodge(c, sheet);
+    expect(getAbilityPoints(c, sheet)).toBe(0);
+    nextTurn(c, rs, host);
+    awardDodge(c, sheet);
+    expect(getAbilityPoints(c, sheet)).toBe(1);
+    setAbilityPoints(c, sheet, 15);
+    awardDodge(c, sheet);
+    expect(getAbilityPoints(c, sheet)).toBe(15);
+    clearEffects(c);
+    expect(getAbilityPoints(c, sheet)).toBe(0);
+  });
+
+  it.each([
+    ["Плут", "luck", undefined], ["Изобретатель", "tal", undefined], ["Бард", "cha", undefined], ["Волшебник", "int", "IP"],
+  ] as const)(
+    "%s получает предложение за проверки %s и сохраняет начисленный запас после боя и отдыха",
+    (name, attribute, override) => {
+      const c = createCharacter(rs);
+      configureClass(c, rs, [], name, override);
+      c.attributes[attribute] = 12;
+      const sheet = computeSheet(c, rs);
+      expect(sheet.maxMp).toBe(20);
+      const type = sheet.abilityPointType;
+      expect(suggestPointAward(type, "wis", 20)).toBeNull();
+      expect(suggestPointAward(type, attribute, 9)).toBeNull();
+      expect(suggestPointAward(type, attribute, 10)).toBe(1);
+      expect(suggestPointAward(type, attribute, 15)).toBe(2);
+      expect(suggestPointAward(type, attribute, 20)).toBe(3);
+      expect(suggestPointAward(type, attribute, 20, 14)).toBe(1);
+      expect(suggestPointAward(type, attribute, 20, 15)).toBe(2);
+      expect(suggestPointAward(type, attribute, 14, 15)).toBe(0);
+      expect(getAbilityPoints(c, sheet)).toBe(0);
+      setAbilityPoints(c, sheet, 6);
+      nextTurn(c, rs, host);
+      clearEffects(c);
+      expect(getAbilityPoints(applyRest(c, rs), sheet)).toBe(6);
+    },
+  );
 });
 
 describe("инвентарь", () => {
@@ -249,6 +376,31 @@ describe("перевес", () => {
   });
 });
 
+describe("особенности персонажа", () => {
+  it("сохраняет общий порядок ручных и предметных записей при переносе предмета на склад и обратно", () => {
+    const character = createCharacter(defaultRuleset);
+    const bag: Parameters<typeof changeInventory>[0] = [];
+    const stash: typeof bag = [];
+    expect(characterFeatureEntries(character, bag)).toEqual([]);
+    character.characterFeatures = [{ id: "manual", text: "Ручная запись" }];
+    const item = { id: "ring", name: "Кольцо", qty: 3, description: "", characterFeatures: " Строка 1\r\n\r\nСтрока 2 " };
+    expect(changeInventory(bag, stash, { kind: "saveNote", item })).toBeUndefined();
+
+    const [manual, first, second] = characterFeatureEntries(character, bag);
+    expect([first, second]).toMatchObject([
+      { text: "Строка 1", itemName: "Кольцо" }, { text: "Строка 2", itemName: "Кольцо" },
+    ]);
+    character.characterFeatureOrder = [second.id, manual.id, first.id];
+
+    expect(changeInventory(bag, stash, { kind: "store", itemId: item.id })).toBeUndefined();
+    expect(characterFeatureEntries(character, bag)).toEqual([manual]);
+    expect(changeInventory(bag, stash, { kind: "retrieve", itemId: item.id })).toBeUndefined();
+    expect(characterFeatureEntries(character, bag)).toEqual([second, manual, first]);
+    expect(changeInventory(bag, stash, { kind: "saveNote", item: { ...item, characterFeatures: "" } })).toBeUndefined();
+    expect(characterFeatureEntries(character, bag)).toEqual([manual]);
+  });
+});
+
 describe("приёмы оружия", () => {
   it("у каждого типа оружия приёмы есть в каталоге", () => {
     for (const k of WEAPON_KINDS) expect(weaponTechniques(k, TECHNIQUES)).toHaveLength(k.techniques.length);
@@ -400,5 +552,46 @@ describe("эффекты способностей", () => {
     scheduleEffects(a, [createEffect({ kind: "exchange", key: "hp" })], "s");
     runEffects(a, rs, { roll: () => 0, note: (l) => log.push(l) });
     expect(log[0]).toContain("цель не выбрана");
+  });
+});
+
+describe("ручные баффы и дебаффы", () => {
+  const rs = defaultRuleset;
+  it("меняют характеристики, навыки, КД, вес и держат состояния", () => {
+    const c = createCharacter(rs);
+    c.inventory = [];
+    c.attributes.str = 17;
+    c.statusEffects = [createStatus({
+      name: "Благословение",
+      mods: [{ id: "a", key: "attr:str", value: 3 }, { id: "b", key: "ac", value: -2 }, { id: "c", key: "carry", value: 10 }],
+      conditions: ["hidden"],
+    })];
+    const sheet = computeSheet(c, rs);
+    expect(sheet.attributeById.str.value).toBe(20);
+    expect(sheet.plain?.attributeById.str.value).toBe(17);
+    expect(sheet.skillById.athletics.bonus - sheet.plain!.skillById.athletics.bonus).toBe(2);
+    expect(sheet.armorClass - sheet.plain!.armorClass).toBe(-2);
+    expect(sheet.load.capacity).toBe(20 * 5 + 10);
+    expect(sheet.conditions).toContain("hidden");
+    expect(sheet.modSources["attr:str"]).toEqual([{ label: "Благословение", value: 3 }]);
+
+    c.statusEffects[0].off = true;
+    const off = computeSheet(c, rs);
+    expect(off.attributeById.str.value).toBe(17);
+    expect(off.plain).toBeUndefined();
+    expect(off.conditions).not.toContain("hidden");
+  });
+
+  it("с длительностью заканчиваются по ходам", () => {
+    const c = createCharacter(rs);
+    c.turn = 1;
+    c.statusEffects = [createStatus({ name: "Яд", until: 3 }), createStatus({ name: "Проклятие" })];
+    const log: string[] = [];
+    const host: EffectHost = { roll: () => 0, note: (l) => log.push(l) };
+    nextTurn(c, rs, host);
+    expect(c.statusEffects).toHaveLength(2);
+    nextTurn(c, rs, host);
+    expect(c.statusEffects.map((s) => s.name)).toEqual(["Проклятие"]);
+    expect(log).toContain("Яд — закончилось");
   });
 });

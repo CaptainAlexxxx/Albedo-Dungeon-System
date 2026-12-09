@@ -22,7 +22,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon.svg", "avatar-placeholder.png"],
+      includeAssets: ["icon.svg", "token-placeholder.png", "token-frames/*.png", "summon-frames/*.{png,gif}"],
       manifest: {
         name: "Лист персонажа",
         short_name: "Лист",

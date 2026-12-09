@@ -1,7 +1,8 @@
 import { createPortal } from "react-dom";
+import { Buffed, statBuff, type StatBuff } from "./Buffed";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import {
-  arrangeInventory, canPlace, changeInventory, EQUIP_SLOTS, fitsSlot, INVENTORY_HEIGHT, INVENTORY_WIDTH, ITEM_TYPES, itemSize,
+  arrangeInventory, canPlace, changeInventory, EQUIP_SLOTS, fitsSlot, INVENTORY_HEIGHT, INVENTORY_WIDTH, ITEM_FEATURE_LIMIT, ITEM_TYPES, itemSize,
   itemsWeight, slotOccupant, uid, warehouseHeight,
   type ComputedLoad, type EquipSlot, type InventoryAction, type ItemContainer, type Item, type ItemPosition, type ItemRotation, type PlacedItem,
 } from "@dnd/engine";
@@ -53,7 +54,20 @@ export function ItemDetails({ item }: { item: Item }) {
         +{item.athletics} к Атлетике{!item.slot && item.type && " — действует, когда предмет надет"}
       </span>}
       {item.description && <span className="small">{item.description}</span>}
+      {!!item.characterFeatures?.trim() && <div className="small">
+        <span className="muted">Особенности персонажа</span>
+        <div className="item-feature-text">{item.characterFeatures.trim()}</div>
+      </div>}
     </div>
+  );
+}
+
+export function ItemFeaturesField({ value, onChange, disabled }: { value?: string; onChange: (value: string) => void; disabled?: boolean }) {
+  return (
+    <Field label="Особенности персонажа">
+      <textarea className="text-area" value={value ?? ""} onChange={(event) => onChange(event.target.value)}
+        disabled={disabled} rows={2} maxLength={ITEM_FEATURE_LIMIT} placeholder="По одной особенности на строку" />
+    </Field>
   );
 }
 
@@ -222,19 +236,23 @@ function InventoryGrid({ items, rows, label, selected, select, hover, begin, mov
   );
 }
 
-function InventoryPane({ warehouse = false }: { warehouse?: boolean }) {
+function InventoryPane({ storage }: { storage?: "personal" | "shared" }) {
   const { c, sheet, rs, readOnly, campaignSheet } = useActive();
   const update = useUpdate();
   const remote = useNet((s) => s.inventory);
+  const sharedStash = useNet((s) => s.sharedStash);
+  const hasHome = useNet((s) => s.homeImages !== null);
   const status = useNet((s) => s.status);
   const role = useNet((s) => s.role);
   const linked = useNet((s) => !s.asGm && s.linked.includes(c.id));
   const remoteError = useNet((s) => s.inventoryError);
   const [selected, select] = useState<string | null>(null);
-  const [note, setNote] = useState<Pick<Item, "id" | "name" | "qty" | "description" | "weight"> | null>(null);
+  const [note, setNote] = useState<Extract<InventoryAction, { kind: "saveNote" }>["item"] | null>(null);
   const [error, setError] = useState("");
   const [hover, setHover] = useState<Hover | null>(null);
   const drag = useRef<Drag | null>(null);
+  const removeDragListeners = useRef<(() => void) | null>(null);
+  useEffect(() => () => removeDragListeners.current?.(), []);
   const local = arrangeInventory(c.inventory ?? [], c.stash);
   const hasRemoteBag = !campaignSheet && remote && Object.hasOwn(remote.bags, c.id);
   const remoteBag = hasRemoteBag ? remote.bags[c.id] : undefined;
@@ -242,9 +260,14 @@ function InventoryPane({ warehouse = false }: { warehouse?: boolean }) {
   const canEdit = !readOnly && (!campaign || (status === "online" && (campaignSheet ? role === "gm" : role === "player" && !!remoteBag)));
   const bag = remoteBag ?? local.placed;
   const stash = hasRemoteBag ? remote.stash : local.stash;
+  const warehouse = storage !== undefined;
+  const shared = storage === "shared";
+  const canArrange = canEdit && !shared;
+  const canTransfer = canEdit && warehouse && role === "player" && !!remoteBag && hasHome;
   const container: ItemContainer = warehouse ? "stash" : "bag";
-  const gridItems = warehouse ? stash : bag;
-  const rows = warehouse ? warehouseHeight(stash) : INVENTORY_HEIGHT;
+  const gridItems = shared ? sharedStash : warehouse ? stash : bag;
+  const rows = warehouse ? warehouseHeight(gridItems) : INVENTORY_HEIGHT;
+  const label = shared ? "Общий склад" : warehouse ? "Личный склад" : "Инвентарь";
   const item = gridItems.find((entry) => entry.id === selected);
   const equipTo = item && !warehouse && !item.slot ? defaultSlot(bag, item) : undefined;
 
@@ -268,6 +291,14 @@ function InventoryPane({ warehouse = false }: { warehouse?: boolean }) {
       character.stash = stash;
     });
     return true;
+  }
+
+  function transfer(itemId: string, from: "personal" | "shared") {
+    setError("");
+    useNet.setState({ inventoryError: "" });
+    if (!useNet.getState().send({ type: "home:transfer", characterId: c.id, itemId, from })) {
+      setError("Соединение с кампанией потеряно");
+    }
   }
 
   // Текущие значения для обработчиков окна, которые живут всё перетаскивание.
@@ -325,10 +356,7 @@ function InventoryPane({ warehouse = false }: { warehouse?: boolean }) {
       const active = drag.current;
       if (!active || e.pointerId !== active.pointer) return;
       drag.current = null;
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onCancel);
-      window.removeEventListener("keydown", onKey);
+      removeDragListeners.current?.();
       setHover(null);
       if (!drop || !active.moved) return;
       const result = locate(active);
@@ -339,6 +367,13 @@ function InventoryPane({ warehouse = false }: { warehouse?: boolean }) {
     };
     const onUp = (e: globalThis.PointerEvent) => stop(e, true);
     const onCancel = (e: globalThis.PointerEvent) => stop(e, false);
+    removeDragListeners.current = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey);
+      removeDragListeners.current = null;
+    };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
@@ -361,37 +396,45 @@ function InventoryPane({ warehouse = false }: { warehouse?: boolean }) {
     <div className="tab-body inventory-pane">
       {(error || (campaign && remoteError)) && <div className="alert alert-error" role="alert">{error || remoteError}</div>}
       {campaign && !canEdit && <div className="muted small">{role === "player" ? "Синхронизация инвентаря…" : "Для перемещения предметов подключись к кампании."}</div>}
-      {warehouse && stash.length === 0 && <Empty>Склад пуст. Сюда попадают предметы, отправленные из инвентаря.</Empty>}
+      {warehouse && gridItems.length === 0 && <Empty>{shared
+        ? "Общий склад пуст. Сюда можно переложить вещи с личного склада."
+        : "Личный склад пуст. Сюда попадают предметы из инвентаря."}</Empty>}
       {ghost}
       {warehouse
-        ? stash.length > 0 && <div className="load-line muted small"><GameIcon name="weight" /> На складе: {formatKg(itemsWeight(stash))}</div>
-        : <LoadLine load={sheet.load} attribute={rs.attributes.find((a) => a.id === sheet.load.attribute)?.name ?? sheet.load.attribute} />}
+        ? gridItems.length > 0 && <div className="load-line muted small"><GameIcon name="weight" /> На складе: {formatKg(itemsWeight(gridItems))}</div>
+        : <LoadLine load={sheet.load} attribute={rs.attributes.find((a) => a.id === sheet.load.attribute)?.name ?? sheet.load.attribute}
+          buff={statBuff(sheet, { title: "Переносимый вес", keys: ["carry"], pick: (s) => s.load.capacity, via: "характеристики", format: formatKg })} />}
       {!warehouse && <EquipmentDoll bag={bag} selected={selected} select={choose} hover={hover} begin={canEdit ? begin : undefined} />}
       {item && !note && <div className="card inventory-selection">
         <ItemDetails item={item} />
-        {canEdit && <div className="row">
+        {(canArrange || canTransfer) && <div className="row">
           {item.slot
             ? <button className="btn btn-primary" onClick={() => apply({ kind: "unequip", itemId: item.id })}>Снять</button>
             : equipTo && <button className="btn btn-primary" onClick={() => apply({ kind: "equip", itemId: item.id, slot: equipTo })}>Надеть</button>}
-          {!item.slot && <button className="btn" title="Клавиша R" onClick={() => apply({
+          {canArrange && !item.slot && <button className="btn" title="Клавиша R" onClick={() => apply({
             kind: "move", itemId: item.id, position: item.position, rotation: nextRotation(item.rotation), container,
           })}>Повернуть</button>}
-          <button className="btn" onClick={() => apply({ kind: warehouse ? "retrieve" : "store", itemId: item.id })}>
-            {warehouse ? "В инвентарь" : "На склад"}
-          </button>
-          {!item.type && <button className="btn" onClick={() => setNote({ id: item.id, name: item.name, qty: item.qty, description: item.description, weight: item.weight })}>Изменить</button>}
-          <button className="btn btn-danger" onClick={() => {
+          {canArrange && <button className="btn" onClick={() => apply({ kind: warehouse ? "retrieve" : "store", itemId: item.id })}>
+            {warehouse ? "В инвентарь" : "На личный склад"}
+          </button>}
+          {canTransfer && <button className="btn" onClick={() => transfer(item.id, shared ? "shared" : "personal")}>
+            {shared ? "На личный склад" : "На общий склад"}
+          </button>}
+          {canArrange && !item.type && <button className="btn" onClick={() => setNote({
+            id: item.id, name: item.name, qty: item.qty, description: item.description, weight: item.weight, characterFeatures: item.characterFeatures,
+          })}>Изменить</button>}
+          {canArrange && <button className="btn btn-danger" onClick={() => {
             if (!confirm(`Выкинуть «${item.name || "предмет"}»? Вернуть его не получится.`)) return;
             if (apply({ kind: "discard", itemId: item.id, container })) select(null);
-          }}>Выкинуть</button>
+          }}>Выкинуть</button>}
         </div>}
       </div>}
       {!item && !note && <div className="card inventory-selection inventory-selection-empty muted small">
         {warehouse ? "Выбери предмет на складе, чтобы увидеть действия." : "Выбери предмет или перетащи его в слот, чтобы надеть."}
       </div>}
-      <InventoryGrid items={gridItems} rows={rows} label={warehouse ? "Склад" : "Инвентарь"} selected={selected} select={choose}
-        hover={hover} begin={canEdit ? begin : undefined}
-        move={canEdit ? (itemId, position, rotation) => apply({ kind: "move", itemId, position, rotation, container }) : undefined} />
+      <InventoryGrid items={gridItems} rows={rows} label={label} selected={selected} select={choose}
+        hover={hover} begin={canArrange ? begin : undefined}
+        move={canArrange ? (itemId, position, rotation) => apply({ kind: "move", itemId, position, rotation, container }) : undefined} />
       {canEdit && !warehouse && !note && <button className="btn add-btn" onClick={() => setNote({ id: uid(), name: "", qty: 1, description: "" })}>+ Добавить предмет</button>}
       {canEdit && note && <form className="card" onSubmit={(e) => {
         e.preventDefault();
@@ -401,6 +444,7 @@ function InventoryPane({ warehouse = false }: { warehouse?: boolean }) {
         <Field label="Количество"><NumInput value={note.qty} min={0} onChange={(qty) => setNote({ ...note, qty })} /></Field>
         <Field label="Вес штуки, кг"><NumInput value={note.weight ?? 0} min={0} decimal onChange={(weight) => setNote({ ...note, weight })} /></Field>
         <Field label="Описание"><TextArea value={note.description} onChange={(description) => setNote({ ...note, description })} rows={2} /></Field>
+        <ItemFeaturesField value={note.characterFeatures} onChange={(characterFeatures) => setNote({ ...note, characterFeatures })} />
         <div className="row">
           <button className="btn btn-primary" type="submit">Сохранить</button>
           <button className="btn" type="button" onClick={() => setNote(null)}>Отмена</button>
@@ -410,12 +454,12 @@ function InventoryPane({ warehouse = false }: { warehouse?: boolean }) {
   );
 }
 
-function LoadLine({ load, attribute }: { load: ComputedLoad; attribute: string }) {
+function LoadLine({ load, attribute, buff }: { load: ComputedLoad; attribute: string; buff?: StatBuff }) {
   const pct = load.capacity > 0 ? Math.min(100, (load.weight / load.capacity) * 100) : load.weight > 0 ? 100 : 0;
   return (
-    <div className={`load-line small${load.over > 0 ? " overweight" : ""}`} title={`Грузоподъёмность зависит от Силы`}>
+    <div className={`load-line small${load.over > 0 ? " overweight" : ""}`} title={buff?.rows.length ? undefined : "Грузоподъёмность зависит от Силы"}>
       <GameIcon name={load.over > 0 ? "weight-crush" : "weight"} />
-      <span>Груз: {formatKg(load.weight)} / {formatKg(load.capacity)}</span>
+      <span>Груз: {formatKg(load.weight)} / <Buffed buff={buff} align="start">{formatKg(load.capacity)}</Buffed></span>
       <span className="load-meter"><span style={{ width: `${pct}%` }} /></span>
       {load.over > 0 && <b>Перевес {formatKg(load.over)}: {attribute} −{load.penalty}</b>}
     </div>
@@ -423,4 +467,6 @@ function LoadLine({ load, attribute }: { load: ComputedLoad; attribute: string }
 }
 
 export function InventoryTab() { return <InventoryPane />; }
-export function WarehouseTab() { return <InventoryPane warehouse />; }
+export function HomeStash({ storage }: { storage: "personal" | "shared" }) {
+  return <InventoryPane key={storage} storage={storage} />;
+}

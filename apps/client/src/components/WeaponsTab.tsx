@@ -8,6 +8,8 @@ import { Empty, Field } from "./common";
 import { GameIcon } from "./GameIcon";
 import { ItemImage } from "./InventoryTab";
 import { TurnBar } from "./TurnBar";
+import { BuffDelta, BuffTip, hasBuff, statBuff } from "./Buffed";
+import { ModBox } from "./common";
 
 const ATTRIBUTE_LABEL = { str: "Сила", dex: "Ловкость", best: "Сила или Ловкость" } as const;
 
@@ -35,6 +37,12 @@ function WeaponCard({ w }: { w: EquippedWeapon }) {
   const dice = kind?.damage ?? "";
   const techniques = weaponTechniques(kind, rs.techniques, c.techniqueEdits);
   const source = { attackBonus: atk, dice, label: name };
+  const damageMod = sheet.mods.damage ?? 0;
+  const atkBuff = statBuff(sheet, { title: `Попадание: ${name}`, keys: ["attack"], pick: (s) => s.weaponAttack[w.id] ?? 0, via: "характеристики", format: formatMod });
+  const dmgBuff = statBuff(sheet, {
+    title: `Урон: ${name}`, keys: ["damage"], pick: (s) => s.mods.damage ?? 0,
+    format: (n) => (n ? withModifier(dice, n) : dice),
+  });
 
   const editTechnique = (t: Technique) => (fn: (x: ActionData) => void) =>
     update((ch) => {
@@ -58,12 +66,12 @@ function WeaponCard({ w }: { w: EquippedWeapon }) {
             {kind && ` · ${ATTRIBUTE_LABEL[kind.attribute]} · ${kind.range} ${rs.distanceUnit}`}
           </span>
         </div>
-        <button className="mod-box" title="Бросок атаки" onClick={() => doRoll(`Атака: ${name}`, withModifier(rs.checkDie, atk), { check: true })}>
-          {formatMod(atk)}
-        </button>
+        <ModBox value={atk} title="Бросок атаки" buff={atkBuff} onClick={() => doRoll(`Атака: ${name}`, withModifier(rs.checkDie, atk), { check: true })} />
         {dice && (
-          <button className="dmg-box" title="Бросок урона" onClick={() => doRoll(`Урон: ${name}`, dice)}>
-            {dice}
+          <button className={"dmg-box" + (hasBuff(dmgBuff) ? ` buffed ${damageMod > 0 ? "up" : "down"}` : "")}
+            title={hasBuff(dmgBuff) ? undefined : "Бросок урона"} onClick={() => doRoll(`Урон: ${name}`, withModifier(dice, damageMod))}>
+            <span className="buffed-value">{dice}</span>
+            {hasBuff(dmgBuff) && <><BuffDelta delta={damageMod} /><BuffTip buff={dmgBuff} align="end" /></>}
           </button>
         )}
       </div>

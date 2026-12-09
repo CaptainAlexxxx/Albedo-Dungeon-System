@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { ITEM_TYPES, WEAPON_GROUPS, WEAPON_KINDS, type ItemType, type StoredCharacter, type WeaponGroup } from "@dnd/engine";
 import { generateItem, useNet } from "../net";
 import { Field, NumInput } from "./common";
-import { ItemDetails, ItemImage } from "./InventoryTab";
+import { ItemDetails, ItemFeaturesField, ItemImage } from "./InventoryTab";
 
 export function ItemGenerator({ characters }: { characters: StoredCharacter[] }) {
   const drafts = useNet((s) => s.itemDrafts);
@@ -11,6 +11,7 @@ export function ItemGenerator({ characters }: { characters: StoredCharacter[] })
   const [name, setName] = useState("");
   const [type, setType] = useState<ItemType>("clothing");
   const [weight, setWeight] = useState(0);
+  const [characterFeatures, setCharacterFeatures] = useState("");
   const [weaponKind, setWeaponKind] = useState("");
   const isWeapon = type === "weapon" || type === "twoHandedWeapon";
   const [selected, setSelected] = useState("");
@@ -27,10 +28,11 @@ export function ItemGenerator({ characters }: { characters: StoredCharacter[] })
     setFormError("");
     setUploading(true);
     try {
-      const item = await generateItem(file, name.trim(), type, weight, isWeapon ? weaponKind : "");
+      const item = await generateItem(file, name.trim(), type, weight, isWeapon ? weaponKind : "", characterFeatures);
       setSelected(item.id);
       setFile(undefined);
       setName("");
+      setCharacterFeatures("");
       if (input.current) input.current.value = "";
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Не удалось создать предмет");
@@ -78,6 +80,7 @@ export function ItemGenerator({ characters }: { characters: StoredCharacter[] })
         <Field label="Вес, кг">
           <NumInput value={weight} min={0} decimal onChange={setWeight} />
         </Field>
+        <ItemFeaturesField value={characterFeatures} onChange={setCharacterFeatures} disabled={uploading} />
         <button className="btn btn-primary" type="submit" disabled={uploading || !file || !name.trim()}>
           {uploading ? "Генерирую…" : "Сгенерировать"}
         </button>

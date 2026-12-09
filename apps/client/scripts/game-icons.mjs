@@ -18,11 +18,13 @@ const ICONS = [
   // действия и приёмы
   "fist", "fulguro-punch", "dice-twenty-faces-twenty",
   // эффекты способностей и ходы
-  "heart-plus", "bleeding-wound", "upgrade", "arrow-dunk", "potion-ball", "hourglass", "cycle", "player-next", "sands-of-time", "sparkles", "drop", "cancel",
+  "heart-plus", "bleeding-wound", "upgrade", "cursed-star", "beams-aura", "trash-can", "arrow-dunk", "potion-ball", "hourglass", "cycle", "player-next", "sands-of-time", "sparkles", "drop", "cancel",
   // груз
   "weight",
   // вкладки листа
   "spell-book", "drama-masks", "crossed-swords", "knapsack", "locked-chest", "heart-beats", "skills", "quill-ink",
+  // разделы заметок
+  "envelope",
 ];
 
 const require = createRequire(import.meta.url);

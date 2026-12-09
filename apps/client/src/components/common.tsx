@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { formatMod } from "@dnd/engine";
+import { BuffDelta, BuffTip, hasBuff, type StatBuff } from "./Buffed";
 
 /** Числовое поле, которое не мешает вводить «-» и пустую строку. */
 export function NumInput(props: {
@@ -47,10 +48,11 @@ export function TextInput(props: { value: string; onChange: (v: string) => void;
   );
 }
 
-export function TextArea(props: { value: string; onChange: (v: string) => void; placeholder?: string; rows?: number }) {
+export function TextArea(props: { value: string; onChange: (v: string) => void; placeholder?: string; rows?: number; "aria-label"?: string }) {
   return (
     <textarea
       className="text-area"
+      aria-label={props["aria-label"]}
       rows={props.rows ?? 4}
       value={props.value}
       placeholder={props.placeholder}
@@ -60,10 +62,15 @@ export function TextArea(props: { value: string; onChange: (v: string) => void; 
 }
 
 /** Квадратик с модификатором, как в макете. Кликабельный — бросок. */
-export function ModBox(props: { value: number; onClick?: () => void; title?: string }) {
+export function ModBox(props: { value: number; onClick?: () => void; title?: string; buff?: StatBuff; showDelta?: boolean; align?: "start" | "center" | "end" }) {
+  const buff = hasBuff(props.buff) ? props.buff : undefined;
+  const tone = buff ? (buff.delta > 0 ? " up" : buff.delta < 0 ? " down" : "") : "";
   return (
-    <button className="mod-box" onClick={props.onClick} title={props.title} disabled={!props.onClick}>
-      {formatMod(props.value)}
+    <button className={"mod-box" + (buff ? " buffed" + tone : "") + (buff && props.showDelta !== false && buff.delta ? " mod-box-wide" : "")}
+      onClick={props.onClick} title={buff ? undefined : props.title} disabled={!props.onClick}>
+      <span className="buffed-value">{formatMod(props.value)}</span>
+      {buff && props.showDelta !== false && <BuffDelta delta={buff.delta} />}
+      {buff && <BuffTip buff={buff} align={props.align ?? "end"} />}
     </button>
   );
 }

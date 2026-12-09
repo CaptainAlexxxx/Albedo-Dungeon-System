@@ -5,6 +5,7 @@ import { TopBar } from "./components/TopBar";
 import { GmView } from "./components/GmView";
 import { TableView } from "./components/TableView";
 import { ConnectDialog } from "./components/ConnectDialog";
+import { PointAwardNotice } from "./components/PointAwardNotice";
 import { useNet } from "./net";
 import { SheetContext } from "./store";
 
@@ -12,6 +13,7 @@ export type View = "sheet" | "table" | "gm";
 
 export function App() {
   const role = useNet((s) => s.role);
+  const placement = useNet((s) => s.summonPlacement);
   const gmCharacters = useNet((s) => s.gmCharacters);
   const [view, setView] = useState<View>("sheet");
   const [connectOpen, setConnectOpen] = useState(false);
@@ -33,6 +35,11 @@ export function App() {
     if (role === "player" && view === "gm") setView("sheet");
   }, [role]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (placement && role) setView("table");
+    if (placement && !role) useNet.setState({ summonPlacement: null });
+  }, [placement, role]);
+
   let content = <Sheet />;
   if (view === "table" && role) {
     content = <TableView />;
@@ -51,6 +58,7 @@ export function App() {
       <TopBar view={view} setView={setView} onConnect={() => setConnectOpen(true)} />
       {content}
       <RollLog />
+      <PointAwardNotice />
       {connectOpen && <ConnectDialog onClose={() => setConnectOpen(false)} />}
     </div>
   );

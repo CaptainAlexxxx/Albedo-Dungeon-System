@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { computeSheet, type StoredCharacter } from "@dnd/engine";
+import { activeStatuses, computeSheet, getAbilityPoints, type StoredCharacter } from "@dnd/engine";
 import { SheetContext, useStore } from "../store";
 import { useNet } from "../net";
 import { Sheet } from "./Sheet";
 import { Field } from "./common";
 import { ItemGenerator } from "./ItemGenerator";
+import { CharacterToken } from "./CharacterToken";
 
 function ago(ts: number): string {
   const s = Math.round((Date.now() - ts) / 1000);
@@ -66,6 +67,7 @@ export function GmView({ characters, current, select }: {
   select: (id: string | null) => void;
 }) {
   const online = useNet((s) => s.online);
+  const homeAccess = useNet((s) => s.homeAccess);
   const info = useNet((s) => s.info);
   const error = useNet((s) => s.error);
   const send = useNet((s) => s.send);
@@ -97,10 +99,9 @@ export function GmView({ characters, current, select }: {
             const active = current?.character.id === c.id;
             return (
               <button key={c.id} className={"roster-card" + (active ? " active" : "")} onClick={() => select(c.id)}>
-                <span
-                  className="roster-avatar"
-                  style={{ backgroundImage: `url(${c.avatar ?? import.meta.env.BASE_URL + "avatar-placeholder.png"})` }}
-                />
+                <span className="roster-avatar">
+                  <CharacterToken className={c.classInfo.name} avatar={c.avatar} portraitCrop={c.portraitCrop} />
+                </span>
                 <span className="roster-info">
                   <span className="roster-name">
                     <span className={`dot ${isOnline ? "dot-online" : "dot-off"}`} title={isOnline ? "онлайн" : "офлайн"} /> {c.name}
@@ -112,8 +113,9 @@ export function GmView({ characters, current, select }: {
                     <span style={{ width: `${sh.maxHp ? Math.min(100, (c.hp / sh.maxHp) * 100) : 0}%` }} />
                   </span>
                   <span className="small">
-                    HP {c.hp}/{sh.maxHp} · MP {c.mp}/{sh.maxMp} · КД {sh.armorClass}
-                    {c.conditions.length > 0 && ` · ${c.conditions.length} сост.`}
+                    HP {c.hp}/{sh.maxHp} · {sh.abilityPointType} {getAbilityPoints(c, sh)}/{sh.maxMp} · КД {sh.armorClass}
+                    {sh.conditions.length > 0 && ` · ${sh.conditions.length} сост.`}
+                    {activeStatuses(c).length > 0 && ` · ${activeStatuses(c).length} эфф.`}
                   </span>
                 </span>
               </button>
@@ -128,6 +130,11 @@ export function GmView({ characters, current, select }: {
             <span className="muted">
               Анкета игрока <b>{current.playerName}</b> · получена {ago(current.receivedAt)}
             </span>
+            <label className="row">
+              <input type="checkbox" checked={homeAccess.includes(current.playerId)}
+                onChange={(e) => send({ type: "gm:homeAccess", playerId: current.playerId, enabled: e.currentTarget.checked })} />
+              Доступ к дому
+            </label>
             <button
               className="btn btn-ghost"
               onClick={() => {

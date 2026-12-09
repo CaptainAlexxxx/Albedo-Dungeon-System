@@ -8,6 +8,7 @@
  * Исключение — обмен с целью: его выполняет сервер мастера, у которого есть обе анкеты.
  */
 import { computeSheet, type Character, type ComputedSheet } from "./character.ts";
+import { abilityPointType, applyDamage, getAbilityPoints, setAbilityPoints } from "./abilityPoints.ts";
 import { isValidDice, withModifier } from "./dice.ts";
 import { evaluate, type Vars } from "./expr.ts";
 import type { RuleSet } from "./ruleset.ts";
@@ -45,7 +46,7 @@ export const EFFECT_WHEN: Record<EffectWhen, string> = {
   failure: "при неудаче",
 };
 
-export const RESOURCES: Record<ResourceKey, string> = { hp: "HP", tempHp: "Временные HP", mp: "Мана" };
+export const RESOURCES: Record<ResourceKey, string> = { hp: "HP", tempHp: "Временные HP", mp: "Очки способностей" };
 
 export interface Effect {
   id: string;
@@ -141,7 +142,8 @@ export function modifierKeys(rs: RuleSet): { id: string; name: string }[] {
     { id: "speed", name: "Скорость" },
     { id: "initiative", name: "Инициатива" },
     { id: "maxHp", name: "Макс. HP" },
-    { id: "maxMp", name: "Макс. MP" },
+    { id: "maxMp", name: "Макс. очки способностей" },
+    { id: "carry", name: "Переносимый вес, кг" },
     ...rs.attributes.map((a) => ({ id: `attr:${a.id}`, name: a.name })),
     ...rs.skills.map((s) => ({ id: `skill:${s.id}`, name: s.name })),
   ];
@@ -181,7 +183,7 @@ export function effectVars(c: Character, sheet: ComputedSheet): Vars {
   return {
     ...sheet.vars,
     hp: c.hp,
-    mp: c.mp,
+    mp: getAbilityPoints(c, sheet),
     tempHp: c.tempHp,
     maxHp: sheet.maxHp,
     maxMp: sheet.maxMp,
@@ -345,12 +347,8 @@ function fire(c: Character, rs: RuleSet, s: ScheduledEffect, turn: number, host:
   const n = rollValue(what);
   if (!notation || !self) return;
   if (e.kind === "heal") c.hp = Math.min(sheet.maxHp, c.hp + Math.max(0, n));
-  else if (e.kind === "damage") {
-    const dmg = Math.max(0, n);
-    const absorbed = Math.min(c.tempHp, dmg);
-    c.tempHp -= absorbed;
-    c.hp = Math.max(0, c.hp - (dmg - absorbed));
-  } else if (e.key === "mp") c.mp = Math.max(0, Math.min(sheet.maxMp, c.mp + n));
+  else if (e.kind === "damage") applyDamage(c, sheet, n);
+  else if (e.key === "mp") setAbilityPoints(c, sheet, getAbilityPoints(c, sheet) + n);
   else if (e.key === "tempHp") c.tempHp = Math.max(0, c.tempHp + n);
   else if (e.key === "hp") c.hp = Math.max(0, Math.min(sheet.maxHp, c.hp + n));
 }
@@ -386,6 +384,13 @@ export function nextTurn(c: Character, rs: RuleSet, host: EffectHost): void {
     removeLasting(c, b.id, host);
     host.note(`${b.source} → ${b.to === "self" ? "вы" : "цель"}: ${b.label} — закончилось`);
   }
+  for (const s of c.statusEffects ?? []) if (s.until !== null && s.until <= turn) host.note(`${s.name || "Эффект"} — закончилось`);
+  c.statusEffects = (c.statusEffects ?? []).filter((s) => s.until === null || s.until > turn);
+  if (turn === 1) {
+    const sheet = host.sheet?.(c) ?? computeSheet(c, rs);
+    if (sheet.abilityPointType === "MP") setAbilityPoints(c, sheet, sheet.maxMp);
+    if (sheet.abilityPointType === "RP" || sheet.abilityPointType === "AP") c.abilityPoints = 0;
+  }
   runEffects(c, rs, host);
 }
 
@@ -393,9 +398,12 @@ export function nextTurn(c: Character, rs: RuleSet, host: EffectHost): void {
 export function clearEffects(c: Character, host?: Pick<EffectHost, "release">): void {
   for (const b of [...(c.buffs ?? [])]) removeLasting(c, b.id, host);
   c.buffs = [];
+  c.statusEffects = (c.statusEffects ?? []).filter((s) => s.until === null);
   c.effects = [];
   c.cooldowns = {};
   c.turn = 0;
+  const type = abilityPointType(c);
+  if (type === "RP" || type === "AP") c.abilityPoints = 0;
 }
 
 /** Сумма действующих баффов и дебаффов на себе по ключу показателя. */
@@ -428,7 +436,7 @@ export function expandExchangeKey(key: string, rs: RuleSet): string[] {
 export function readStat(c: Character, sheet: ComputedSheet, key: string): number {
   switch (key) {
     case "hp": return c.hp;
-    case "mp": return c.mp;
+    case "mp": return getAbilityPoints(c, sheet);
     case "tempHp": return c.tempHp;
     case "ac": return sheet.armorClass;
     case "speed": return sheet.speed;
@@ -467,7 +475,7 @@ export interface StatChange {
  */
 export function applyStat(c: Character, sheet: ComputedSheet, ch: StatChange, rs: RuleSet): void {
   if (ch.key === "hp") c.hp = Math.max(0, Math.min(sheet.maxHp, Math.round(ch.value)));
-  else if (ch.key === "mp") c.mp = Math.max(0, Math.min(sheet.maxMp, Math.round(ch.value)));
+  else if (ch.key === "mp") setAbilityPoints(c, sheet, ch.value);
   else if (ch.key === "tempHp") c.tempHp = Math.max(0, Math.round(ch.value));
   else {
     const delta = Math.round(ch.value) - readStat(c, sheet, ch.key);

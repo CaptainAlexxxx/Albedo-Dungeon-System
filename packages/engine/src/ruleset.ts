@@ -44,7 +44,7 @@ export interface RuleFormulas {
   maxMp: string;
   maxXp: string;
   initiative: string;
-  /** скорость в метрах за ход */
+  /** скорость в метрах за ход, + переменные: athletics и acrobatics — бонусы навыков */
   speed: string;
   armorClass: string;
   /** + переменные: attrMod, bonus (доп. бонус оружия) */
@@ -151,10 +151,10 @@ export const defaultRuleset: RuleSet = {
     proficiencyBonus: "2 + floor((level - 1) / 4)",
     skillBonus: "attrMod + ranks + (proficient ? prof : 0)",
     maxHp: "15 + str_mod * 5",
-    maxMp: "15 + int_mod * 5",
+    maxMp: "15 + wis_mod * 5",
     maxXp: "level * 10",
     initiative: "dex_mod",
-    speed: "6 + dex_mod",
+    speed: "7 + athletics + acrobatics",
     armorClass: "10 + dex_mod",
     weaponAttack: "attrMod + bonus",
     vision: "max(1, 8 + perception)",

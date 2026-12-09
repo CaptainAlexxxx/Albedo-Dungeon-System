@@ -1,10 +1,10 @@
 import { useState } from "react";
 import {
-  ACTION_COSTS, ACTION_SHAPES, DAMAGE_MODES, EFFECT_KINDS, EFFECT_TARGETS, EFFECT_WHEN, EXCHANGE_MODES, RESOURCES, SPEED_COSTS,
-  createEffect, effectKeyName, effectNotation, effectVars, exchangeKeys, formatMod, formulaValue, hasCheck, isLasting, isResource, isValidDice,
-  modifierKeys, rollMax, runEffects, scheduleEffects, turnsWord, withModifier,
+  ABILITY_POINTS, ACTION_COSTS, ACTION_DEFAULTS, ACTION_SHAPES, DAMAGE_MODES, EFFECT_KINDS, EFFECT_TARGETS, EFFECT_WHEN, EXCHANGE_MODES, RESOURCES, SPEED_COSTS,
+  createEffect, effectKeyName, effectNotation, effectVars, exchangeKeys, formatMod, formulaValue, getAbilityPoints, hasCheck, isLasting, isResource, isValidDice,
+  modifierKeys, rollMax, runEffects, scheduleEffects, setAbilityPoints, SUMMON_TOKEN_COLORS, turnsWord, uid, withModifier,
   type ActionCost, type ActionShape, type ActionSpec, type DamageMode, type Effect, type EffectKind, type EffectTo,
-  type EffectWhen, type ExchangeMode, type SpeedCost,
+  type EffectWhen, type ExchangeMode, type PointCheck, type SpeedCost, type SummonAppearance, type SummonSkill, type SummonTemplate,
 } from "@dnd/engine";
 import { useActive, useRoll } from "../store";
 import type { GameIconName } from "../gameIcons";
@@ -12,10 +12,13 @@ import { Field, NumInput, TextInput } from "./common";
 import { ConditionGlyph } from "./ConditionIcons";
 import { GameIcon } from "./GameIcon";
 import { useEffectRunner, useExchangeTargets } from "./TurnBar";
+import { useNet } from "../net";
+import { PortraitEditor } from "./PortraitEditor";
+import { SummonToken } from "./SummonToken";
 
 type Target = { id: string; name: string } | undefined;
 
-export type ActionData = ActionSpec & { id: string; name: string; mp?: number };
+export type ActionData = ActionSpec & { id: string; name: string; mp?: number; summon?: SummonTemplate };
 
 /** Откуда действие берёт атаку и кости: у приёма — от оружия, у способности — свои. */
 export interface ActionSource {
@@ -46,16 +49,16 @@ function outcomeLabels(a: ActionSpec): { success: string; failure: string } {
   return { success: "Попал", failure: "Промах" };
 }
 
-/** Почему действие сейчас нельзя использовать (перезарядка, заряды, мана, HP). */
+/** Почему действие сейчас нельзя использовать (перезарядка, заряды, очки способностей, HP). */
 function useBlocked(a: ActionData): string | null {
-  const { c } = useActive();
+  const { c, sheet } = useActive();
   const vars = useVars();
   const turn = c.turn ?? 0;
   const ready = c.cooldowns?.[a.id] ?? 0;
   if (ready > turn) return `Перезарядка: ещё ${turnsWord(ready - turn)}`;
   if (a.uses > 0 && (c.uses?.[a.id] ?? 0) >= a.uses) return "Заряды кончились до отдыха";
-  const mp = a.mp ?? 0;
-  if (mp > 0 && c.mp < mp) return `Не хватает маны: нужно ${mp}, есть ${c.mp}`;
+  const points = getAbilityPoints(c, sheet);
+  if ((a.mp ?? 0) > points) return `Не хватает ${sheet.abilityPointType}: нужно ${a.mp}, есть ${points}`;
   const hp = formulaValue(a.hpCost, vars);
   if (hp > 0 && c.hp < hp) return `Не хватает HP: нужно ${hp}, есть ${c.hp}`;
   return null;
@@ -70,13 +73,14 @@ function useAction() {
   const doRoll = useRoll();
   const vars = useVars();
   const run = useEffectRunner();
-  return (a: ActionData, source: ActionSource, target?: Target): boolean => {
+  return (a: ActionData, source: ActionSource, target?: Target, pointCheck?: PointCheck): boolean => {
     const title = source.label ? `${a.name} (${source.label})` : a.name;
-    const rolls: { label: string; notation: string; check?: boolean }[] = [];
+    const rolls: { label: string; notation: string; check?: boolean; pointCheck?: PointCheck }[] = [];
     if (a.attack) rolls.push({ label: `${title}: атака`, notation: withModifier(rs.checkDie, source.attackBonus + a.attackMod), check: true });
     if (a.contest) {
       const skill = sheet.skillById[a.contest];
-      rolls.push({ label: `${title}: ${skill?.name ?? a.contest} (состязание)`, notation: withModifier(rs.checkDie, skill?.bonus ?? 0), check: true });
+      const difficulty = pointCheck?.difficulty ? `, СЛ ${pointCheck.difficulty}` : "";
+      rolls.push({ label: `${title}: ${skill?.name ?? a.contest} (состязание${difficulty})`, notation: withModifier(rs.checkDie, skill?.bonus ?? 0), check: true, pointCheck });
     }
     const bonus = formulaValue(a.damageBonus, vars) + (a.damage !== "none" ? sheet.mods.damage ?? 0 : 0);
     const dmg = damageNotation(a, source, bonus);
@@ -93,14 +97,14 @@ function useAction() {
       const save = rs.attributes.find((x) => x.id === a.save);
       if (save) rolls[rolls.length - 1].label += ` → цель: спасбросок ${save.name} СЛ ${formulaValue(a.saveDc, vars)}`;
     }
-    for (const r of rolls) doRoll(r.label, r.notation, { check: r.check });
+    for (const r of rolls) doRoll(r.label, r.notation, { check: r.check, pointCheck: r.pointCheck });
 
     const check = hasCheck(a);
     const now = a.effects.filter((e) => e.when === "always" || (!check && e.when === "success"));
-    const mp = a.mp ?? 0;
+    const cost = a.mp ?? 0;
     const hp = formulaValue(a.hpCost, vars);
     run((d, host) => {
-      if (mp > 0) d.mp = Math.max(0, d.mp - mp);
+      if (cost > 0) setAbilityPoints(d, sheet, getAbilityPoints(d, sheet) - cost);
       if (hp > 0) d.hp = Math.max(0, d.hp - hp);
       if (a.cooldown > 0) (d.cooldowns ??= {})[a.id] = (d.turn ?? 0) + a.cooldown;
       if (a.uses > 0) (d.uses ??= {})[a.id] = (d.uses?.[a.id] ?? 0) + 1;
@@ -211,7 +215,7 @@ function Chips({ a, source }: { a: ActionData; source: ActionSource }) {
   const dmg = damageNotation(a, source, formulaValue(a.damageBonus, vars) + (a.damage !== "none" ? sheet.mods.damage ?? 0 : 0));
   if (dmg) chips.push(`Урон: ${a.damage === "max" ? `макс. ${dmg}` : dmg}${a.damage === "half" ? ", ½ каждой" : ""}${a.split ? ", делится" : ""}`);
   if (a.save) chips.push(`Спасбросок: ${rs.attributes.find((x) => x.id === a.save)?.name ?? a.save}, СЛ ${formulaValue(a.saveDc, vars)}`);
-  if (a.mp) chips.push(`${a.mp} MP`);
+  if (a.mp) chips.push(`${a.mp} ${sheet.abilityPointType}`);
   const hp = formulaValue(a.hpCost, vars);
   if (hp) chips.push(`${hp} HP`);
   if (a.cooldown) chips.push(`Перезарядка: ${turnsWord(a.cooldown)}`);
@@ -236,12 +240,13 @@ const PRESETS: { label: string; icon: GameIconName; patch: Partial<Effect> }[] =
   { label: "Заметка", icon: "scroll-unfurled", patch: { kind: "note", text: "" } },
 ];
 
-function EffectEditor({ e, check, labels, onChange, onDelete }: {
+function EffectEditor({ e, check, labels, onChange, onDelete, summon }: {
   e: Effect;
   check: boolean;
   labels: { success: string; failure: string };
   onChange: (fn: (x: Effect) => void) => void;
   onDelete: () => void;
+  summon?: boolean;
 }) {
   const { rs } = useActive();
   const set = <K extends keyof Effect>(k: K) => (v: Effect[K]) => onChange((x) => void (x[k] = v));
@@ -263,7 +268,7 @@ function EffectEditor({ e, check, labels, onChange, onDelete }: {
             x.kind = ev.target.value as EffectKind;
             x.key = x.kind === "resource" ? "mp" : x.kind === "modifier" ? "ac" : x.kind === "exchange" ? "hp" : "";
           })}>
-            {Object.entries(EFFECT_KINDS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            {Object.entries(EFFECT_KINDS).filter(([id]) => !summon || id !== "exchange").map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </Field>
         {check && (
@@ -330,7 +335,7 @@ function EffectEditor({ e, check, labels, onChange, onDelete }: {
   );
 }
 
-function EffectsEditor({ a, onChange }: { a: ActionData; onChange: (fn: (x: ActionData) => void) => void }) {
+function EffectsEditor({ a, onChange, summon }: { a: ActionData; onChange: (fn: (x: ActionData) => void) => void; summon?: boolean }) {
   const check = hasCheck(a);
   const labels = outcomeLabels(a);
   return (
@@ -338,12 +343,12 @@ function EffectsEditor({ a, onChange }: { a: ActionData; onChange: (fn: (x: Acti
       <div className="effects-title">Эффекты</div>
       {a.effects.length === 0 && <p className="muted small">Нет эффектов. Добавь состояние, бафф, лечение, урон по времени — что угодно.</p>}
       {a.effects.map((e, i) => (
-        <EffectEditor key={e.id} e={e} check={check} labels={labels}
+        <EffectEditor key={e.id} e={e} check={check} labels={labels} summon={summon}
           onChange={(fn) => onChange((x) => fn(x.effects[i]))}
           onDelete={() => onChange((x) => void x.effects.splice(i, 1))} />
       ))}
       <div className="effect-presets">
-        {PRESETS.map((p) => (
+        {PRESETS.filter((p) => !summon || p.patch.kind !== "exchange").map((p) => (
           <button key={p.label} className="btn" onClick={() => onChange((x) => void x.effects.push(createEffect(p.patch)))}>
             <GameIcon className="btn-icon" name={p.icon} /> {p.label}
           </button>
@@ -351,7 +356,7 @@ function EffectsEditor({ a, onChange }: { a: ActionData; onChange: (fn: (x: Acti
       </div>
       {a.effects.some((e) => e.kind === "exchange") && (
         <p className="muted small">
-          Обмен идёт через мастера: цель — токен на столе, привязанный к анкете. HP, временные HP и мана меняются сразу и насовсем,
+          Обмен идёт через мастера: цель — токен на столе, привязанный к анкете. HP, временные HP и очки способностей меняются сразу и насовсем,
           остальное — баффом, который снимается с обеих анкет, когда пройдёт срок.
         </p>
       )}
@@ -363,31 +368,36 @@ function EffectsEditor({ a, onChange }: { a: ActionData; onChange: (fn: (x: Acti
   );
 }
 
-function ActionEditor({ a, source, kind, onChange }: { a: ActionData; source: ActionSource; kind: "technique" | "ability"; onChange: (fn: (x: ActionData) => void) => void }) {
-  const { rs } = useActive();
+function ActionEditor({ a, source, kind, onChange, summon }: {
+  a: ActionData; source: ActionSource; kind: "technique" | "ability"; onChange: (fn: (x: ActionData) => void) => void;
+  summon?: SummonTemplate["kind"];
+}) {
+  const { rs, sheet } = useActive();
   const set = <K extends keyof ActionData>(k: K) => (v: ActionData[K]) => onChange((x) => void (x[k] = v));
   const diceBad = a.dice.trim() !== "" && !isValidDice(a.dice);
   return (
     <div className="action-editor">
       <div className="edit-grid">
         <Field label="Название"><TextInput value={a.name} onChange={set("name")} /></Field>
-        <Field label="Стоимость">
+        {!summon && <Field label="Стоимость">
           <select value={a.cost} onChange={(e) => set("cost")(e.target.value as ActionCost)}>
             {Object.entries(ACTION_COSTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
-        </Field>
-        <Field label="Форма">
+        </Field>}
+        {summon !== "object" && <Field label="Форма">
           <select value={a.shape} onChange={(e) => set("shape")(e.target.value as ActionShape)}>
-            {Object.entries(ACTION_SHAPES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            {Object.entries(ACTION_SHAPES).filter(([id]) => !summon || id === "single" || id === "circle").map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
-        </Field>
-        <Field label={`Радиус, ${rs.distanceUnit} (0 = досягаемость)`}><NumInput value={a.radius} min={0} decimal onChange={set("radius")} /></Field>
-        <Field label={`Разбег, ${rs.distanceUnit}`}><NumInput value={a.approach} min={0} decimal onChange={set("approach")} /></Field>
-        <Field label="Тратит скорость">
-          <select value={a.speed} onChange={(e) => set("speed")(Number(e.target.value) as SpeedCost)}>
-            {Object.entries(SPEED_COSTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </Field>
+        </Field>}
+        <Field label={summon && a.shape === "single" ? "Дальность навыка, м (0 = 1,5 м)" : summon ? "Радиус, м (0 = 1,5 м)" : `Радиус, ${rs.distanceUnit} (0 = досягаемость)`}><NumInput value={a.radius} min={0} decimal onChange={set("radius")} /></Field>
+        {!summon && <>
+          <Field label={`Разбег, ${rs.distanceUnit}`}><NumInput value={a.approach} min={0} decimal onChange={set("approach")} /></Field>
+          <Field label="Тратит скорость">
+            <select value={a.speed} onChange={(e) => set("speed")(Number(e.target.value) as SpeedCost)}>
+              {Object.entries(SPEED_COSTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </Field>
+        </>}
         <Field label="Бросок атаки">
           <select value={a.attack ? "1" : "0"} onChange={(e) => set("attack")(e.target.value === "1")}>
             <option value="1">есть</option>
@@ -425,13 +435,116 @@ function ActionEditor({ a, source, kind, onChange }: { a: ActionData; source: Ac
             {rs.skills.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </Field>
-        {kind === "ability" && <Field label="Мана"><NumInput value={a.mp ?? 0} min={0} onChange={set("mp")} /></Field>}
-        <Field label="Цена в HP (формула)"><TextInput value={a.hpCost} placeholder="0" onChange={set("hpCost")} /></Field>
-        <Field label="Перезарядка, ходов"><NumInput value={a.cooldown} min={0} onChange={set("cooldown")} /></Field>
-        <Field label="Заряды до отдыха (0 — без ограничения)"><NumInput value={a.uses} min={0} onChange={set("uses")} /></Field>
+        {kind === "ability" && summon !== "object" && <Field label={summon ? "Мана" : `Цена в ${sheet.abilityPointType}`}><NumInput value={a.mp ?? 0} min={0} onChange={set("mp")} /></Field>}
+        {summon !== "object" && <>
+          <Field label="Цена в HP (формула)"><TextInput value={a.hpCost} placeholder="0" onChange={set("hpCost")} /></Field>
+          <Field label="Перезарядка, ходов"><NumInput value={a.cooldown} min={0} onChange={set("cooldown")} /></Field>
+          <Field label="Заряды до отдыха (0 — без ограничения)"><NumInput value={a.uses} min={0} onChange={set("uses")} /></Field>
+        </>}
       </div>
-      <EffectsEditor a={a} onChange={onChange} />
+      <EffectsEditor a={a} onChange={onChange} summon={!!summon} />
       <Field label="Пометка (коротко)"><TextInput value={a.note} onChange={set("note")} /></Field>
+    </div>
+  );
+}
+
+function newSummonSkill(name: string, object = false): SummonSkill {
+  return { ...ACTION_DEFAULTS, id: uid(), name, mp: 0, shape: object ? "circle" : "single", radius: object ? 3 : 1.5,
+    attack: !object, dice: "1d6", saveDc: "10" };
+}
+
+function AbilityEditor({ a, source, onChange }: {
+  a: ActionData; source: ActionSource; onChange: (fn: (x: ActionData) => void) => void;
+}) {
+  const { sheet } = useActive();
+  const summon = a.summon;
+  const [editToken, setEditToken] = useState(false);
+  const changeSummon = (fn: (x: SummonTemplate) => void) => onChange((x) => { if (x.summon) fn(x.summon); });
+  return (
+    <div className="action-editor">
+      <Field label="Тип способности">
+        <select value={summon?.kind ?? ""} onChange={(e) => {
+          const kind = e.target.value;
+          const base = { hp: 10, ac: 10, range: 6 };
+          onChange((x) => {
+            x.summon = kind === "object"
+              ? { ...base, kind, name: "Объект", duration: 3, interval: 1, skill: newSummonSkill("Импульс", true) }
+              : kind === "familiar"
+                ? { ...base, kind, name: "Фамильяр", duration: 0, mp: 0, speed: 6, skills: [newSummonSkill("Атака")] }
+                : undefined;
+          });
+        }}>
+          <option value="">Обычная</option>
+          <option value="object">Поставить объект</option>
+          <option value="familiar">Призвать фамильяра</option>
+        </select>
+      </Field>
+      {summon ? <>
+        <div className="row summon-appearance-row">
+          {summon.appearance && <span className="summon-appearance-preview">
+            <SummonToken appearance={summon.appearance} name={summon.name} color={summon.appearance.color ?? SUMMON_TOKEN_COLORS[summon.kind]} />
+          </span>}
+          <button type="button" className="btn" onClick={() => setEditToken(true)}>Внешний вид токена</button>
+        </div>
+        {editToken && (
+          <PortraitEditor summon={{
+            name: summon.name,
+            initial: summon.appearance ?? { frame: summon.kind === "object" ? "plain_ring_2" : "plain_ring_1" },
+            defaultColor: SUMMON_TOKEN_COLORS[summon.kind],
+          }} onClose={() => setEditToken(false)} onSave={(appearance: SummonAppearance) => {
+            changeSummon((x) => { x.appearance = appearance; });
+            setEditToken(false);
+          }} />
+        )}
+        <div className="edit-grid">
+          <Field label="Название способности"><TextInput value={a.name} onChange={(v) => onChange((x) => { x.name = v; })} /></Field>
+          <Field label="Стоимость">
+            <select value={a.cost} onChange={(e) => onChange((x) => { x.cost = e.target.value as ActionCost; })}>
+              {Object.entries(ACTION_COSTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </Field>
+          <Field label={`Цена в ${sheet.abilityPointType} владельца`}><NumInput value={a.mp ?? 0} min={0} onChange={(v) => onChange((x) => { x.mp = v; })} /></Field>
+          <Field label="Цена в HP владельца"><TextInput value={a.hpCost} onChange={(v) => onChange((x) => { x.hpCost = v; })} /></Field>
+          <Field label="Перезарядка, ходов"><NumInput value={a.cooldown} min={0} onChange={(v) => onChange((x) => { x.cooldown = v; })} /></Field>
+          <Field label="Заряды до отдыха (0 — без ограничения)"><NumInput value={a.uses} min={0} onChange={(v) => onChange((x) => { x.uses = v; })} /></Field>
+          <Field label="Имя на столе"><TextInput value={summon.name} onChange={(v) => changeSummon((x) => { x.name = v; })} /></Field>
+          <Field label="HP"><NumInput value={summon.hp} min={1} onChange={(v) => changeSummon((x) => { x.hp = v; })} /></Field>
+          <Field label="КД"><NumInput value={summon.ac} min={0} max={100} onChange={(v) => changeSummon((x) => { x.ac = v; })} /></Field>
+          <Field label="Дальность размещения, м"><NumInput value={summon.range} min={0} decimal onChange={(v) => changeSummon((x) => { x.range = v; })} /></Field>
+          <Field label={summon.kind === "object" ? "Срок жизни, ходов" : "Срок жизни (0 — до конца боя)"}>
+            <NumInput value={summon.duration} min={summon.kind === "object" ? 1 : 0} onChange={(v) => changeSummon((x) => { x.duration = v; })} />
+          </Field>
+          {summon.kind === "object" ? (
+            <Field label="Срабатывание каждые N ходов"><NumInput value={summon.interval} min={1} onChange={(v) => changeSummon((x) => { if (x.kind === "object") x.interval = v; })} /></Field>
+          ) : <>
+            <Field label="Мана фамильяра"><NumInput value={summon.mp} min={0} onChange={(v) => changeSummon((x) => { if (x.kind === "familiar") x.mp = v; })} /></Field>
+            <Field label="Скорость, м"><NumInput value={summon.speed} min={0} decimal onChange={(v) => changeSummon((x) => { if (x.kind === "familiar") x.speed = v; })} /></Field>
+          </>}
+        </div>
+        {summon.kind === "object" && summon.interval > summon.duration && <p className="field-warning">Интервал превышает срок жизни объекта.</p>}
+        {summon.kind === "object" ? (
+          <details><summary>Навык объекта · {summon.skill.name}</summary>
+            <ActionEditor a={summon.skill} source={source} kind="ability" summon="object"
+              onChange={(fn) => changeSummon((x) => { if (x.kind === "object") fn(x.skill); })} />
+          </details>
+        ) : <>
+          {summon.skills.map((skill) => (
+            <details key={skill.id}><summary>{skill.name || "Навык без названия"}</summary>
+              <ActionEditor a={skill} source={source} kind="ability" summon="familiar"
+                onChange={(fn) => changeSummon((x) => {
+                  const edited = x.kind === "familiar" ? x.skills.find((entry) => entry.id === skill.id) : undefined;
+                  if (edited) fn(edited);
+                })} />
+              <button className="btn btn-danger" onClick={() => changeSummon((x) => {
+                if (x.kind === "familiar") x.skills = x.skills.filter((entry) => entry.id !== skill.id);
+              })}>Удалить навык</button>
+            </details>
+          ))}
+          <button className="btn" disabled={summon.skills.length >= 3} onClick={() => changeSummon((x) => {
+            if (x.kind === "familiar" && x.skills.length < 3) x.skills.push(newSummonSkill("Новый навык"));
+          })}>Добавить навык · {summon.skills.length}/3</button>
+        </>}
+      </> : <ActionEditor a={a} source={source} kind="ability" onChange={onChange} />}
     </div>
   );
 }
@@ -450,18 +563,40 @@ export function ActionCard({ action, source, kind, editing, readOnly, onChange, 
   const outcome = useOutcome();
   const [open, setOpen] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const [difficulty, setDifficulty] = useState(0);
   const a = action;
-  const { c } = useActive();
+  const { c, sheet } = useActive();
   const targets = useExchangeTargets(c.id);
   const [targetId, setTargetId] = useState("");
-  const needsTarget = a.effects.some((e) => e.kind === "exchange");
+  const summon = kind === "ability" ? a.summon : undefined;
+  const contestAttribute = sheet.skillById[a.contest]?.attribute;
+  const eligible = !summon && contestAttribute && ABILITY_POINTS[sheet.abilityPointType].check === contestAttribute;
+  const status = useNet((s) => s.status);
+  const table = useNet((s) => s.table);
+  const needsTarget = !summon && a.effects.some((e) => e.kind === "exchange");
   const target = targets.find((t) => t.id === targetId) ?? targets[0];
-  const blocked = useBlocked(a);
+  const actionBlocked = useBlocked(a);
+  const blocked = actionBlocked ?? (summon && (
+    status !== "online" ? "Подключись к мастеру." :
+    !c.turn ? "Начни бой." :
+    !table?.tokens.some((token) => token.characterId === c.id) ? "Поставь токен владельца на стол." :
+    summon.kind === "object" && summon.interval > summon.duration ? "Проверь интервал и срок жизни." : null
+  ));
   const showEditor = editing && open;
   const labels = outcomeLabels(a);
   const resolve = (success: boolean) => {
     outcome(a, success, needsTarget ? target : undefined);
     setWaiting(false);
+  };
+  const useCard = () => {
+    if (!summon) {
+      const pointCheck = eligible ? { attribute: contestAttribute, difficulty: difficulty || undefined } : undefined;
+      return setWaiting(use(a, source, needsTarget ? target : undefined, pointCheck));
+    }
+    const existing = summon.kind === "familiar" ? table?.tokens.find((token) =>
+      token.summon?.kind === "familiar" && token.summon.ownerCharacterId === c.id) : undefined;
+    if (existing && !window.confirm(`Заменить фамильяра «${existing.name}»?`)) return;
+    useNet.setState({ summonPlacement: { characterId: c.id, abilityId: a.id, name: summon.name, range: summon.range, replaceId: existing?.id } });
   };
   return (
     <div className="action-card">
@@ -475,12 +610,18 @@ export function ActionCard({ action, source, kind, editing, readOnly, onChange, 
         )}
         {!readOnly && (
           <button className="btn action-use" disabled={!!blocked} title={blocked ?? "Использовать: бросить кости и запустить эффекты"}
-            onClick={() => setWaiting(use(a, source, needsTarget ? target : undefined))}>
-            <GameIcon className="btn-icon" name={blocked?.startsWith("Перезарядка") ? "sands-of-time" : "dice-twenty-faces-twenty"} /> Использовать
+            onClick={useCard}>
+            <GameIcon className="btn-icon" name={blocked?.startsWith("Перезарядка") ? "sands-of-time" : "dice-twenty-faces-twenty"} /> {summon?.kind === "object" ? "Поставить" : summon ? "Призвать" : "Использовать"}
           </button>
         )}
       </div>
-      <EffectPills a={a} />
+      {!summon && <EffectPills a={a} />}
+      {!readOnly && eligible && (
+        <label className="check-difficulty">
+          <span>Сложность состязания (0 — без СЛ)</span>
+          <NumInput value={difficulty} min={0} onChange={(v) => setDifficulty(Math.trunc(v))} />
+        </label>
+      )}
       {needsTarget && !readOnly && (
         <div className="action-target">
           <GameIcon className="btn-icon" name="cycle" />
@@ -496,15 +637,15 @@ export function ActionCard({ action, source, kind, editing, readOnly, onChange, 
           )}
         </div>
       )}
-      <Chips a={a} source={source} />
-      {waiting && (
+      {summon ? <p className="muted small">{summon.name} · {summon.hp} HP · {summon.kind === "object" ? `интервал: ${turnsWord(summon.interval)}` : `${summon.mp} маны · ${summon.skills.length}/3 навыка`}{a.mp ? ` · призыв: ${a.mp} ${sheet.abilityPointType}` : ""}</p> : <Chips a={a} source={source} />}
+      {!summon && waiting && (
         <div className="action-outcome">
           <span>Чем кончилось?</span>
           <button className="btn outcome-success" onClick={() => resolve(true)}>{labels.success}</button>
           <button className="btn outcome-failure" onClick={() => resolve(false)}>{labels.failure}</button>
         </div>
       )}
-      {showEditor && onChange && <ActionEditor a={a} source={source} kind={kind} onChange={onChange} />}
+      {showEditor && onChange && (kind === "ability" ? <AbilityEditor a={a} source={source} onChange={onChange} /> : <ActionEditor a={a} source={source} kind={kind} onChange={onChange} />)}
       {showEditor && (onReset || onDelete) && (
         <div className="row">
           {onReset && <button className="btn" onClick={onReset}>Вернуть как в правилах</button>}

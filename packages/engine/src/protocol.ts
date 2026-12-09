@@ -3,8 +3,11 @@
  * Общие для клиента и сервера, чтобы типы не расходились.
  */
 import type { Character, Item } from "./character.ts";
+import type { AbilityPointType, PointAwardAmount } from "./abilityPoints.ts";
+import type { SummonSkill } from "./actions.ts";
+import type { SummonAppearance } from "./summonAppearance.ts";
 import type { ExchangeMode } from "./effects.ts";
-import type { EquipSlot, ItemContainer, ItemPosition, ItemRotation, PlayerInventory } from "./inventory.ts";
+import type { EquipSlot, ItemContainer, ItemPosition, ItemRotation, PlacedItem, PlayerInventory } from "./inventory.ts";
 
 export interface RollLogEntry {
   id: string;
@@ -17,6 +20,23 @@ export interface RollLogEntry {
   natural?: number;
   /** запись без броска: срабатывание эффекта, конец состояния */
   note?: boolean;
+}
+
+export interface PointCheck {
+  attribute: string;
+  difficulty?: number;
+}
+
+export interface PointAward {
+  rollId: string;
+  characterId: string;
+  characterName: string;
+  playerName: string;
+  pointType: AbilityPointType;
+  label: string;
+  total: number;
+  difficulty?: number;
+  suggested: PointAwardAmount;
 }
 
 /** Настройки кампании, которые видит и меняет только мастер. */
@@ -46,6 +66,9 @@ export interface Token {
   image?: string;
   /** анкета, к которой привязан токен */
   characterId?: string;
+  /** актуальная внешность из анкеты, добавляется сервером при отправке стола */
+  appearance?: Pick<Character, "avatar" | "portraitCrop"> & { className: string };
+  summonAppearance?: SummonAppearance;
   /** игрок, которому можно двигать токен */
   ownerPlayerId?: string;
   /** скорость в метрах за ход (для подсказки при перемещении) */
@@ -54,6 +77,21 @@ export interface Token {
   hidden?: boolean;
   /** радиус обзора в метрах; считает сервер по анкете (только у токенов персонажей) */
   vision?: number;
+  summon?: {
+    kind: "object" | "familiar";
+    ownerCharacterId?: string;
+    hp: number;
+    maxHp: number;
+    ac: number;
+    mp: number;
+    maxMp: number;
+    turn: number;
+    radius?: number;
+    nextIn?: number;
+    expiresIn?: number;
+    acted?: boolean;
+    skills?: (Pick<SummonSkill, "id" | "name" | "shape" | "radius" | "mp"> & { needsTarget: boolean })[];
+  };
 }
 
 export interface TableState {
@@ -63,16 +101,41 @@ export interface TableState {
   tokens: Token[];
   /** туман войны: игроки видят только круги обзора своих персонажей */
   fog?: boolean;
+  summonChecks?: SummonCheck[];
 }
+
+export interface SummonCheck {
+  id: string;
+  skill: string;
+  target: string;
+  detail: string;
+}
+
+export type SummonCommand = { requestId: string } & (
+  | { kind: "place"; characterId: string; abilityId: string; point: Point; replaceId?: string }
+  | { kind: "skill"; id: string; skillId: string; targetId?: string; turn: number }
+  | { kind: "resolve"; id: string; success: boolean }
+  | { kind: "dismiss"; id: string }
+  | { kind: "hp"; id: string; amount: number }
+  | { kind: "color"; id: string; color: string }
+);
 
 export interface RulerState {
   who: string;
   points: Point[];
 }
 
+export type HomeImages = Partial<Record<"house" | "room", string>>;
+export const HOME_IMAGE_DATA_LIMIT = 1_400_000;
+
 export type ClientMessage =
+  | ({ type: "summon:command" } & SummonCommand)
   | { type: "gm:giveItem"; itemId: string; characterId: string }
   | { type: "inventory:change"; characterId: string; action: InventoryAction }
+  | { type: "gm:homeAccess"; playerId: string; enabled: boolean }
+  | { type: "gm:homeView"; playerId: string }
+  | { type: "home:image"; playerId?: string; image: keyof HomeImages; data: string }
+  | { type: "home:transfer"; characterId: string; itemId: string; from: "personal" | "shared" }
   /** двинуть токен (игрок — только свой) */
   | { type: "token:move"; id: string; x: number; y: number }
   /** показать свою линейку всем (null — убрать) */
@@ -90,7 +153,8 @@ export type ClientMessage =
   | { type: "character:update"; character: Character; baseUpdatedAt?: number }
   | { type: "gm:updateCharacter"; id: string; editId: string; patch: CharacterPatch }
   /** результат броска (уходит всем и в Discord) */
-  | { type: "roll"; entry: RollLogEntry }
+  | { type: "roll"; entry: RollLogEntry; pointCheck?: PointCheck & { characterId: string; pointType: AbilityPointType } }
+  | { type: "gm:pointAward"; rollId: string; amount: PointAwardAmount }
   /** мастер меняет настройки кампании */
   | { type: "gm:settings"; settings: Partial<CampaignSettings> }
   /** мастер проверяет Discord webhook */
@@ -104,9 +168,14 @@ export type ClientMessage =
   | { type: "ping" };
 
 export type ServerMessage =
+  | { type: "summon:result"; requestId: string; error?: string }
   | { type: "gm:itemDrafts"; drafts: Item[] }
   | { type: "inventory"; inventory: PlayerInventory }
   | { type: "inventory:error"; message: string }
+  | { type: "gm:homeAccess"; players: string[] }
+  | { type: "gm:homeView"; playerId: string; images: HomeImages }
+  | { type: "home"; images: HomeImages | null }
+  | { type: "home:sharedStash"; items: PlacedItem[] }
   | { type: "welcome"; role: "player" | "gm"; campaignName: string; playerId?: string }
   | { type: "error"; message: string }
   | { type: "info"; message: string }
@@ -117,6 +186,7 @@ export type ServerMessage =
   | { type: "character:changed"; character: StoredCharacter; editId?: string }
   | { type: "character:deleted"; id: string }
   | { type: "roll"; entry: RollLogEntry }
+  | { type: "gm:pointAwards"; awards: PointAward[] }
   /** последние броски кампании при входе */
   | { type: "rolls"; entries: RollLogEntry[] }
   /** только мастеру: id игроков онлайн */
@@ -139,7 +209,7 @@ export type InventoryAction =
   | { kind: "equip"; itemId: string; slot: EquipSlot }
   | { kind: "unequip"; itemId: string }
   | { kind: "store" | "retrieve" | "deleteNote"; itemId: string }
-  | { kind: "saveNote"; item: Pick<Item, "id" | "name" | "qty" | "description" | "weight"> };
+  | { kind: "saveNote"; item: Pick<Item, "id" | "name" | "qty" | "description" | "weight" | "characterFeatures"> };
 
 export type CharacterPatch = Partial<Omit<Character, "id" | "rulesetId" | "updatedAt" | "inventory" | "stash">>;
 

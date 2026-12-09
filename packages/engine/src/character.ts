@@ -3,12 +3,15 @@ import { defaultRuleset, type RuleSet } from "./ruleset.ts";
 import type { EquipSlot, ItemPosition, ItemRotation, ItemType } from "./inventory.ts";
 import { equippedWeapons, type Ability, type Technique } from "./actions.ts";
 import type { LastingEffect, ScheduledEffect } from "./effects.ts";
+import { activeStatuses, type ModSource, type StatusEffect } from "./statuses.ts";
+import { ABILITY_POINTS, abilityPointType, getAbilityPoints, setAbilityPoints, type AbilityPointType } from "./abilityPoints.ts";
 
 export interface Item {
   id: string;
   name: string;
   qty: number;
   description: string;
+  characterFeatures?: string;
   type?: ItemType;
   image?: string;
   athletics?: number;
@@ -29,15 +32,26 @@ export interface SkillState {
   proficient: boolean;
 }
 
+export interface PortraitCrop {
+  aspect: number;
+  zoom: number;
+  /** Смещение центра портрета в долях диаметра видимой области. */
+  x: number;
+  y: number;
+}
+
 export interface Character {
   id: string;
   rulesetId: string;
   name: string;
   avatar?: string;
+  portraitCrop?: PortraitCrop;
   level: number;
   xp: number;
   hp: number;
   mp: number;
+  /** Текущий баланс, если система класса использует ресурс, отличный от MP. */
+  abilityPoints?: number;
   tempHp: number;
   inspiration: number;
   gold: number;
@@ -57,14 +71,57 @@ export interface Character {
   effects?: ScheduledEffect[];
   /** действующие состояния и баффы с таймером (свои и наложенные на цели) */
   buffs?: LastingEffect[];
+  /** баффы и дебаффы, прописанные вручную (мастером) */
+  statusEffects?: StatusEffect[];
   /** перезарядка: id действия → ход, с которого его снова можно использовать */
   cooldowns?: Record<string, number>;
   /** сколько раз действие использовано с последнего отдыха */
   uses?: Record<string, number>;
   personality: { race: string; background: string; traits: string; ideals: string; bonds: string; flaws: string };
-  classInfo: { name: string; subclass: string; notes: string };
+  classInfo: { name: string; subclass: string; notes: string; abilityPointType?: AbilityPointType };
   journal: string;
+  bodyWeightKg?: number | null;
+  heightCm?: number | null;
+  characterFeatures?: { id: string; text: string }[];
+  characterFeatureOrder?: string[];
+  biography?: string;
+  questNotes?: string;
+  npcNotes?: string;
+  gmWishes?: string;
   updatedAt: number;
+}
+
+export function characterFeatureEntries(character: Character, items: Item[]): CharacterFeatureEntry[] {
+  const entries = new Map<string, CharacterFeatureEntry>();
+  for (const { id: manualId, text } of character.characterFeatures ?? []) {
+    const id = `manual:${manualId}`;
+    entries.set(id, { id, text, manualId });
+  }
+  for (const item of items) {
+    const occurrences = new Map<string, number>();
+    for (const line of (item.characterFeatures ?? "").split(/\r?\n/)) {
+      const text = line.trim();
+      if (!text) continue;
+      const count = (occurrences.get(text) ?? 0) + 1;
+      occurrences.set(text, count);
+      const id = `item:${JSON.stringify([item.id, text, count])}`;
+      entries.set(id, { id, text, itemName: item.name || "Предмет без названия" });
+    }
+  }
+
+  const ordered = (character.characterFeatureOrder ?? []).flatMap((id) => {
+    const entry = entries.get(id);
+    entries.delete(id);
+    return entry ? [entry] : [];
+  });
+  return [...ordered, ...entries.values()];
+}
+
+interface CharacterFeatureEntry {
+  id: string;
+  text: string;
+  manualId?: string;
+  itemName?: string;
 }
 
 export interface ComputedSkill {
@@ -102,6 +159,8 @@ export interface ComputedSheet {
   skillById: Record<string, ComputedSkill>;
   prof: number;
   maxHp: number;
+  abilityPointType: AbilityPointType;
+  /** Максимум активного ресурса. Имя сохраняется для формул и эффектов. */
   maxMp: number;
   maxXp: number;
   initiative: number;
@@ -113,6 +172,12 @@ export interface ComputedSheet {
   load: ComputedLoad;
   /** сумма действующих баффов и дебаффов по ключу показателя (ac, attack, damage, attr:str, skill:athletics…) */
   mods: Record<string, number>;
+  /** откуда взялась каждая прибавка в mods */
+  modSources: Record<string, ModSource[]>;
+  /** все действующие состояния: отмеченные вручную и от эффектов */
+  conditions: string[];
+  /** тот же лист без баффов и дебаффов; нет — эффектов нет и значения совпадают */
+  plain?: ComputedSheet;
   /** ошибки в формулах (не роняем интерфейс, а показываем) */
   errors: string[];
   vars: Vars;
@@ -155,7 +220,7 @@ export function createCharacter(rs: RuleSet, name = "Новый персонаж
 }
 
 /** Посчитать все производные значения персонажа по правилам. */
-export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory): ComputedSheet {
+export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory, plain = false): ComputedSheet {
   const errors: string[] = [];
   const f = rs.formulas;
   const safe = (label: string, src: string, vars: Vars): number => {
@@ -170,8 +235,17 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory)
   };
 
   const mods: Record<string, number> = {};
-  for (const b of c.buffs ?? []) if (b.to === "self" && b.kind === "modifier") mods[b.key] = (mods[b.key] ?? 0) + b.value;
+  const modSources: Record<string, ModSource[]> = {};
+  const addMod = (key: string, label: string, value: number) => {
+    if (plain || !value) return;
+    mods[key] = (mods[key] ?? 0) + value;
+    (modSources[key] ??= []).push({ label, value });
+  };
+  for (const b of c.buffs ?? []) if (b.to === "self" && b.kind === "modifier") addMod(b.key, b.source || b.label, b.value);
+  const statuses = activeStatuses(c);
+  for (const s of statuses) for (const m of s.mods) addMod(m.key, s.name || "Без названия", m.value);
   const mod = (key: string) => mods[key] ?? 0;
+  const conditions = [...new Set([...c.conditions, ...(plain ? [] : statuses.flatMap((s) => s.conditions))])];
 
   const level = c.level;
   const prof = safe("Бонус мастерства", f.proficiencyBonus, { level });
@@ -181,7 +255,7 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory)
   const baseVars: Vars = { ...vars };
   for (const a of rs.attributes) baseVars[a.id] = base(a.id);
   for (const a of rs.attributes) baseVars[`${a.id}_mod`] = safe(`Модификатор (${a.name})`, f.attributeMod, { value: base(a.id), level });
-  const load = computeLoad(inventory, rs, baseVars, safe);
+  const load = computeLoad(inventory, rs, baseVars, safe, mod("carry"));
 
   const values: Record<string, number> = {};
   const attrMods: Record<string, number> = {};
@@ -225,21 +299,32 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory)
     weaponAttack[w.id] = safe(`Атака (${w.item?.name ?? w.kind?.name ?? w.id})`, f.weaponAttack, { ...vars, attrMod, bonus: w.item?.bonus ?? 0 }) + mod("attack");
   }
 
+  const pointType = abilityPointType(c);
+  const pointMod = attrMods[ABILITY_POINTS[pointType].attribute] ?? 0;
+  const maxPoints = pointType === "MP" ? safe("Макс. MP", f.maxMp, vars) : 15 + 5 * pointMod;
   return {
+    ...(!plain && Object.keys(mods).length ? { plain: computeSheet(c, rs, inventory, true) } : {}),
     attributes,
     attributeById,
     skillById,
     prof,
     maxHp: safe("Макс. HP", f.maxHp, vars) + mod("maxHp"),
-    maxMp: safe("Макс. MP", f.maxMp, vars) + mod("maxMp"),
+    abilityPointType: pointType,
+    maxMp: Math.max(0, maxPoints + mod("maxMp")),
     maxXp: safe("Опыт до уровня", f.maxXp, vars),
     initiative: safe("Инициатива", f.initiative, vars) + mod("initiative"),
-    speed: safe("Скорость", f.speed, vars) + mod("speed"),
+    speed: Math.max(1, safe("Скорость", f.speed, {
+      ...vars,
+      athletics: skillById.athletics?.bonus ?? 0,
+      acrobatics: skillById.acrobatics?.bonus ?? 0,
+    }) + mod("speed")),
     armorClass: safe("КД", f.armorClass, vars) + mod("ac"),
     vision: Math.max(0, safe("Обзор", f.vision ?? DEFAULT_VISION, { ...vars, perception: skillById.perception?.bonus ?? 0 }) + mod("vision")),
     weaponAttack,
     load,
     mods,
+    modSources,
+    conditions,
     errors,
     vars,
   };
@@ -251,10 +336,10 @@ export function itemsWeight(items: Item[]): number {
   return Math.round(total * 100) / 100;
 }
 
-function computeLoad(inventory: Item[], rs: RuleSet, vars: Vars, safe: (label: string, src: string, vars: Vars) => number): ComputedLoad {
+function computeLoad(inventory: Item[], rs: RuleSet, vars: Vars, safe: (label: string, src: string, vars: Vars) => number, bonus: number): ComputedLoad {
   const rule = rs.encumbrance ?? defaultRuleset.encumbrance!;
   const weight = itemsWeight(inventory);
-  const capacity = safe("Грузоподъёмность", rule.capacity, vars);
+  const capacity = Math.max(0, safe("Грузоподъёмность", rule.capacity, vars) + bonus);
   const over = Math.max(0, Math.round((weight - capacity) * 100) / 100);
   const penalty = over > 0 ? Math.max(0, Math.round(safe("Штраф за перевес", rule.penalty, { ...vars, over }))) : 0;
   return { weight, capacity, over, penalty, attribute: rule.attribute };
@@ -276,10 +361,10 @@ export function applyXp(c: Character, rs: RuleSet, xp = c.xp): { level: number; 
   return { level, xp: rest };
 }
 
-/** Применить «Отдых»: вернуть новые HP/MP по формулам правил. */
+/** Применить «Отдых»: восстановить HP по правилам и заполнить ману. */
 export function applyRest(c: Character, rs: RuleSet): Character {
   const sheet = computeSheet(c, rs);
-  const vars: Vars = { ...sheet.vars, maxHp: sheet.maxHp, maxMp: sheet.maxMp, hp: c.hp, mp: c.mp };
+  const vars: Vars = { ...sheet.vars, maxHp: sheet.maxHp, maxMp: sheet.maxMp, hp: c.hp, mp: getAbilityPoints(c, sheet) };
   const calc = (src: string, fallback: number) => {
     try {
       return evaluate(src, vars);
@@ -290,10 +375,20 @@ export function applyRest(c: Character, rs: RuleSet): Character {
   return {
     ...c,
     hp: Math.min(sheet.maxHp, Math.round(calc(rs.rest.hp, c.hp))),
-    mp: Math.min(sheet.maxMp, Math.round(calc(rs.rest.mp, c.mp))),
+    mp: sheet.abilityPointType === "MP" ? sheet.maxMp : c.mp,
     uses: {},
     updatedAt: Date.now(),
   };
+}
+
+/** Новый класс сбрасывает ручной выбор. Баланс инициализируется при смене системы. */
+export function configureClass(c: Character, rs: RuleSet, inventory: Item[], name: string, override?: AbilityPointType): void {
+  const previous = abilityPointType(c);
+  c.classInfo.name = name;
+  c.classInfo.abilityPointType = override;
+  if (abilityPointType(c) === previous) return;
+  const sheet = computeSheet(c, rs, inventory);
+  setAbilityPoints(c, sheet, sheet.abilityPointType === "MP" ? sheet.maxMp : 0);
 }
 
 /** Пример персонажа из макета. */

@@ -16,16 +16,21 @@ import { networkInterfaces } from "node:os";
 import { extname, join, normalize, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer, type WebSocket } from "ws";
-import { cleanWeight, computeSheet, defaultRuleset, exchangeKeys, exchangeOnTarget, EXCHANGE_MODES, releaseBuff, isEquipSlot, ITEM_TYPES, WEAPON_KINDS, type CampaignSettings, type CharacterPatch, type ClientMessage, type InventoryAction, type ItemType, type Point, type RollLogEntry, type ServerMessage, type StoredCharacter, type TableState, type Token } from "@dnd/engine";
+import { cleanWeight, computeSheet, defaultRuleset, exchangeKeys, exchangeOnTarget, EXCHANGE_MODES, releaseBuff, isEquipSlot, ITEM_FEATURE_LIMIT, ITEM_TYPES, WEAPON_KINDS, type CampaignSettings, type CharacterPatch, type ClientMessage, type InventoryAction, type ItemType, type Point, type RollLogEntry, type ServerMessage, type StoredCharacter, type TableState, type Token } from "@dnd/engine";
 import { configPath, DATA_DIR, loadConfig, saveConfig } from "./config.ts";
 import { CampaignDb } from "./db.ts";
 import { DiscordWebhook } from "./discord.ts";
 import { CampaignInventory } from "./inventory.ts";
+import { SummonBattle, type SummonBattleState } from "./summons.ts";
+import { HOME_IMAGE_DATA_LIMIT, type HomeImages } from "@dnd/engine";
+import { abilityPointType, getAbilityPoints, setAbilityPoints, suggestPointAward, type PointAward } from "@dnd/engine";
 
 const cfg = loadConfig();
 const db = new CampaignDb();
 const discord = new DiscordWebhook(cfg.discordWebhookUrl);
 const inventory = new CampaignInventory(db);
+const homeAccess = new Set(db.getKv<string[]>("home:access") ?? []);
+let pointAwards = db.getKv<PointAward[]>("pointAwards") ?? [];
 
 const MAPS_DIR = join(DATA_DIR, "maps");
 const ITEMS_DIR = join(DATA_DIR, "items");
@@ -47,6 +52,7 @@ const MIME: Record<string, string> = {
   ".webmanifest": "application/manifest+json",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".gif": "image/gif",
   ".webp": "image/webp",
   ".ico": "image/x-icon",
 };
@@ -60,9 +66,10 @@ const MAP_EXT: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".p
 const ITEM_IMAGE_LIMIT = 5 * 1024 * 1024;
 /** Поля анкеты, которые мастер может править. Record заставит дополнить список при новом поле Character. */
 const GM_PATCH_KEYS = new Set(Object.keys({
-  name: 1, avatar: 1, level: 1, xp: 1, hp: 1, mp: 1, tempHp: 1, inspiration: 1, gold: 1,
+  name: 1, avatar: 1, portraitCrop: 1, level: 1, xp: 1, hp: 1, mp: 1, abilityPoints: 1, tempHp: 1, inspiration: 1, gold: 1,
   attributes: 1, skills: 1, abilities: 1, weaponKindByItem: 1, techniqueEdits: 1, conditions: 1,
-  turn: 1, effects: 1, buffs: 1, cooldowns: 1, uses: 1, personality: 1, classInfo: 1, journal: 1,
+  turn: 1, effects: 1, buffs: 1, statusEffects: 1, cooldowns: 1, uses: 1, personality: 1, classInfo: 1, journal: 1,
+  bodyWeightKg: 1, heightCm: 1, characterFeatures: 1, characterFeatureOrder: 1, biography: 1, questNotes: 1, npcNotes: 1, gmWishes: 1,
 } satisfies Record<keyof CharacterPatch, 1>));
 
 const http = createServer((req, res) => {
@@ -75,6 +82,7 @@ const http = createServer((req, res) => {
   if (url.pathname === "/api/items" && req.method === "POST") {
     const mime = String(req.headers["content-type"]);
     const name = str(url.searchParams.get("name"), 120).trim();
+    const characterFeatures = str(url.searchParams.get("characterFeatures"), ITEM_FEATURE_LIMIT).trim();
     const type = url.searchParams.get("type") as ItemType | null;
     const weight = cleanWeight(url.searchParams.get("weight"));
     const kindParam = url.searchParams.get("weaponKind");
@@ -100,7 +108,8 @@ const http = createServer((req, res) => {
       const data = Buffer.concat(chunks);
       if (!isItemImage(data, mime)) return reject(415, "Файл не соответствует формату картинки");
       const filename = createHash("sha256").update(data).digest("hex") + MAP_EXT[mime];
-      const item = { id: randomUUID(), name, qty: 1, description: "", type, image: `/items/${filename}`, athletics: 1, weight, weaponKind };
+      const item = { id: randomUUID(), name, qty: 1, description: "", type, image: `/items/${filename}`, athletics: 1, weight, weaponKind,
+        ...(characterFeatures && { characterFeatures }) };
       try {
         writeFileSync(join(ITEMS_DIR, filename), data);
         inventory.addDraft(item);
@@ -190,6 +199,7 @@ interface Session {
   role: "player" | "gm" | null;
   playerId?: string;
   playerName?: string;
+  homeViewerId?: string;
 }
 const sessions = new Map<WebSocket, Session>();
 
@@ -202,6 +212,14 @@ const toAll = (msg: ServerMessage) => {
 };
 const presence = () =>
   toGms({ type: "presence", online: [...new Set([...sessions.values()].filter((s) => s.role === "player").map((s) => s.playerId!))] });
+
+const homeImages = (playerId: string) => db.getKv<HomeImages>(`home:images:${playerId}`) ?? {};
+
+function sendHome(ws: WebSocket, playerId: string) {
+  const enabled = homeAccess.has(playerId);
+  send(ws, { type: "home", images: enabled ? homeImages(playerId) : null });
+  if (enabled) send(ws, { type: "home:sharedStash", items: inventory.sharedStash() });
+}
 const settings = (): CampaignSettings => ({
   campaignName: cfg.campaignName,
   campaignCode: cfg.campaignCode,
@@ -223,7 +241,8 @@ function validInventoryAction(action: InventoryAction | undefined): action is In
     case "saveNote": {
       const item = action.item;
       return !!item && typeof item.id === "string" && item.id.length > 0 && item.id.length <= 64 &&
-        typeof item.name === "string" && typeof item.description === "string" && Number.isFinite(item.qty);
+        typeof item.name === "string" && typeof item.description === "string" && Number.isFinite(item.qty) &&
+        (item.characterFeatures === undefined || typeof item.characterFeatures === "string");
     }
     case "move":
       return typeof action.itemId === "string" && !!action.position && Number.isInteger(action.position.x) && Number.isInteger(action.position.y) &&
@@ -250,13 +269,11 @@ function publishInventory(target: StoredCharacter) {
     if (session.role === "player" && session.playerId === target.playerId) send(ws, { type: "inventory", inventory: snapshot });
   }
   toGms({ type: "character:changed", character: inventory.withInventory(target) });
-  refreshVision(target.character.id);
+  refreshCharacterToken(target.character.id);
 }
 
 /** Радиус обзора токена персонажа (м) по его анкете с инвентарём. */
-function visionOf(t: Token): number | undefined {
-  if (!t.characterId) return undefined;
-  const stored = db.getCharacter(t.characterId);
+function visionOf(stored: StoredCharacter | null | undefined): number | undefined {
   if (!stored) return undefined;
   try {
     const c = inventory.withInventory(stored).character;
@@ -269,19 +286,48 @@ function visionOf(t: Token): number | undefined {
 let lastVision = "";
 const visionKey = (tokens: Token[]) => tokens.map((t) => `${t.id}:${t.vision ?? ""}`).join("|");
 
-const tableFor = (role: Session["role"]): TableState => {
-  const tokens = table.tokens.map((t) => ({ ...t, vision: visionOf(t) }));
+const tableFor = (role: Session["role"], playerId?: string): TableState => {
+  const tokens: Token[] = table.tokens.map((t) => {
+    const stored = t.characterId ? db.getCharacter(t.characterId) : undefined;
+    const c = stored?.character;
+    return {
+      ...t,
+      vision: visionOf(stored),
+      ...(c && {
+        image: undefined,
+        appearance: { className: c.classInfo?.name ?? "", avatar: c.avatar, portraitCrop: c.portraitCrop },
+      }),
+    };
+  });
   lastVision = visionKey(tokens);
-  return role === "gm" ? { ...table, tokens } : { ...table, tokens: tokens.filter((t) => !t.hidden) };
+  const actor = { gm: role === "gm", playerId };
+  tokens.push(...summons.tokens(actor));
+  const summonChecks = summons.checks(actor);
+  return actor.gm ? { ...table, tokens, summonChecks } : {
+    ...table,
+    summonChecks,
+    tokens: tokens.filter((t) => !t.hidden).map((t) => ({
+      ...t,
+      ownerPlayerId: t.ownerPlayerId === playerId ? t.ownerPlayerId : undefined,
+    })),
+  };
 };
 const broadcastTable = () => {
-  for (const [w, s] of sessions) if (s.role) send(w, { type: "table", state: tableFor(s.role) });
+  for (const [w, s] of sessions) if (s.role) send(w, { type: "table", state: tableFor(s.role, s.playerId) });
 };
-/** Анкета изменилась — если поменялся обзор её токена, обновить стол у всех. */
-const refreshVision = (characterId: string) => {
+/** Изменения обзора и внешности связанной анкеты рассылаются всем на столе. */
+const refreshCharacterToken = (characterId: string, appearanceChanged = false) => {
   if (!table.tokens.some((t) => t.characterId === characterId)) return;
-  if (visionKey(table.tokens.map((t) => ({ ...t, vision: visionOf(t) }))) !== lastVision) broadcastTable();
+  if (appearanceChanged || visionKey(table.tokens.map((t) => ({
+    ...t,
+    vision: visionOf(t.characterId ? db.getCharacter(t.characterId) : undefined),
+  }))) !== lastVision) broadcastTable();
 };
+
+function appearanceChanged(previous: StoredCharacter["character"] | undefined, next: StoredCharacter["character"]) {
+  return !previous || previous.classInfo?.name !== next.classInfo?.name ||
+    previous.avatar !== next.avatar || JSON.stringify(previous.portraitCrop) !== JSON.stringify(next.portraitCrop);
+}
 
 function cleanToken(t: Token): Token {
   return {
@@ -300,16 +346,57 @@ function cleanToken(t: Token): Token {
 }
 
 /** Сохранить анкету, изменённую на сервере, и разослать мастерам и её игроку. */
-function saveCharacter(target: StoredCharacter, next: StoredCharacter["character"], editId?: string) {
+function saveCharacter(target: StoredCharacter, next: StoredCharacter["character"], editId?: string, after?: (() => void)[]) {
   const character = { ...next, updatedAt: Math.max(Date.now(), target.character.updatedAt + 1) };
   db.updateCharacter(character);
-  toGms({ type: "character:changed", character: inventory.withInventory({ ...target, character }), editId });
-  for (const [client, session] of sessions) {
-    if (session.role === "player" && session.playerId === target.playerId) {
-      send(client, { type: "character:sync", characters: [character] });
+  const publish = () => {
+    toGms({ type: "character:changed", character: inventory.withInventory({ ...target, character }), editId });
+    for (const [client, session] of sessions) {
+      if (session.role === "player" && session.playerId === target.playerId) {
+        send(client, { type: "character:sync", characters: [character] });
+      }
     }
+    refreshCharacterToken(character.id, appearanceChanged(target.character, character));
+  };
+  if (after) after.push(publish);
+  else publish();
+}
+
+let summonPublications: (() => void)[] = [];
+const summons = new SummonBattle(db.getKv<SummonBattleState>("summons") ?? { units: [], checks: [] }, {
+  table: () => table,
+  get: (id) => db.getCharacter(id),
+  sheet: (entry) => computeSheet(inventory.withInventory(entry).character, defaultRuleset),
+  save: (entry, character) => saveCharacter(entry, character, undefined, summonPublications),
+  log: (raw) => {
+    const entry = cleanRoll(raw);
+    db.addRoll(entry.id, entry.at, entry);
+    summonPublications.push(() => {
+      toAll({ type: "roll", entry });
+      discord.sendRoll(entry);
+    });
+  },
+});
+
+function updateSummons<T>(run: () => T): T {
+  const previous = structuredClone(summons.state);
+  summonPublications = [];
+  let result: T;
+  try {
+    result = db.transaction(() => {
+      const value = run();
+      db.setKv("summons", summons.state);
+      return value;
+    });
+  } catch (error) {
+    summons.state = previous;
+    summonPublications = [];
+    throw error;
   }
-  refreshVision(character.id);
+  const publish = summonPublications;
+  summonPublications = [];
+  for (const entry of publish) entry();
+  return result;
 }
 
 /** Не доверяем клиенту: обрезаем поля броска. */
@@ -353,8 +440,9 @@ wss.on("connection", (ws) => {
         send(ws, { type: "welcome", role: "player", campaignName: cfg.campaignName, playerId: s.playerId });
         send(ws, { type: "character:sync", characters: db.listCharacters(s.playerId!).map((entry) => entry.character) });
         send(ws, { type: "inventory", inventory: inventory.snapshot(s.playerId!) });
+        sendHome(ws, s.playerId!);
         send(ws, { type: "rolls", entries: db.recentRolls<RollLogEntry>() });
-        send(ws, { type: "table", state: tableFor("player") });
+        send(ws, { type: "table", state: tableFor("player", s.playerId) });
         presence();
         console.log(`[+] игрок ${s.playerName}`);
         return;
@@ -369,7 +457,10 @@ wss.on("connection", (ws) => {
         for (const character of characters) if (inventory.register(character)) publishInventory(character);
         send(ws, { type: "characters", characters: characters.map((character) => inventory.withInventory(character)) });
         send(ws, { type: "gm:itemDrafts", drafts: inventory.drafts() });
+        send(ws, { type: "gm:homeAccess", players: [...homeAccess] });
+        send(ws, { type: "home:sharedStash", items: inventory.sharedStash() });
         send(ws, { type: "rolls", entries: db.recentRolls<RollLogEntry>() });
+        send(ws, { type: "gm:pointAwards", awards: pointAwards });
         send(ws, { type: "table", state: tableFor("gm") });
         presence();
         console.log("[+] мастер");
@@ -385,14 +476,25 @@ wss.on("connection", (ws) => {
         if (existing && msg.baseUpdatedAt !== undefined && existing.character.updatedAt > msg.baseUpdatedAt) {
           return send(ws, { type: "character:sync", characters: [existing.character] });
         }
-        const stored = db.upsertCharacter(s.playerId!, s.playerName!, c);
+        const store = () => db.upsertCharacter(s.playerId!, s.playerName!, c);
+        const turn = c.turn ?? 0;
+        let summonsChanged = false;
+        const stored = existing && Number.isSafeInteger(turn) && turn !== (existing.character.turn ?? 0)
+          ? updateSummons(() => {
+            const accepted = store();
+            if (!accepted) return;
+            summonsChanged = summons.onTurn(c.id, turn);
+            return db.getCharacter(c.id) ?? accepted;
+          })
+          : store();
         send(ws, { type: "character:ack", id: c.id, updatedAt: c.updatedAt });
         const target = stored ?? db.getCharacter(c.id);
         if (target && target.playerId === s.playerId) {
           if (inventory.register(target)) publishInventory(target);
           else if (stored) toGms({ type: "character:changed", character: inventory.withInventory(stored) });
         }
-        refreshVision(c.id);
+        refreshCharacterToken(c.id, !!stored && appearanceChanged(existing?.character, stored.character));
+        if (summonsChanged) broadcastTable();
         return;
       }
 
@@ -405,7 +507,33 @@ wss.on("connection", (ws) => {
           Object.keys(patch).some((key) => !GM_PATCH_KEYS.has(key))) {
           return send(ws, { type: "error", message: "Некорректные поля анкеты" });
         }
-        saveCharacter(target, { ...target.character, ...patch }, msg.editId);
+        const turn = patch.turn;
+        if (typeof turn === "number" && Number.isSafeInteger(turn) && turn !== (target.character.turn ?? 0)) {
+          const changed = updateSummons(() => {
+            saveCharacter(target, { ...target.character, ...patch }, msg.editId, summonPublications);
+            return summons.onTurn(msg.id, turn);
+          });
+          if (changed) broadcastTable();
+        } else saveCharacter(target, { ...target.character, ...patch }, msg.editId);
+        return;
+      }
+
+      case "summon:command": {
+        if (!s.role || typeof msg.requestId !== "string" || !/^[\w-]{1,64}$/.test(msg.requestId)) return;
+        const key = `${s.role}:${s.playerId ?? ""}:${msg.requestId}`;
+        if (db.hasSummonCommand(key)) return send(ws, { type: "summon:result", requestId: msg.requestId });
+        try {
+          const error = updateSummons(() => {
+            const problem = summons.command({ gm: s.role === "gm", playerId: s.playerId }, msg);
+            if (!problem) db.addSummonCommand(key);
+            return problem;
+          });
+          if (!error) broadcastTable();
+          send(ws, { type: "summon:result", requestId: msg.requestId, error });
+        } catch (error) {
+          console.error("Summon command failed", error);
+          send(ws, { type: "summon:result", requestId: msg.requestId, error: "Не удалось сохранить призыв." });
+        }
         return;
       }
 
@@ -455,31 +583,156 @@ wss.on("connection", (ws) => {
         return;
       }
 
+      case "gm:homeAccess": {
+        if (s.role !== "gm") return send(ws, { type: "inventory:error", message: "Доступ к дому выдаёт ГМ" });
+        const { playerId, enabled } = msg;
+        if (typeof playerId !== "string" || typeof enabled !== "boolean" || !db.listCharacters(playerId).length) return;
+        if (enabled) homeAccess.add(playerId);
+        else homeAccess.delete(playerId);
+        db.setKv("home:access", [...homeAccess]);
+        toGms({ type: "gm:homeAccess", players: [...homeAccess] });
+        for (const [w, session] of sessions) {
+          if (session.role === "player" && session.playerId === playerId) sendHome(w, playerId);
+        }
+        return;
+      }
+
+      case "gm:homeView": {
+        if (s.role !== "gm" || typeof msg.playerId !== "string" || !db.listCharacters(msg.playerId).length) return;
+        s.homeViewerId = msg.playerId;
+        return send(ws, { type: "gm:homeView", playerId: msg.playerId, images: homeImages(msg.playerId) });
+      }
+
+      case "home:image": {
+        const playerId = s.role === "gm" ? msg.playerId : s.playerId;
+        if (typeof playerId !== "string" || (s.role === "gm"
+          ? !db.listCharacters(playerId).length
+          : s.role !== "player" || msg.playerId !== undefined || !homeAccess.has(playerId))) {
+          return send(ws, { type: "inventory:error", message: "ГМ ещё не открыл доступ к дому" });
+        }
+        const { image, data } = msg;
+        if ((image !== "house" && image !== "room") || typeof data !== "string" || data.length > HOME_IMAGE_DATA_LIMIT) {
+          return send(ws, { type: "inventory:error", message: "Некорректная картинка дома или комнаты" });
+        }
+        const match = /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/]+={0,2})$/.exec(data);
+        if (!match || !isItemImage(Buffer.from(match[2], "base64"), match[1])) {
+          return send(ws, { type: "inventory:error", message: "Нужна картинка JPG, PNG или WEBP" });
+        }
+        const images = { ...homeImages(playerId), [image]: data };
+        db.setKv(`home:images:${playerId}`, images);
+        for (const [w, session] of sessions) {
+          if (session.role === "player" && session.playerId === playerId && homeAccess.has(playerId)) {
+            send(w, { type: "home", images });
+          }
+          if (session.role === "gm" && session.homeViewerId === playerId) {
+            send(w, { type: "gm:homeView", playerId, images });
+          }
+        }
+        return;
+      }
+
+      case "home:transfer": {
+        if (s.role !== "player" || !s.playerId || !homeAccess.has(s.playerId)) {
+          return send(ws, { type: "inventory:error", message: "ГМ ещё не открыл доступ к дому" });
+        }
+        const target = typeof msg.characterId === "string" ? db.getCharacter(msg.characterId) : undefined;
+        if (target?.playerId !== s.playerId || typeof msg.itemId !== "string" ||
+          (msg.from !== "personal" && msg.from !== "shared")) {
+          return send(ws, { type: "inventory:error", message: "Некорректный перенос между складами" });
+        }
+        const error = inventory.transferStash(s.playerId, msg.itemId, msg.from);
+        if (error) return send(ws, { type: "inventory:error", message: error });
+        publishInventory(target);
+        const items = inventory.sharedStash();
+        for (const [w, session] of sessions) {
+          if (session.role === "gm" || (session.role === "player" && session.playerId && homeAccess.has(session.playerId))) {
+            send(w, { type: "home:sharedStash", items });
+          }
+        }
+        return;
+      }
+
       case "inventory:change": {
         const target = typeof msg.characterId === "string" ? db.getCharacter(msg.characterId) : undefined;
         if (!target || (s.role !== "gm" && (s.role !== "player" || target.playerId !== s.playerId))) {
           return send(ws, { type: "inventory:error", message: "Инвентарь доступен владельцу персонажа и мастеру" });
         }
         if (!validInventoryAction(msg.action)) return send(ws, { type: "inventory:error", message: "Некорректное действие" });
-        const error = inventory.change(target, msg.action);
+        const error = inventory.change(target, msg.action, s.role === "gm" || homeAccess.has(target.playerId));
         if (error) return send(ws, { type: "inventory:error", message: error });
         publishInventory(target);
         return;
       }
 
       case "roll": {
-        if (!s.role) return;
+        if (!s.role || !msg.entry) return;
         const entry = cleanRoll(msg.entry);
-        db.addRoll(entry.id, entry.at, entry);
+        const check = msg.pointCheck;
+        const target = !entry.note && check && entry.total >= 10 ? db.getCharacter(str(check.characterId, 64)) : null;
+        let award: PointAward | undefined;
+        if (target && check && (s.role === "gm" || target.playerId === s.playerId)) {
+          const pointType = abilityPointType(target.character);
+          const dc = check.difficulty;
+          const difficulty = typeof dc === "number" && Number.isSafeInteger(dc) && dc > 0 ? dc : undefined;
+          const suggested = suggestPointAward(pointType, check.attribute, entry.total, difficulty);
+          if (pointType === check.pointType && suggested !== null) {
+            award = {
+              rollId: entry.id, characterId: target.character.id, characterName: target.character.name,
+              playerName: target.playerName, pointType, label: entry.label, total: entry.total, difficulty, suggested,
+            };
+          }
+        }
+        if (award) {
+          const awards = [...pointAwards, award];
+          const inserted = db.transaction(() => {
+            if (!db.addRoll(entry.id, entry.at, entry)) return false;
+            db.setKv("pointAwards", awards);
+            return true;
+          });
+          if (!inserted) return;
+          pointAwards = awards;
+          toGms({ type: "gm:pointAwards", awards: pointAwards });
+        } else if (!db.addRoll(entry.id, entry.at, entry)) return;
         toAll({ type: "roll", entry });
         discord.sendRoll(entry);
+        return;
+      }
+
+      case "gm:pointAward": {
+        if (s.role !== "gm" || !Number.isInteger(msg.amount) || msg.amount < 0 || msg.amount > 3) return;
+        const award = pointAwards.find((entry) => entry.rollId === msg.rollId);
+        if (!award) return send(ws, { type: "gm:pointAwards", awards: pointAwards });
+        const awards = pointAwards.filter((entry) => entry !== award);
+        const publications: (() => void)[] = [];
+        db.transaction(() => {
+          const target = msg.amount > 0 ? db.getCharacter(award.characterId) : null;
+          if (target && abilityPointType(target.character) === award.pointType) {
+            const sheet = computeSheet(inventory.withInventory(target).character, defaultRuleset);
+            const points = getAbilityPoints(target.character, sheet);
+            if (points < sheet.maxMp) {
+              const next = { ...target.character };
+              setAbilityPoints(next, sheet, points + msg.amount);
+              saveCharacter(target, next, undefined, publications);
+            }
+          }
+          db.setKv("pointAwards", awards);
+        });
+        pointAwards = awards;
+        for (const publish of publications) publish();
+        toGms({ type: "gm:pointAwards", awards: pointAwards });
         return;
       }
 
       case "token:move": {
         if (!s.role) return;
         const t = table.tokens.find((x) => x.id === msg.id);
-        if (!t) return;
+        if (!t) {
+          if (summons.state.units.some((unit) => unit.token.id === msg.id)) {
+            updateSummons(() => summons.move({ gm: s.role === "gm", playerId: s.playerId }, msg.id, { x: msg.x, y: msg.y }));
+            broadcastTable();
+          }
+          return;
+        }
         if (s.role !== "gm" && t.ownerPlayerId !== s.playerId) return send(ws, { type: "error", message: "Это не твой токен" });
         t.x = num(msg.x, t.x);
         t.y = num(msg.y, t.y);
@@ -500,8 +753,10 @@ wss.on("connection", (ws) => {
         if (s.role !== "gm") return;
         const p = msg.patch;
         if (p.metersPerPixel !== undefined) table.metersPerPixel = Math.max(num(p.metersPerPixel, 0.05), 0.0001);
-        if (p.map !== undefined)
+        if (p.map !== undefined) {
+          if (p.map?.url !== table.map?.url) updateSummons(() => summons.clear());
           table.map = p.map ? { url: str(p.map.url, 300), width: num(p.map.width, 1000), height: num(p.map.height, 1000) } : null;
+        }
         if (p.fog !== undefined) table.fog = !!p.fog;
         saveTable();
         broadcastTable();
@@ -551,6 +806,7 @@ wss.on("connection", (ws) => {
       case "gm:deleteCharacter": {
         if (s.role !== "gm") return;
         db.deleteCharacter(str(msg.id, 64));
+        if (updateSummons(() => summons.clear(msg.id))) broadcastTable();
         toGms({ type: "character:deleted", id: msg.id });
         return;
       }

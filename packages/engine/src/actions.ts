@@ -4,6 +4,7 @@
  * Всё описано полями, а не текстом, чтобы лист мог сам бросить кости и наложить состояния.
  */
 import type { Item } from "./character.ts";
+import type { SummonAppearance } from "./summonAppearance.ts";
 import { isTwoHanded, type EquipSlot } from "./inventory.ts";
 import { createEffect, normalizeEffect, type Effect } from "./effects.ts";
 
@@ -78,11 +79,28 @@ export interface Technique extends ActionSpec {
   name: string;
 }
 
-export interface Ability extends ActionSpec {
+export interface SummonSkill extends ActionSpec {
   id: string;
   name: string;
-  /** трата маны */
+  /** трата очков способностей владельца (мана у навыка фамильяра) */
   mp: number;
+}
+
+interface SummonSettings {
+  name: string;
+  hp: number;
+  ac: number;
+  range: number;
+  duration: number;
+  appearance?: SummonAppearance;
+}
+
+export type SummonTemplate =
+  | (SummonSettings & { kind: "object"; interval: number; skill: SummonSkill })
+  | (SummonSettings & { kind: "familiar"; mp: number; speed: number; skills: SummonSkill[] });
+
+export interface Ability extends SummonSkill {
+  summon?: SummonTemplate;
 }
 
 export const ACTION_DEFAULTS: ActionSpec = {

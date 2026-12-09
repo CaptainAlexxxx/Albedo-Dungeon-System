@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useStore, type RollMode } from "../store";
+import { GameIcon } from "./GameIcon";
 
 const MODES: [RollMode, string][] = [
   ["dis", "Помеха"],
@@ -15,7 +16,10 @@ export function RollLog() {
   const doRoll = useStore((s) => s.doRoll);
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState("1d20");
+  const [rollsAtDismissal, setRollsAtDismissal] = useState<typeof rolls>();
   const last = rolls[0];
+
+  if (rollsAtDismissal === rolls) return null;
 
   return (
     <aside className={"roll-log" + (open ? " open" : "")}>
@@ -27,6 +31,17 @@ export function RollLog() {
         ))}
         <button className="chip" onClick={() => setOpen(!open)}>
           {open ? "▾ Свернуть" : `▴ Журнал (${rolls.length})`}
+        </button>
+        <button
+          type="button"
+          className="icon-btn roll-dismiss"
+          aria-label="Закрыть панель бросков"
+          onClick={() => {
+            setRollsAtDismissal(rolls);
+            setOpen(false);
+          }}
+        >
+          <GameIcon className="btn-icon" name="cancel" />
         </button>
       </div>
 

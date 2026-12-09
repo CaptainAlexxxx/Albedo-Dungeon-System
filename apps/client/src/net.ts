@@ -16,12 +16,16 @@ import {
   type Character,
   type CharacterPatch,
   type ClientMessage,
+  type HomeImages,
   type Item,
   type ItemType,
+  type PlacedItem,
   type PlayerInventory,
+  type PointAward,
   type RulerState,
   type ServerMessage,
   type StoredCharacter,
+  type SummonCommand,
   type TableState,
 } from "@dnd/engine";
 import { setRollHook, useStore } from "./store";
@@ -53,14 +57,20 @@ interface NetState extends NetSettings {
   campaignName: string;
   // данные мастера
   gmCharacters: Record<string, StoredCharacter>;
+  pointAwards: PointAward[];
   online: string[];
   settings: CampaignSettings | null;
   itemDrafts: Item[];
   inventory: PlayerInventory | null;
   inventoryError: string;
+  homeImages: HomeImages | null;
+  gmHome: { playerId: string; images: HomeImages } | null;
+  sharedStash: PlacedItem[];
+  homeAccess: string[];
   // игровой стол
   table: TableState | null;
   rulers: Record<string, RulerState>;
+  summonPlacement: { characterId: string; abilityId: string; name: string; range: number; replaceId?: string } | null;
 
   configure: (patch: Partial<NetSettings>) => void;
   connect: () => void;
@@ -95,7 +105,7 @@ export async function fetchImage(path: string, signal?: AbortSignal): Promise<st
   return URL.createObjectURL(await res.blob());
 }
 
-export async function generateItem(file: File, name: string, type: ItemType, weight = 0, weaponKind = ""): Promise<Item> {
+export async function generateItem(file: File, name: string, type: ItemType, weight = 0, weaponKind = "", characterFeatures = ""): Promise<Item> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Нужна картинка JPG, PNG или WEBP");
   if (file.size > 5 * 1024 * 1024) throw new Error("Максимальный размер картинки — 5 МБ");
   const { url, gmKey } = useNet.getState();
@@ -106,6 +116,7 @@ export async function generateItem(file: File, name: string, type: ItemType, wei
     throw new Error("Не удалось открыть картинку");
   }
   const query = new URLSearchParams({ name, type, weight: String(weight), ...(weaponKind && { weaponKind }) });
+  if (characterFeatures.trim()) query.set("characterFeatures", characterFeatures.trim());
   const res = await fetch(`${httpBase(url)}/api/items?${query}`, {
     method: "POST",
     headers: { "Content-Type": file.type, "x-gm-key": gmKey, "ngrok-skip-browser-warning": "1" },
@@ -155,18 +166,24 @@ export const useNet = create<NetState>()(
       info: "",
       campaignName: "",
       gmCharacters: {},
+      pointAwards: [],
       online: [],
       settings: null,
       itemDrafts: [],
       inventory: null,
       inventoryError: "",
+      homeImages: null,
+      gmHome: null,
+      sharedStash: [],
+      homeAccess: [],
       table: null,
+      summonPlacement: null,
       rulers: {},
 
       configure: (patch) => set((s) => {
         const changedCampaign = (patch.url !== undefined && patch.url !== s.url) ||
           (patch.code !== undefined && patch.code !== s.code) || (patch.playerId !== undefined && patch.playerId !== s.playerId);
-        return changedCampaign ? { ...patch, inventory: null, acked: {} } : patch;
+        return changedCampaign ? { ...patch, inventory: null, acked: {}, homeImages: null, gmHome: null, sharedStash: [], homeAccess: [] } : patch;
       }),
 
       toggleLinked: (id) => {
@@ -191,7 +208,7 @@ export const useNet = create<NetState>()(
         playerReady = false;
         playerUploads.clear();
         gmEdits.clear();
-        set({ status: "off", role: null, error: "", info: "" });
+        set({ status: "off", role: null, error: "", info: "", homeImages: null, gmHome: null, sharedStash: [], homeAccess: [] });
       },
 
       connect: () => {
@@ -209,7 +226,7 @@ export const useNet = create<NetState>()(
         playerReady = false;
         playerUploads.clear();
         gmEdits.clear();
-        set({ status: "connecting", error: "", info: "", inventoryError: "", itemDrafts: [], gmCharacters: {} });
+        set({ status: "connecting", error: "", info: "", inventoryError: "", itemDrafts: [], gmCharacters: {}, pointAwards: [], homeImages: null, gmHome: null, sharedStash: [], homeAccess: [] });
         const sock = new WebSocket(url);
         ws = sock;
 
@@ -235,7 +252,7 @@ export const useNet = create<NetState>()(
           if (sock !== ws) return;
           clearInterval(pingTimer);
           const wasOnline = get().status === "online";
-          set({ role: null, online: [], rulers: {} });
+          set({ role: null, online: [], rulers: {}, homeImages: null, gmHome: null, sharedStash: [], homeAccess: [] });
           if (stopRetry) {
             if (get().status !== "error") set({ status: "off" });
             return;
@@ -282,6 +299,18 @@ function handle(msg: ServerMessage) {
       return;
     case "inventory:error":
       set({ inventoryError: msg.message });
+      return;
+    case "gm:homeAccess":
+      set({ homeAccess: msg.players });
+      return;
+    case "gm:homeView":
+      set({ gmHome: { playerId: msg.playerId, images: msg.images }, inventoryError: "" });
+      return;
+    case "home":
+      set(msg.images === null ? { homeImages: null, sharedStash: [] } : { homeImages: msg.images, inventoryError: "" });
+      return;
+    case "home:sharedStash":
+      set({ sharedStash: msg.items });
       return;
     case "gm:itemDrafts":
       set({ itemDrafts: msg.drafts, inventoryError: "" });
@@ -375,8 +404,14 @@ function handle(msg: ServerMessage) {
     case "rolls":
       useStore.getState().mergeRolls(msg.entries);
       return;
+    case "gm:pointAwards":
+      set({ pointAwards: msg.awards });
+      return;
     case "table":
       set({ table: msg.state });
+      return;
+    case "summon:result":
+      summonWaiters.get(msg.requestId)?.(msg.error);
       return;
     case "token:moved":
       set((s) =>
@@ -422,6 +457,50 @@ export function requestExchange(msg: Omit<Extract<ClientMessage, { type: "effect
 /** Откатить обмен на анкете цели. */
 export function releaseRemoteBuff(targetId: string, buffId: string) {
   useNet.getState().send({ type: "effect:release", targetId, buffId });
+}
+
+type WithoutRequest<T> = T extends unknown ? Omit<T, "requestId"> : never;
+const summonWaiters = new Map<string, (error?: string) => void>();
+
+export function requestSummon(command: WithoutRequest<SummonCommand>): Promise<string | undefined> {
+  const requestId = uid();
+  const socket = ws;
+  const message = { type: "summon:command", requestId, ...command } as const;
+  return new Promise((resolve) => {
+    const finish = (error?: string) => {
+      clearTimeout(timeout);
+      clearTimeout(retry);
+      summonWaiters.delete(requestId);
+      resolve(error);
+    };
+    const retry = setTimeout(() => {
+      if (socket === ws) useNet.getState().send(message);
+    }, 2000);
+    const timeout = setTimeout(() => finish("Нет ответа мастера. Проверь состояние призыва на столе."), 5000);
+    summonWaiters.set(requestId, finish);
+    if (!useNet.getState().send(message)) finish("Нет связи с мастером.");
+  });
+}
+
+export function flushCampaignSheet(id: string): Promise<boolean> {
+  if (useNet.getState().role === "gm") return Promise.resolve(true);
+  const current = useStore.getState().characters[id]?.updatedAt;
+  if (current === undefined || !useNet.getState().linked.includes(id)) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const finish = (ok: boolean) => {
+      clearTimeout(timeout);
+      unsubscribe();
+      resolve(ok);
+    };
+    const check = (state: NetState) => {
+      if (state.status !== "online") finish(false);
+      else if ((state.acked[id] ?? 0) >= current) finish(true);
+    };
+    const unsubscribe = useNet.subscribe(check);
+    const timeout = setTimeout(() => finish(false), 5000);
+    syncNow();
+    check(useNet.getState());
+  });
 }
 
 export function updateGmCharacter(id: string, change: (character: Character) => void) {
@@ -477,7 +556,20 @@ export function initNet() {
   useStore.subscribe((s, prev) => {
     if (s.characters !== prev.characters) scheduleSync();
   });
-  setRollHook((entry) => useNet.getState().send({ type: "roll", entry }));
+  setRollHook((entry, pointCheck) => {
+    const net = useNet.getState();
+    if (!pointCheck || entry.total < 10 || net.role !== "player") {
+      net.send({ type: "roll", entry, pointCheck });
+      return;
+    }
+    const connection = ws;
+    // Способность может списать ресурс сразу после броска. Сначала отправляем новую анкету.
+    queueMicrotask(() => {
+      void flushCampaignSheet(pointCheck.characterId).then((synced) => {
+        if (connection === ws) net.send({ type: "roll", entry, pointCheck: synced ? pointCheck : undefined });
+      });
+    });
+  });
   if (useNet.getState().autoConnect) useNet.getState().connect();
   // телефон проснулся / вернулась сеть — переподключаемся сразу
   const kick = () => {

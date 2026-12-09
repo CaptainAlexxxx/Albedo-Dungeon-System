@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { computeSheet, formatMeters, pathLength, uid, type Point, type Token } from "@dnd/engine";
 import { useStore } from "../store";
-import { fetchImage, uploadMap, useNet } from "../net";
+import { fetchImage, flushCampaignSheet, requestSummon, uploadMap, useNet } from "../net";
 import { GameIcon } from "./GameIcon";
+import { CharacterToken } from "./CharacterToken";
+import { SummonPanel } from "./SummonPanel";
+import { SummonToken } from "./SummonToken";
 
 type Tool = "move" | "ruler" | "calibrate";
 interface View {
@@ -33,6 +36,7 @@ export function TableView() {
   const rulers = useNet((s) => s.rulers);
   const gmChars = useNet((s) => s.gmCharacters);
   const send = useNet((s) => s.send);
+  const placement = useNet((s) => s.summonPlacement);
   const ownChars = useStore((s) => s.characters);
   const rs = useStore((s) => s.ruleset);
   const isGm = role === "gm";
@@ -47,6 +51,10 @@ export function TableView() {
   const [drag, setDrag] = useState<{ id: string; start: Point; cur: Point } | null>(null);
   const [ruler, setRuler] = useState<Point[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [placementPoint, setPlacementPoint] = useState<Point | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [summonError, setSummonError] = useState("");
+  const [showChecks, setShowChecks] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -59,7 +67,38 @@ export function TableView() {
   const sight = tokens.filter((t) => t.characterId && t.vision !== undefined && !t.hidden);
   const inSight = (t: Token) => sight.some((v) => Math.hypot(t.x - v.x, t.y - v.y) <= v.vision! / mpp + t.size / mpp / 2);
   /** игрок в тумане не видит чужие токены вне кругов обзора */
-  const fogged = (t: Token) => fog && !isGm && !t.characterId && !inSight(t);
+  const fogged = (t: Token) => fog && !isGm && !t.characterId && !(t.summon && t.ownerPlayerId === playerId) && !inSight(t);
+  const placementOrigin = placement && tokens.find((t) => t.characterId === placement.characterId);
+  const pointValid = placement && placementPoint && placementOrigin && placementPoint.x >= 0 && placementPoint.y >= 0 &&
+    placementPoint.x <= world.width && placementPoint.y <= world.height &&
+    Math.hypot(placementPoint.x - placementOrigin.x, placementPoint.y - placementOrigin.y) * mpp <= placement.range;
+
+  useEffect(() => {
+    const origin = placement?.range === 0
+      ? useNet.getState().table?.tokens.find((token) => token.characterId === placement.characterId)
+      : undefined;
+    setPlacementPoint(origin ? { x: origin.x, y: origin.y } : null);
+    setSummonError("");
+    if (placement) setTool("move");
+  }, [placement]);
+
+  const place = async () => {
+    if (!placement || !placementPoint || !pointValid || placing) return;
+    const { characterId, abilityId, replaceId } = placement;
+    setPlacing(true);
+    setSummonError("");
+    try {
+      if (!(await flushCampaignSheet(characterId))) {
+        setSummonError("Анкета ещё не синхронизирована. Проверь подключение.");
+        return;
+      }
+      const error = await requestSummon({ kind: "place", characterId, abilityId, point: placementPoint, replaceId });
+      if (error) setSummonError(error);
+      else useNet.setState({ summonPlacement: null });
+    } finally {
+      setPlacing(false);
+    }
+  };
 
   // --- картинка карты ---
   useEffect(() => {
@@ -114,7 +153,7 @@ export function TableView() {
     return { x: (clientX - r.left - v.x) / v.scale, y: (clientY - r.top - v.y) / v.scale };
   };
 
-  const canMove = (t: Token) => isGm || (!!t.ownerPlayerId && t.ownerPlayerId === playerId);
+  const canMove = (t: Token) => t.summon?.kind !== "object" && (isGm || (!!t.ownerPlayerId && t.ownerPlayerId === playerId));
 
   const speedOf = (t: Token): number | undefined => {
     if (t.characterId) {
@@ -132,7 +171,7 @@ export function TableView() {
   // --- жесты ---
   const g = useRef<{
     pointers: Map<number, Point>;
-    mode: "pan" | "token" | "ruler" | "pinch" | null;
+    mode: "pan" | "token" | "ruler" | "pinch" | "place" | null;
     last?: Point;
     tokenId?: string;
     start?: Point;
@@ -165,6 +204,11 @@ export function TableView() {
     const tokenEl = (e.target as HTMLElement).closest<HTMLElement>("[data-token-id]");
     const t = tokenEl ? tokens.find((x) => x.id === tokenEl.dataset.tokenId) : undefined;
 
+    if (placement && tool === "move" && (e.pointerType !== "mouse" || e.button === 0)) {
+      st.mode = "place";
+      st.start = p;
+      return;
+    }
     if (tool === "move" && t && canMove(t)) {
       st.mode = "token";
       st.tokenId = t.id;
@@ -173,7 +217,7 @@ export function TableView() {
       setDrag({ id: t.id, start: { x: t.x, y: t.y }, cur: { x: t.x, y: t.y } });
       return;
     }
-    if (tool === "move" && t && isGm) setSelected(t.id);
+    if (tool === "move" && t && (isGm || t.summon)) setSelected(t.id);
 
     if (tool === "ruler" || tool === "calibrate") {
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -217,7 +261,7 @@ export function TableView() {
       setDrag((d) => (d ? { ...d, cur } : d));
       moveLocal(st.tokenId, cur);
       const now = performance.now();
-      if (!st.lastSent || now - st.lastSent > 60) {
+      if (!tokens.find((t) => t.id === st.tokenId)?.summon && (!st.lastSent || now - st.lastSent > 60)) {
         st.lastSent = now;
         send({ type: "token:move", id: st.tokenId, ...cur });
       }
@@ -258,9 +302,18 @@ export function TableView() {
     }
     if (st.mode === "token" && drag) {
       const moved = Math.hypot(drag.cur.x - drag.start.x, drag.cur.y - drag.start.y);
-      send({ type: "token:move", id: drag.id, ...drag.cur });
-      if (moved * viewRef.current.scale < 4 && isGm) setSelected(drag.id);
+      const token = tokens.find((t) => t.id === drag.id);
+      if (moved * viewRef.current.scale < 4 && (isGm || token?.summon)) {
+        setSelected(drag.id);
+        if (token?.summon) moveLocal(drag.id, drag.start);
+      } else if (e.type === "pointercancel" || (token?.summon && !isGm && moved * mpp > (speedOf(token) ?? 0) + 0.001)) {
+        moveLocal(drag.id, drag.start);
+      } else if (!send({ type: "token:move", id: drag.id, ...drag.cur })) moveLocal(drag.id, drag.start);
       setDrag(null);
+    }
+    if (st.mode === "place" && st.start && e.type !== "pointercancel" && !placing) {
+      const point = toWorld(e.clientX, e.clientY);
+      if (Math.hypot(st.start.x - point.x, st.start.y - point.y) * viewRef.current.scale < 10) setPlacementPoint(point);
     }
     if (st.mode === "ruler") finishRuler();
     st.mode = null;
@@ -358,21 +411,25 @@ export function TableView() {
 
         {tokens.filter((t) => !fogged(t)).map((t) => {
           const d = t.size / mpp;
+          const characterToken = !!t.characterId && (!!t.appearance || !t.image);
+          const framedToken = characterToken || !!t.summonAppearance;
           return (
             <div
               key={t.id}
               data-token-id={t.id}
-              className={"token" + (t.hidden ? " token-hidden" : "") + (selected === t.id ? " token-selected" : "") + (canMove(t) ? " token-mine" : "")}
-              style={{ left: t.x - d / 2, top: t.y - d / 2, width: d, height: d, borderColor: t.color, background: t.color }}
+              className={"token" + (framedToken ? " token-character" : "") + (t.hidden ? " token-hidden" : "") + (selected === t.id ? " token-selected" : "") + (canMove(t) ? " token-mine" : "")}
+              style={{ left: t.x - d / 2, top: t.y - d / 2, width: d, height: d, borderColor: t.color, background: framedToken ? undefined : t.color }}
               title={t.name}
             >
-              {t.image ? (
+              {t.summonAppearance ? (
+                <SummonToken appearance={t.summonAppearance} name={t.name} color={t.color} />
+              ) : characterToken ? (
+                <CharacterToken {...t.appearance} />
+              ) : t.image ? (
                 <TokenImage src={t.image} />
-              ) : t.characterId ? (
-                <img className="token-img" src={import.meta.env.BASE_URL + "avatar-placeholder.png"} draggable={false} alt="" />
               ) : <span className="token-initials" style={{ fontSize: d * 0.38 }}>{initials(t.name)}</span>}
-              <span className="token-name" style={{ fontSize: Math.max(fs * 0.8, d * 0.18) }}>
-                {t.name}
+              <span className="token-name" style={{ fontSize: Math.max(fs * 0.8, d * 0.18), borderColor: framedToken ? t.color : undefined }}>
+                {t.name}{t.summon ? ` · ${t.summon.hp}/${t.summon.maxHp} HP` : ""}
               </span>
             </div>
           );
@@ -381,6 +438,15 @@ export function TableView() {
         {fog && <FogLayer world={world} sight={sight} mpp={mpp} gm={isGm} />}
 
         <svg className="table-overlay" width={world.width} height={world.height}>
+          {tokens.filter((t) => t.summon?.radius && !fogged(t)).map((t) => (
+            <circle key={t.id} cx={t.x} cy={t.y} r={t.summon!.radius! / mpp} fill={t.color + "18"} stroke={t.color} strokeWidth={sw * 0.65} />
+          ))}
+          {placementOrigin && placement && (
+            <circle cx={placementOrigin.x} cy={placementOrigin.y} r={placement.range / mpp} fill="#3fd1c91a" stroke="#3fd1c9" strokeWidth={sw} />
+          )}
+          {placementPoint && placement && (
+            <circle cx={placementPoint.x} cy={placementPoint.y} r={10 / view.scale} fill={pointValid ? "#3fd1c9" : "#ff5a5a"} stroke="#fff" strokeWidth={sw} />
+          )}
           {drag && (
             <g>
               {dragSpeed !== undefined && (
@@ -462,6 +528,7 @@ export function TableView() {
         )}
         {tool === "calibrate" && <div className="hud-hint">Проведи линию по объекту известной длины (например, мост) и введи её длину в метрах.</div>}
         {tool === "ruler" && <div className="hud-hint">Тяни по карте — расстояние увидят все. ПКМ, Ctrl или Shift — точка изгиба.</div>}
+        {!!table.summonChecks?.length && <button className="btn" onClick={() => setShowChecks(!showChecks)}>Проверки призывов · {table.summonChecks.length}</button>}
         {mapError && <div className="alert alert-error">{mapError}</div>}
       </div>
 
@@ -469,7 +536,29 @@ export function TableView() {
         1 м = {Math.round((1 / mpp) * 10) / 10} px карты · масштаб {Math.round(view.scale * 100)}%
       </div>
 
-      {isGm && addOpen && (
+      {placement && (
+        <div className="table-hud hud-panel">
+          <div className="hud-panel-title">{placement.name || "Размещение"}</div>
+          <div className="hud-hint">{placementPoint && !pointValid ? "Точка вне допустимой области." : "Выбери точку в круге дальности."}</div>
+          {summonError && <div className="alert alert-error">{summonError}</div>}
+          <div className="row">
+            <button className="btn btn-primary" disabled={!pointValid || placing} onClick={() => void place()}>Подтвердить</button>
+            <button className="btn" disabled={placing} onClick={() => useNet.setState({ summonPlacement: null })}>Отмена</button>
+          </div>
+        </div>
+      )}
+      {!placement && showChecks && !!table.summonChecks?.length && (
+        <div className="table-hud hud-panel summon-panel">
+          <SummonPanel checks={table.summonChecks} onClose={() => setShowChecks(false)} />
+        </div>
+      )}
+      {!placement && !(showChecks && table.summonChecks?.length) && !addOpen && sel?.summon && !fogged(sel) && (
+        <div className="table-hud hud-panel summon-panel">
+          <SummonPanel key={sel.id} token={sel} targets={tokens.filter((t) => t.id !== sel.id && !t.hidden && !fogged(t))} mpp={mpp} gm={isGm}
+            controls={isGm || sel.ownerPlayerId === playerId} onClose={() => setSelected(null)} />
+        </div>
+      )}
+      {!placement && !(showChecks && table.summonChecks?.length) && isGm && addOpen && (
         <div className="table-hud hud-panel">
           <div className="hud-panel-title">Добавить токен</div>
           {Object.values(gmChars).map((sc) => (
@@ -480,7 +569,6 @@ export function TableView() {
               onClick={() =>
                 addToken({
                   name: sc.character.name,
-                  image: sc.character.avatar,
                   characterId: sc.character.id,
                   ownerPlayerId: sc.playerId,
                   color: "#4a6f8c",
@@ -498,7 +586,7 @@ export function TableView() {
         </div>
       )}
 
-      {isGm && sel && !addOpen && (
+      {!placement && !(showChecks && table.summonChecks?.length) && isGm && sel && !sel.summon && !addOpen && (
         <div className="table-hud hud-panel">
           <div className="hud-panel-title">Токен</div>
           <label className="field">
