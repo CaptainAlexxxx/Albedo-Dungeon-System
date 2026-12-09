@@ -3,3 +3,5 @@ dist/
 apps/server/data/
 *.log
 .env
+.agents/
+.claude/skills/
