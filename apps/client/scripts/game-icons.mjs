@@ -8,6 +8,8 @@ const LOGO_COLOR = "#e8b84a"; // --gold из styles.css
 const ICONS = [
   // логотип сайта (из него же собирается public/logo.svg)
   "laurels",
+  // портрет персонажа без картинки
+  "triton-head",
   // слоты экипировки
   "hand", "measure-tape", "fog", "scales", "expand", "treasure-map", "campfire", "hazard-sign", "two-coins",
   "biceps", "body-balance", "clover", "brain", "third-eye", "charm", "star-swirl",

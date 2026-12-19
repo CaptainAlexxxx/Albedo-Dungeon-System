@@ -44,7 +44,7 @@ export function CharacterToken({ className = "", avatar, portraitCrop }: {
           style={{ width: `${width * 100}%`, height: `${height * 100}%`, left: `${50 + crop.x * 100}%`, top: `${50 + crop.y * 100}%` }}
           alt=""
           draggable={false}
-        /> : <GameIcon className="character-token-empty" name="person" />}
+        /> : <GameIcon className="character-token-empty" name="triton-head" />}
       </span>
       {frame && <img className="character-token-frame" src={tokenFrameSrc(frame.id)} alt="" draggable={false} />}
     </span>
