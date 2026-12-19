@@ -31,7 +31,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["sprites/*.png", "icon.svg", "token-frames/*.png", "summon-frames/*.{png,gif}", "licenses/srd-2024.txt"],
+      includeAssets: ["sprites/*.png", "logo.svg", "token-frames/*.png", "summon-frames/*.{png,gif}", "licenses/srd-2024.txt"],
       manifest: {
         name: "Лист персонажа",
         short_name: "Лист",
@@ -43,9 +43,9 @@ export default defineConfig({
         start_url: base,
         scope: base,
         icons: [
-          { src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-          { src: "icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "icon-512.png", sizes: "512x512", type: "image/png" },
+          { src: "logo.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+          { src: "logo-192.png", sizes: "192x192", type: "image/png" },
+          { src: "logo-512.png", sizes: "512x512", type: "image/png" },
         ],
       },
     }),

@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 
 const LOGO_COLOR = "#e8b84a"; // --gold из styles.css
 const ICONS = [
-  // логотип сайта (из него же собирается public/icon.svg)
+  // логотип сайта (из него же собирается public/logo.svg)
   "laurels",
   // слоты экипировки
   "hand", "measure-tape", "fog", "scales", "expand", "treasure-map", "campfire", "hazard-sign", "two-coins",
@@ -78,10 +78,10 @@ ${lines.join("\n")}
 export type GameIconName = keyof typeof GAME_ICONS;
 `;
 writeFileSync(new URL("../src/gameIcons.ts", import.meta.url), out);
-// Логотип: значок вкладки и приложения. icon-192.png и icon-512.png — снимки этого файла.
-writeFileSync(new URL("../public/icon.svg", import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+// Логотип: значок вкладки и приложения. logo-192.png и logo-512.png — снимки этого файла.
+writeFileSync(new URL("../public/logo.svg", import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="96" fill="#0e1a22"/>
-  <g transform="translate(56 56) scale(.78125)" color="${LOGO_COLOR}">${body("laurels")}</g>
+  <g transform="translate(20 20) scale(.922)" color="${LOGO_COLOR}">${body("laurels")}</g>
 </svg>
 `);
 console.log(`Записано иконок: ${lines.length}`);
