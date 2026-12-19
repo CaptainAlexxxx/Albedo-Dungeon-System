@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { turnsWord, type SummonCheck, type Token } from "@dnd/engine";
+import { TARGET_SIDES, turnsWord, type SummonCheck, type Token } from "@dnd/engine";
 import { requestSummon } from "../net";
 import { Field, NumInput } from "./common";
 
@@ -46,10 +46,11 @@ export function SummonPanel(props: Props) {
   const chosen = inRange.find((target) => target.id === targetId)?.id ?? "";
   return <>
     <div className="hud-panel-title">{token.name}</div>
-    <div>{summon.hp}/{summon.maxHp} HP · КД {summon.ac}{summon.kind === "familiar" && ` · Мана ${summon.mp}/${summon.maxMp}`}</div>
+    <div>{summon.hp}/{summon.maxHp} HP · КД {summon.ac}{summon.kind !== "object" && ` · Мана ${summon.mp}/${summon.maxMp}`}</div>
     {summon.nextIn !== undefined && <div className="small">Сработает через {turnsWord(summon.nextIn)}</div>}
     {summon.expiresIn !== undefined && <div className="small">Осталось {turnsWord(summon.expiresIn)}</div>}
     {summon.acted && <div className="small">Навык на этом ходу уже использован.</div>}
+    {summon.passive?.map((line) => <div className="small muted" key={line}>Сам: {line}</div>)}
     {controls && (
       <div className="row summon-color-controls">
         <label>Цвет токена <input type="color" value={color ?? token.color} disabled={busy} onChange={(event) => setColor(event.currentTarget.value)} /></label>
@@ -72,6 +73,7 @@ export function SummonPanel(props: Props) {
           {inRange.map((target) => <option value={target.id} key={target.id}>{target.name}</option>)}
         </select>
       </Field>}
+      {skill.moveTo && <div className="small">Идёт к ближайшей цели ({TARGET_SIDES[skill.moveTo]}) и {skill.shape === "circle" ? "бьёт по области" : "бьёт её"}</div>}
       {skill.shape === "circle" && <div className="small">Все цели в радиусе {skill.radius} м</div>}
       <button className="btn btn-primary" disabled={busy || summon.acted || skill.mp > summon.mp || (skill.needsTarget && !chosen)}
         onClick={() => void send({ kind: "skill", id: token.id, skillId: skill.id, turn: summon.turn, targetId: chosen || undefined })}>Использовать</button>

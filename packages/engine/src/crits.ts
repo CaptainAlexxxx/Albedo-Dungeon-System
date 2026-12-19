@@ -68,8 +68,8 @@ export const CRIT_KINDS: Record<CritKind, string> = { hit: "Критическо
 export const CRIT_RANGES: Record<CritRange, string> = { melee: "ближний бой", ranged: "дальний бой" };
 
 /** Крит ли это: натуральная 20 — попадание, 1 — промах. */
-export function critKind(natural: number | undefined): CritKind | null {
-  return natural === 20 ? "hit" : natural === 1 ? "miss" : null;
+export function critKind(natural: number | undefined, threshold = 20): CritKind | null {
+  return natural !== undefined && natural >= threshold && natural <= 20 ? "hit" : natural === 1 ? "miss" : null;
 }
 
 /** Строка таблицы для результата d20. */

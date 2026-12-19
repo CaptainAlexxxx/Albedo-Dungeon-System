@@ -1,15 +1,21 @@
+import {flushCampaignSheet} from "./net";
 import { createContext, useContext, useMemo } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
-  applyRest,
-  abilityPointType,
+  applyRest,characterClasses,classLearned,
+  pointTypeForCheck,
   arrangeInventory,
   computeSheet,
   createCharacter,
+  configureClass,
+  findClassPreset,
+  classProficiencies,
   defaultRuleset,
+  libraryStatus,
   roll,
   sampleCharacter,
+  settleDowned,
   uid,
   type Character,
   type ClientMessage,
@@ -19,7 +25,7 @@ import {
   type RollLogEntry,
   type RuleSet,
 } from "@dnd/engine";
-import { updateGmCharacter, useNet } from "./net";
+import { personalBag, updateGmCharacter, useNet } from "./net";
 
 export type RollMode = "normal" | "adv" | "dis";
 type RollOptions = { check?: boolean; character?: Character; pointCheck?: PointCheck };
@@ -33,9 +39,9 @@ interface State {
   rollMode: RollMode;
   rolls: RollLogEntry[];
 
-  update: (fn: (c: Character) => void) => void;
+  update: (fn: (c: Character) => void, id?: string) => void;
   select: (id: string) => void;
-  addCharacter: () => void;
+  addCharacter: (classId: string, proficiencies?: string[],setup?:(character:Character)=>void) => boolean;
   importCharacter: (c: Character) => void;
   deleteCharacter: (id: string) => void;
   setEditMode: (v: boolean) => void;
@@ -68,21 +74,40 @@ export const useStore = create<State>()(
       rollMode: "normal",
       rolls: [],
 
-      update: (fn) =>
+      update: (fn, id) =>
         set((s) => {
-          const cur = s.characters[s.activeId];
+          const cur = s.characters[id ?? s.activeId];
           if (!cur) return s;
           const next = structuredClone(cur);
           fn(next);
+          settleDowned(next);
+          const net=useNet.getState();
+          if(next.classInfo.fighter?.learned.length!==cur.classInfo.fighter?.learned.length||JSON.stringify(next.classInfo.learnedByClass)!==JSON.stringify(cur.classInfo.learnedByClass))for(const {id:classId} of characterClasses(next)){
+            const nodeId=[...classLearned(next,classId)].find(node=>!classLearned(cur,classId).has(node));
+            if(nodeId&&net.role==="player"&&net.table?.adventure&&next.level===cur.level&&next.classInfo.name===cur.classInfo.name){
+              const scene=net.table.adventure.scene;
+              void flushCampaignSheet(cur.id).then(ok=>{if(ok)net.send({type:"expedition",scene,action:"learn",classId,nodeId,characterId:cur.id})});
+              return s;
+            }
+          }
           next.updatedAt = Math.max(Date.now(), cur.updatedAt + 1);
           return { characters: { ...s.characters, [next.id]: next } };
         }),
       select: (id) => set({ activeId: id }),
-      addCharacter: () =>
-        set((s) => {
-          const c = createCharacter(s.ruleset);
-          return { characters: { ...s.characters, [c.id]: c }, activeId: c.id, editMode: true };
-        }),
+      addCharacter: (classId, proficiencies = [],setup) => {
+        const preset = findClassPreset(classId);
+        if (!preset) return false;
+        const { ruleset } = get();
+        const c = createCharacter(ruleset);
+        configureClass(c, ruleset, [], preset.label);
+        const { count, skills } = classProficiencies(preset.id, ruleset);
+        if (proficiencies.length !== count || new Set(proficiencies).size !== count
+          || !proficiencies.every((id) => skills.some((skill) => skill.id === id))) return false;
+        for (const id of proficiencies) c.skills[id].proficient = true;
+        setup?.(c);
+        set((s) => ({ characters: { ...s.characters, [c.id]: c }, activeId: c.id, editMode: false }));
+        return true;
+      },
       importCharacter: (c) =>
         set((s) => {
           const copy = { ...c, id: s.characters[c.id] ? uid() : c.id, updatedAt: Date.now() };
@@ -132,8 +157,9 @@ export const useStore = create<State>()(
             natural: r.natural,
           };
           set({ rolls: [entry, ...s.rolls].slice(0, 100) });
-          const pointCheck = opts?.pointCheck && c
-            ? { ...opts.pointCheck, characterId: c.id, pointType: abilityPointType(c) }
+          const type = opts?.pointCheck && c ? pointTypeForCheck(c, opts.pointCheck.attribute) : undefined;
+          const pointCheck = opts?.pointCheck && c && type
+            ? { ...opts.pointCheck, characterId: c.id, pointType: type }
             : undefined;
           rollHook?.(entry, pointCheck);
           return entry;
@@ -172,27 +198,34 @@ export const useStore = create<State>()(
 /**
  * В контексте лист показывает анкету кампании. Без контекста — локального персонажа.
  */
-export const SheetContext = createContext<{ c: Character } | null>(null);
+export const SheetContext = createContext<{ c: Character; table?: boolean; local?: boolean;locked?:boolean } | null>(null);
 
 export function useActive(): { c: Character; sheet: ComputedSheet; rs: RuleSet; edit: boolean; readOnly: boolean; campaignSheet: boolean; items: Item[] } {
   const ctx = useContext(SheetContext);
   const own = useStore((s) => s.characters[s.activeId] ?? Object.values(s.characters)[0]);
-  const rs = useStore((s) => s.ruleset);
+  const baseRules = useStore((s) => s.ruleset);
   const editMode = useStore((s) => s.editMode);
   const c = ctx?.c ?? own;
   const role = useNet((s) => s.role);
-  const bag = useNet((s) => !ctx && s.inventory && Object.hasOwn(s.inventory.bags, c.id) ? s.inventory.bags[c.id] : undefined);
-  const items = useMemo(() => ctx ? c.inventory : bag ?? arrangeInventory(c.inventory ?? [], c.stash).placed, [c, ctx, bag]);
+  const statusEntries = useNet((s) => s.statusLibrary);
+  const localStatuses = useNet((s) => s.localLibraries.statuses);
+  const rs = useMemo<RuleSet>(() => {
+    const byId = new Map(statusEntries.map((status) => [status.id, status]));
+    return { ...baseRules, libraryStatus: (id) => Object.hasOwn(localStatuses, id) ? localStatuses[id] ?? undefined :
+      byId.get(id) ?? (!role && !statusEntries.length ? libraryStatus(id) : undefined) };
+  }, [baseRules, localStatuses, role, statusEntries]);
+  const bag = useNet((s) => ctx && !ctx.local ? undefined : personalBag(s, c.id));
+  const items = useMemo(() => ctx && !ctx.local ? c.inventory : bag ?? arrangeInventory(c.inventory ?? [], c.stash).placed, [c, ctx, bag]);
   const sheet = useMemo(() => computeSheet(c, rs, items), [c, rs, items]);
-  const readOnly = !!ctx && role !== "gm";
-  return { c, sheet, rs, edit: ctx ? !readOnly : editMode, readOnly, campaignSheet: !!ctx, items };
+  const readOnly = !!ctx?.locked||!!ctx && !ctx.local && role !== "gm";
+  return { c, sheet, rs, edit: ctx?.table ? false : ctx ? !readOnly : editMode, readOnly, campaignSheet: !!ctx && !ctx.local, items };
 }
 
 /** Изменение выбранной анкеты кампании или активной локальной анкеты. */
 export function useUpdate(): State["update"] {
   const ctx = useContext(SheetContext);
   const update = useStore((s) => s.update);
-  return ctx ? (fn) => updateGmCharacter(ctx.c.id, fn) : update;
+  return ctx?.local ? (fn) => update(fn, ctx.c.id) : ctx ? (fn) => updateGmCharacter(ctx.c.id, fn) : update;
 }
 
 /** Запись в журнал от имени показанного персонажа. */

@@ -5,20 +5,28 @@ import { GameIcon } from "./GameIcon";
 
 /** Иконки известных состояний (game-icons.net); для новых из правил кампании — первая буква. */
 const CONDITION_ICONS: Record<string, GameIconName> = {
+  bleeding: "bleeding-wound",
+  marked: "eye-target",
+  chilled: "frozen-orb",
+  hexed: "cursed-star",
+  soaked: "drop",
+  oiled: "potion-ball",
+  raging: "mighty-force",
+  ashen: "crossed-bones",
   prone: "fall-down",
   advantage_against: "broken-shield",
   stuck_weapon: "sword-in-stone",
   no_reaction: "halt",
-  burning: "flame",
   overweight: "weight-crush",
   slowed: "snail",
   hindered: "manacles",
-  ac_down: "cracked-shield",
   no_shield: "slashed-shield",
   pushed: "push",
   pinned: "spear-hook",
   hidden: "invisible",
   steady: "anchor",
+  lying: "knocked-out-stars",
+  dead: "death-skull",
 };
 
 export function ConditionGlyph({ condition }: { condition: ConditionDef }) {
@@ -30,7 +38,7 @@ export function ConditionGlyph({ condition }: { condition: ConditionDef }) {
 /** Автоматическое состояние «Перевес» — считается из груза, в списке правил его нет. */
 export function overweightCondition(sheet: ComputedSheet, rs: RuleSet): ConditionDef | undefined {
   const { load } = sheet;
-  if (load.over <= 0) return;
+  if (!sheet.automaticEffectSources.overweight) return;
   const attribute = rs.attributes.find((a) => a.id === load.attribute)?.name ?? load.attribute;
   const kg = (n: number) => `${Math.round(n * 100) / 100} кг`;
   return {
@@ -38,6 +46,13 @@ export function overweightCondition(sheet: ComputedSheet, rs: RuleSet): Conditio
     name: "Перевес",
     description: `Груз ${kg(load.weight)} из ${kg(load.capacity)} (лишние ${kg(load.over)}): ${attribute} −${load.penalty}.`,
   };
+}
+
+export function activeConditions(sheet: ComputedSheet, rs: RuleSet): ConditionDef[] {
+  const conditions = rs.conditions.filter((condition) => sheet.conditions.includes(condition.id));
+  const overweight = overweightCondition(sheet, rs);
+  if (overweight) conditions.push(overweight);
+  return conditions;
 }
 
 /** Активные состояния дугой вдоль правого края портрета. */

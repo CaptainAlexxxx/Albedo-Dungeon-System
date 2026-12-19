@@ -1,15 +1,25 @@
+import type { ItemCategory, LibraryItemMechanics } from "./itemLibrary.ts";
 import { evaluate, type Vars } from "./expr.ts";
 import { defaultRuleset, type RuleSet } from "./ruleset.ts";
 import type { EquipSlot, ItemPosition, ItemRotation, ItemType } from "./inventory.ts";
-import { equippedWeapons, type Ability, type Technique } from "./actions.ts";
+import { equippedWeapons, type Ability, type Pet, type Technique } from "./actions.ts";
 import type { LastingEffect, ScheduledEffect } from "./effects.ts";
+import { libraryStatus } from "./statusLibrary.ts";
 import { activeStatuses, type ModSource, type StatusEffect } from "./statuses.ts";
-import { ABILITY_POINTS, abilityPointType, getAbilityPoints, setAbilityPoints, type AbilityPointType } from "./abilityPoints.ts";
+import { ABILITY_POINTS, abilityPointType, characterClasses, classPointMax, classPointTypes, fighterLevel, getAbilityPoints, setAbilityPoints, type AbilityPointType } from "./abilityPoints.ts";
+import { fighterHas, fighterSheetMods } from "./fighter.ts";
+import { classSkillMods } from "./classTrees.ts";
+import { birthSignMods, helpUp, isDead, isGrounded, manaRecovers, rebirthsLeft, type BirthSign } from "./birthSigns.ts";
+import { effectiveArmorBonus, activeCurseItems, gearSheetMods, gearWeaponBonus, requirementsMet, type GearRoll } from "./gear.ts";
 
-export interface Item {
+export interface Item extends LibraryItemMechanics {
   id: string;
   name: string;
   qty: number;
+  price?: number;
+  /** Сохраняет расположение предмета, ставшего экипировкой после обновления. */
+  compactSize?: boolean;
+  chargesSpent?: number;
   description: string;
   characterFeatures?: string;
   type?: ItemType;
@@ -21,15 +31,42 @@ export interface Item {
   rotation?: ItemRotation;
   /** надет в слот экипировки — тогда бонусы предмета действуют */
   slot?: EquipSlot;
-  /** тип оружия (id из правил) — от него зависят урон и приёмы */
-  weaponKind?: string;
-  /** доп. бонус атаки оружия (зачарование и т.п.) */
-  bonus?: number;
+  /** разряд заготовки из библиотеки: материал, ингредиент, еда… */
+  category?: ItemCategory;
+  /** иконка game-icons.net у предметов из библиотеки (у экипировки — картинка) */
+  icon?: string;
+  /** копия заготовки из библиотеки мастера: название и описание меняются там */
+  libraryId?: string;
+  /** версия заготовки библиотеки (updatedAt), с которой снята копия */
+  libraryAt?: number;
+  /** процедурная экипировка: редкость, свойства, проклятие, улучшение */
+  gear?: GearRoll;
+  /** Уровень выдачи доспеха без процедурных свойств. */
+  issuedLevel?: number;
 }
 
 export interface SkillState {
   ranks: number;
   proficient: boolean;
+}
+
+/** Что раса даёт листу; копия из редактора рас, обновляется при её изменении. */
+export interface RaceBonus {
+  name: string;
+  /** бонусы к характеристикам: id → значение */
+  stats: Record<string, number>;
+  /** бонусы к навыкам: id → значение */
+  skills: Record<string, number>;
+  /** прибавка к максимумам: HP, мана, скорость, грузоподъёмность */
+  base: { hp: number; mp: number; speed: number; carry: number };
+}
+
+/** Раса, страна и божество из редакторов мира. */
+export interface CharacterOrigin {
+  raceId?: string;
+  countryId?: string;
+  deityId?: string;
+  race?: RaceBonus;
 }
 
 export interface PortraitCrop {
@@ -49,15 +86,23 @@ export interface Character {
   level: number;
   xp: number;
   hp: number;
+  resourceCaps?: Partial<Record<"HP" | AbilityPointType, number>>;
   mp: number;
   /** Текущий баланс, если система класса использует ресурс, отличный от MP. */
   abilityPoints?: number;
   tempHp: number;
   inspiration: number;
   gold: number;
+  birthTraits?: {name:string; stat:string; bonus:number}[];
+  /** знак рождения, выбранный при создании */
+  birthSign?: BirthSign;
+  /** незаконченная серия бросков состояния при 0 HP */
+  stateRolls?: number[];
   attributes: Record<string, number>;
   skills: Record<string, SkillState>;
   abilities: Ability[];
+  /** питомцы из дома: заводят игрок или мастер */
+  pets?: Pet[];
   /** тип оружия, выбранный игроком для предмета, если мастер его не задал */
   weaponKindByItem?: Record<string, string>;
   /** правки приёмов персонажем: ключ — id приёма в оружии */
@@ -65,23 +110,39 @@ export interface Character {
   inventory: Item[];
   stash?: Item[];
   conditions: string[];
+  /** Автоматические эффекты, снятые мастером для текущего источника. */
+  dismissedAutomaticEffects?: Record<string, string>;
   /** номер хода в бою (0 — вне боя); от него считаются задержки и длительности эффектов */
   turn?: number;
   /** эффекты, которые ждут своего хода или повторяются */
   effects?: ScheduledEffect[];
   /** действующие состояния и баффы с таймером (свои и наложенные на цели) */
   buffs?: LastingEffect[];
+  concentration?: { id: string; name: string; broken?: boolean };
   /** баффы и дебаффы, прописанные вручную (мастером) */
   statusEffects?: StatusEffect[];
   /** перезарядка: id действия → ход, с которого его снова можно использовать */
   cooldowns?: Record<string, number>;
   /** сколько раз действие использовано с последнего отдыха */
   uses?: Record<string, number>;
+  /** раса, страна и божество из редакторов */
+  origin?: CharacterOrigin;
   personality: { race: string; background: string; traits: string; ideals: string; bonds: string; flaws: string };
-  classInfo: { name: string; subclass: string; notes: string; abilityPointType?: AbilityPointType };
+  classInfo: {
+    name: string;
+    subclass: string;
+    notes: string;
+    abilityPointType?: AbilityPointType;
+    secondary?: { id: string; level: number }[];
+    fighter?: { learned: string[] };
+    learnedByClass?: Record<string, string[]>;
+  };
+  fighterRp?: number;
+  classResources?: Partial<Record<AbilityPointType, number>>;
   journal: string;
   bodyWeightKg?: number | null;
   heightCm?: number | null;
+  ageYears?: number | null;
   characterFeatures?: { id: string; text: string }[];
   characterFeatureOrder?: string[];
   biography?: string;
@@ -162,6 +223,7 @@ export interface ComputedSheet {
   abilityPointType: AbilityPointType;
   /** Максимум активного ресурса. Имя сохраняется для формул и эффектов. */
   maxMp: number;
+  maxMana: number;
   maxXp: number;
   initiative: number;
   speed: number;
@@ -170,12 +232,15 @@ export interface ComputedSheet {
   armorClass: number;
   weaponAttack: Record<string, number>;
   load: ComputedLoad;
+  automaticEffectSources: Record<string, string>;
   /** сумма действующих баффов и дебаффов по ключу показателя (ac, attack, damage, attr:str, skill:athletics…) */
   mods: Record<string, number>;
   /** откуда взялась каждая прибавка в mods */
   modSources: Record<string, ModSource[]>;
   /** все действующие состояния: отмеченные вручную и от эффектов */
   conditions: string[];
+  /** надетые вещи, чьи требования к характеристикам не выполнены */
+  unmetItems: string[];
   /** тот же лист без баффов и дебаффов; нет — эффектов нет и значения совпадают */
   plain?: ComputedSheet;
   /** ошибки в формулах (не роняем интерфейс, а показываем) */
@@ -236,19 +301,93 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory,
 
   const mods: Record<string, number> = {};
   const modSources: Record<string, ModSource[]> = {};
+  const statuses = activeStatuses(c);
+  const freedom = !plain && (c.conditions.includes("free-movement") || statuses.some((s) => s.conditions.includes("free-movement")));
   const addMod = (key: string, label: string, value: number) => {
-    if (plain || !value) return;
+    if (plain || !value || (freedom && key === "speed" && value < 0)) return;
     mods[key] = (mods[key] ?? 0) + value;
     (modSources[key] ??= []).push({ label, value });
   };
   for (const b of c.buffs ?? []) if (b.to === "self" && b.kind === "modifier") addMod(b.key, b.source || b.label, b.value);
-  const statuses = activeStatuses(c);
-  for (const s of statuses) for (const m of s.mods) addMod(m.key, s.name || "Без названия", m.value);
-  const mod = (key: string) => mods[key] ?? 0;
-  const conditions = [...new Set([...c.conditions, ...(plain ? [] : statuses.flatMap((s) => s.conditions))])];
-
+  const unmetItems: string[] = [];
+  const hasArmor = inventory.some((item) => item.slot && (item.type === "shield" || !!item.armor));
+  for (const s of statuses) for (const m of s.mods) {
+    if (m.key !== "unarmoredAc") addMod(m.key, s.name || "Без названия", m.value);
+    else if (!hasArmor) addMod("ac", s.name || "Без названия", m.value);
+  }
+  // раса даёт баффы и дебаффы, как эффекты: в расшифровке видно «от расы»
+  for (const trait of c.birthTraits ?? []) addMod("attr:"+trait.stat,trait.name,trait.bonus);
+  for (const [key, label, value] of birthSignMods(c, rs)) addMod(key, label, value);
+  const grounded = isGrounded(c);
+  if (grounded) addMod("actionBlocked", isDead(c) ? "Мёртв" : "Повержен", 1);
+  const race = c.origin?.race;
+  if (race) {
+    const label = "От расы";
+    for (const [id, v] of Object.entries(race.stats)) addMod(`attr:${id}`, label, v);
+    for (const [id, v] of Object.entries(race.skills)) addMod(`skill:${id}`, label, v);
+    addMod("maxHp", label, race.base.hp);
+    addMod("maxMp", label, race.base.mp);
+    addMod("speed", label, race.base.speed);
+    addMod("carry", label, race.base.carry);
+  }
+  // надетые предметы дают бонусы как баффы: видно источник в расшифровке
+  const equipped = inventory.filter((item) => item.slot);
+  const equippedConditions = new Map<string, string[]>();
+  const automaticEffectSources: Record<string, string> = Object.create(null);
+  const torsoArmor = equipped.find((item) => item.slot === "torso" && item.armor !== undefined);
+  const shield = equipped.filter((item) => item.type === "shield")
+    .reduce<Item | undefined>((best, item) => !best || (item.equipMods?.ac ?? 0) > (best.equipMods?.ac ?? 0) ? item : best, undefined);
+  const shieldDisabled = c.conditions.includes("no_shield") || statuses.some((s) => s.conditions.includes("no_shield"));
+  const cursed = activeCurseItems(equipped);
+  // требования сверяются со значением до бонусов экипировки
+  const beforeGear = (id: string) => (c.attributes[id] ?? rs.attributes.find((a) => a.id === id)?.default ?? 0) + (mods[`attr:${id}`] ?? 0);
+  const gearMet = new Map(equipped.map((item) => [item.id, requirementsMet(item, beforeGear, rs)]));
+  for (const item of equipped) {
+    if (item.type === "shield" && (shieldDisabled || item !== shield)) continue;
+    if (item.magicProfile === "amulet-devout" && !characterClasses(c).some(({ id }) => id === "Cleric" || id === "Paladin")) continue;
+    const met = gearMet.get(item.id) ?? true;
+    if (!met) unmetItems.push(item.id);
+    const bonus = (value: number) => effectiveArmorBonus(item.type, value, met);
+    addMod("skill:athletics", item.name, bonus(item.athletics ?? 0));
+    for (const [key, value] of Object.entries(item.equipMods ?? {})) {
+      if (key !== "unarmoredAc") addMod(key, item.name, bonus(value));
+      else if (!torsoArmor && !shield) addMod("ac", item.name, value);
+    }
+    if (item.gear) {
+      for (const part of gearSheetMods(item, met, cursed.has(item.id), rs)) addMod(part.key, part.label, part.value);
+    }
+    if (!plain) for (const id of item.equipStatusIds ?? []) {
+      const status = libraryStatus(id, rs.libraryStatus);
+      if (!status) continue;
+      for (const { key, value } of status.mods) addMod(key, `${item.name} · ${status.name}`, bonus(value));
+      for (const condition of status.conditions) {
+        const sources = equippedConditions.get(condition) ?? [];
+        sources.push(JSON.stringify([item.id, id]));
+        equippedConditions.set(condition, sources);
+      }
+    }
+  }
   const level = c.level;
+  if (!plain) for (const [key, label, value] of classSkillMods(c, inventory)) addMod(key, label, value);
+  for (const item of equipped) for (const [id, minimum] of Object.entries(item.attributeMinimums ?? {})) {
+    const current = (c.attributes[id] ?? rs.attributes.find((a) => a.id === id)?.default ?? 0) + (mods[`attr:${id}`] ?? 0);
+    addMod(`attr:${id}`, item.name, Math.max(0, minimum - current));
+  }
   const prof = safe("Бонус мастерства", f.proficiencyBonus, { level });
+  if (!plain && fighterLevel(c) > 0) {
+    const charisma = safe("Модификатор (Харизма)", f.attributeMod, { value: (c.attributes.cha ?? 10) + (mods["attr:cha"] ?? 0), level });
+    const wisdom = safe("Модификатор (Мудрость)", f.attributeMod, { value: (c.attributes.wis ?? 10) + (mods["attr:wis"] ?? 0), level });
+    for (const [key, label, value] of fighterSheetMods(c, inventory, prof, charisma, wisdom)) addMod(key, label, value);
+  }
+  const mod = (key: string) => mods[key] ?? 0;
+  for (const [condition, sources] of equippedConditions) {
+    automaticEffectSources[condition] = sources.sort().join(",");
+  }
+  const gearConditions = [...equippedConditions.keys()].filter((id) => c.dismissedAutomaticEffects?.[id] !== automaticEffectSources[id]);
+  const conditions = [...new Set([...c.conditions, ...gearConditions, ...(plain ? [] : statuses.flatMap((s) => s.conditions))])]
+    .filter((key) => mod(`conditionImmunity:${key}`) <= 0)
+    .filter((key) => !freedom || !["slowed", "hindered", "pinned"].includes(key));
+
   const vars: Vars = { level, prof };
 
   const base = (id: string) => (c.attributes[id] ?? rs.attributes.find((a) => a.id === id)?.default ?? 0) + mod(`attr:${id}`);
@@ -256,6 +395,14 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory,
   for (const a of rs.attributes) baseVars[a.id] = base(a.id);
   for (const a of rs.attributes) baseVars[`${a.id}_mod`] = safe(`Модификатор (${a.name})`, f.attributeMod, { value: base(a.id), level });
   const load = computeLoad(inventory, rs, baseVars, safe, mod("carry"));
+  if (load.over > 0) {
+    const source = JSON.stringify([load.weight, load.capacity, load.attribute, load.penalty]);
+    if (c.dismissedAutomaticEffects?.overweight === source) {
+      load.penalty = 0;
+    } else {
+      automaticEffectSources.overweight = source;
+    }
+  }
 
   const values: Record<string, number> = {};
   const attrMods: Record<string, number> = {};
@@ -265,6 +412,13 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory,
     attrMods[a.id] = safe(`Модификатор (${a.name})`, f.attributeMod, { value, level });
     vars[a.id] = value;
     vars[`${a.id}_mod`] = attrMods[a.id];
+  }
+
+  const armor = torsoArmor;
+  if (armor?.armor) {
+    const dex = attrMods.dex ?? 0;
+    const capped = armor.armor.dexCap === 0 ? 0 : Math.min(dex, armor.armor.dexCap ?? Infinity);
+    addMod("ac", armor.name, armor.armor.base - 10 + capped - dex);
   }
 
   const skillById: Record<string, ComputedSkill> = {};
@@ -286,8 +440,7 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory,
       ranks: st.ranks,
       proficient: st.proficient,
     });
-    const itemBonus = s.id === "athletics" ? inventory.reduce((sum, item) => sum + (item.slot ? item.athletics ?? 0 : 0), 0) : 0;
-    const cs: ComputedSkill = { id: s.id, name: s.name, attribute: s.attribute, bonus: bonus + itemBonus + mod(`skill:${s.id}`) };
+    const cs: ComputedSkill = { id: s.id, name: s.name, attribute: s.attribute, bonus: bonus + mod(`skill:${s.id}`) };
     skillById[s.id] = cs;
     attributeById[s.attribute]?.skills.push(cs);
   }
@@ -296,24 +449,44 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory,
   for (const w of equippedWeapons(inventory, rs.weaponKinds ?? [], c.weaponKindByItem)) {
     const attr = w.kind?.attribute ?? "str";
     const attrMod = attr === "best" ? Math.max(attrMods.str ?? 0, attrMods.dex ?? 0) : attrMods[attr] ?? 0;
-    weaponAttack[w.id] = safe(`Атака (${w.item?.name ?? w.kind?.name ?? w.id})`, f.weaponAttack, { ...vars, attrMod, bonus: w.item?.bonus ?? 0 }) + mod("attack");
+    const archery = !plain && w.kind?.group.endsWith("Ranged") && fighterHas(c, "archery") ? 2 : 0;
+    weaponAttack[w.id] = safe(`Атака (${w.item?.name ?? w.kind?.name ?? w.id})`, f.weaponAttack, { ...vars, attrMod, bonus: (w.item?.bonus ?? 0) + gearWeaponBonus(w.item, unmetItems).attack }) +
+      mod("attack") + archery + (w.item ? mod("weaponMagic") : 0);
   }
 
   const pointType = abilityPointType(c);
   const pointMod = attrMods[ABILITY_POINTS[pointType].attribute] ?? 0;
-  const maxPoints = pointType === "MP" ? safe("Макс. MP", f.maxMp, vars) : 15 + 5 * pointMod;
+  const maxMana = classPointTypes(c).has("MP") ? safe("Макс. MP", f.maxMp, vars) : 0;
+  // Secondary pools in multiclass sheets read their maximum from the pool modifier.
+  for (const type of classPointTypes(c)) {
+    const cap=c.resourceCaps?.[type];
+    if (cap===undefined || type===pointType) continue;
+    const base=type==="MP" ? maxMana : 15+5*(attrMods[ABILITY_POINTS[type].attribute] ?? 0);
+    mods["pool:"+type]=cap-base-mod("maxMp");
+  }
+  const baseHp = safe("Макс. HP", f.maxHp, vars);
+  const hpBroken = errors.some((error) => error.startsWith("Макс. HP"));
+  // Солнце до последней жизни держится на 1 HP, прибавки к максимуму не действуют
+  const unborn = rebirthsLeft(c) > 0;
+  if (unborn) {
+    delete mods.maxHp;
+    delete modSources.maxHp;
+  }
+  const maxHp = unborn ? 1 : hpBroken ? baseHp + mod("maxHp") : Math.max(1, baseHp + mod("maxHp"));
+  const maxPoints = pointType === "MP" ? maxMana : 15 + 5 * pointMod;
   return {
     ...(!plain && Object.keys(mods).length ? { plain: computeSheet(c, rs, inventory, true) } : {}),
     attributes,
     attributeById,
     skillById,
     prof,
-    maxHp: safe("Макс. HP", f.maxHp, vars) + mod("maxHp"),
+    maxHp: c.resourceCaps?.HP ?? maxHp,
     abilityPointType: pointType,
-    maxMp: Math.max(0, maxPoints + mod("maxMp")),
+    maxMp: c.resourceCaps?.[pointType] ?? Math.max(0, maxPoints + mod("maxMp") + mod("pool:" + pointType)),
+    maxMana,
     maxXp: safe("Опыт до уровня", f.maxXp, vars),
     initiative: safe("Инициатива", f.initiative, vars) + mod("initiative"),
-    speed: Math.max(1, safe("Скорость", f.speed, {
+    speed: grounded && !plain ? 0 : Math.max(1, safe("Скорость", f.speed, {
       ...vars,
       athletics: skillById.athletics?.bonus ?? 0,
       acrobatics: skillById.acrobatics?.bonus ?? 0,
@@ -322,9 +495,11 @@ export function computeSheet(c: Character, rs: RuleSet, inventory = c.inventory,
     vision: Math.max(0, safe("Обзор", f.vision ?? DEFAULT_VISION, { ...vars, perception: skillById.perception?.bonus ?? 0 }) + mod("vision")),
     weaponAttack,
     load,
+    automaticEffectSources,
     mods,
     modSources,
     conditions,
+    unmetItems,
     errors,
     vars,
   };
@@ -362,8 +537,11 @@ export function applyXp(c: Character, rs: RuleSet, xp = c.xp): { level: number; 
 }
 
 /** Применить «Отдых»: восстановить HP по правилам и заполнить ману. */
-export function applyRest(c: Character, rs: RuleSet): Character {
-  const sheet = computeSheet(c, rs);
+export function applyRest(c: Character, rs: RuleSet, inventory = c.inventory): Character {
+  if (isDead(c)) return c;
+  c = {...c,...applyXp(c,rs)};
+  helpUp(c);
+  const sheet = computeSheet(c, rs, inventory);
   const vars: Vars = { ...sheet.vars, maxHp: sheet.maxHp, maxMp: sheet.maxMp, hp: c.hp, mp: getAbilityPoints(c, sheet) };
   const calc = (src: string, fallback: number) => {
     try {
@@ -375,8 +553,10 @@ export function applyRest(c: Character, rs: RuleSet): Character {
   return {
     ...c,
     hp: Math.min(sheet.maxHp, Math.round(calc(rs.rest.hp, c.hp))),
-    mp: sheet.abilityPointType === "MP" ? sheet.maxMp : c.mp,
+    mp: classPointTypes(c).has("MP") && manaRecovers(c) ? classPointMax(sheet, "MP") : c.mp,
     uses: {},
+    buffs: c.buffs?.filter((buff) => buff.key !== "divineChannel"),
+    inventory: c.inventory.map(({ chargesSpent: _charges, ...item }) => item),
     updatedAt: Date.now(),
   };
 }
@@ -384,11 +564,15 @@ export function applyRest(c: Character, rs: RuleSet): Character {
 /** Новый класс сбрасывает ручной выбор. Баланс инициализируется при смене системы. */
 export function configureClass(c: Character, rs: RuleSet, inventory: Item[], name: string, override?: AbilityPointType): void {
   const previous = abilityPointType(c);
+  const before = computeSheet(c, rs, inventory);
+  const previousPoints = getAbilityPoints(c, before);
   c.classInfo.name = name;
   c.classInfo.abilityPointType = override;
   if (abilityPointType(c) === previous) return;
   const sheet = computeSheet(c, rs, inventory);
-  setAbilityPoints(c, sheet, sheet.abilityPointType === "MP" ? sheet.maxMp : 0);
+  const nextType = sheet.abilityPointType;
+  if (previous !== "MP") c.classResources = { ...c.classResources, [previous]: previousPoints };
+  setAbilityPoints(c, sheet, nextType === "MP" ? sheet.maxMp : (c.classResources?.[nextType] ?? (nextType === "RP" ? c.fighterRp : undefined) ?? 0));
 }
 
 /** Пример персонажа из макета. */

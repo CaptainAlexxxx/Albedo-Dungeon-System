@@ -53,7 +53,10 @@ export interface RuleFormulas {
   vision?: string;
 }
 
+import type { StatusLookup } from "./statusLibrary.ts";
+
 export interface RuleSet {
+  libraryStatus?: StatusLookup;
   id: string;
   name: string;
   version: number;
@@ -130,19 +133,47 @@ export const defaultRuleset: RuleSet = {
     { id: "travel", name: "Путешествие", attribute: "tal" },
   ],
   conditions: [
+    { id: "bleeding", name: "Рана", description: "Метка врагов. Сама не вредит, но кровожадные враги бьют раненых сильнее или лечатся." },
+    { id: "marked", name: "Метка", description: "Метка врагов. Охотники наносят отмеченной цели больше урона." },
+    { id: "chilled", name: "Озноб", description: "Метка врагов. Озябшую цель можно расколоть или заморозить." },
+    { id: "hexed", name: "Порча", description: "Метка врагов. Колдуны взрывают порчу или обессиливают ею." },
+    { id: "soaked", name: "Промок", description: "Метка врагов. Мокрого сильнее бьёт током, а холод его сковывает." },
+    { id: "oiled", name: "В масле", description: "Метка врагов. Масло вспыхнет от огненной атаки." },
+    { id: "raging", name: "Кураж", description: "Заряд врага. Он потратит его на более сильный удар." },
+    { id: "ashen", name: "Прах", description: "Заряд врага. Он потратит его на удар или лечение." },
     { id: "prone", name: "Ничком", description: "Лежит на земле. Нужно потратить действие, чтобы подняться." },
     { id: "advantage_against", name: "Уязвим", description: "Атаки по цели совершаются с преимуществом." },
     { id: "stuck_weapon", name: "Оружие застряло", description: "Нужно потратить ход на высвобождение оружия." },
     { id: "no_reaction", name: "Без реакции", description: "Не может использовать реакцию в этом ходу." },
-    { id: "burning", name: "Горит", description: "Получает огненный урон в начале хода." },
     { id: "slowed", name: "Замедлен", description: "Скорость вдвое меньше до следующего хода." },
     { id: "hindered", name: "Скован", description: "Помеха на атаки и спасброски Ловкости до следующего хода." },
-    { id: "ac_down", name: "Открыт", description: "−2 КД до следующего хода." },
     { id: "no_shield", name: "Без щита", description: "КД щита не учитывается до начала следующего хода." },
     { id: "pushed", name: "Отброшен", description: "Отступает на 1 клетку." },
     { id: "pinned", name: "Насажен", description: "Не может уйти, пока не выиграет состязание Силы." },
     { id: "hidden", name: "Скрыт", description: "Местоположение не раскрыто." },
+    { id: "mind-reading", name: "Чтение мыслей", description: "Может читать мысли по правилам одноимённого заклинания." },
+    { id: "water-breathing", name: "Подводное дыхание", description: "Дышит под водой." },
+    { id: "flight", name: "Полёт", description: "Может летать со скоростью 3 м." },
+    { id: "altered-form", name: "Смена обличья", description: "Облик временно изменён." },
+    { id: "mind-shielded", name: "Защита разума", description: "Блокирует чтение мыслей и телепатические послания." },
+    { id: "water-walking", name: "Хождение по воде", description: "Может ходить по поверхности жидкости." },
+    { id: "free-movement", name: "Свобода движения", description: "Замедление, оковы и насаживание не ограничивают движение." },
+    { id: "magic-sight", name: "Магическое зрение", description: "Обнаруживает присутствие магии; обзор увеличен на время эффекта." },
+    { id: "charmed", name: "Очарован", description: "Атака снижена, пока действует очарование." },
+    { id: "frightened", name: "Напуган", description: "Скорость и атака снижены, пока действует страх." },
+    { id: "wall-climbing", name: "Паучье лазание", description: "Может подниматься по стенам и двигаться по потолку." },
+    { id: "levitating", name: "Левитация", description: "Может подняться над поверхностью; атаки по нему затруднены." },
     { id: "steady", name: "Устойчив", description: "КД щита прибавляется к спасброскам против сбивания и толчков." },
+    { id: "poisoned", name: "Отравлен", description: "Яд мешает атаковать и концентрироваться." },
+    { id: "blinded", name: "Ослеплён", description: "Не различает цели зрением." },
+    { id: "stable", name: "Стабилен", description: "Стабилизирован при 0 HP." },
+    { id: "lying", name: "Повержен", description: "Лежит с 1 HP и не может действовать, пока не помогут: любое лечение поднимает на ноги." },
+    { id: "dead", name: "Мёртв", description: "Обычное лечение и отдых не помогают, нужно воскрешение." },
+    { id: "deafened", name: "Оглушён", description: "Не слышит окружающих звуков." },
+    { id: "stunned", name: "Ошеломлён", description: "Ошеломление мешает перемещаться и действовать." },
+    { id: "petrified", name: "Окаменел", description: "Превращён в камень." },
+    { id: "swimming", name: "Магическое плавание", description: "Может свободно перемещаться в воде." },
+    { id: "burrowing", name: "Рытьё", description: "Может перемещаться сквозь мягкий грунт." },
   ],
   techniques: TECHNIQUES,
   weaponKinds: WEAPON_KINDS,

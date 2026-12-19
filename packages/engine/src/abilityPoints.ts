@@ -41,7 +41,74 @@ export function abilityPointType(c: Character): AbilityPointType {
   return findClassPreset(c.classInfo?.name ?? "")?.abilityPointType ?? "MP";
 }
 
+export function characterClasses(c: Character): { id: string; label: string; level: number }[] {
+  const primary = findClassPreset(c.classInfo.name);
+  if (!primary) return [];
+  const seen = new Set<string>([primary.id]);
+  let remaining = Math.max(0, c.level - 1);
+  const secondary = [];
+  for (const entry of c.classInfo.secondary ?? []) {
+    const preset = findClassPreset(entry.id);
+    const level = Math.min(remaining, Math.max(0, Math.trunc(entry.level)));
+    if (!preset || seen.has(preset.id) || !(level > 0)) continue;
+    secondary.push({ id: preset.id, label: preset.label, level });
+    remaining -= level;
+    seen.add(preset.id);
+  }
+  return [{ id: primary.id, label: primary.label, level: remaining + 1 }, ...secondary];
+}
+
+export const fighterLevel = (c: Character) => characterClasses(c).find((entry) => entry.id === "Fighter")?.level ?? 0;
+
 type PointLimits = Pick<ComputedSheet, "abilityPointType" | "maxMp">;
+type ClassPointLimits = PointLimits & Pick<ComputedSheet, "vars" | "mods" | "maxMana">;
+
+export function classPointType(c: Character, classId: string): AbilityPointType {
+  if (classId === "Fighter") return "RP";
+  return findClassPreset(classId)?.abilityPointType ?? abilityPointType(c);
+}
+
+export function classPointTypes(c: Character): Set<AbilityPointType> {
+  return new Set([abilityPointType(c), ...characterClasses(c).map(({ id }) => classPointType(c, id))]);
+}
+
+export function pointTypeForCheck(c: Character, attribute: string): AbilityPointType | undefined {
+  return [...classPointTypes(c)].find((type) => ABILITY_POINTS[type].check === attribute);
+}
+
+export function classPointMax(sheet: ClassPointLimits, type: AbilityPointType): number {
+  if (sheet.abilityPointType === type) return sheet.maxMp;
+  const base = type === "MP" ? sheet.maxMana : 15 + 5 * Number(sheet.vars[ABILITY_POINTS[type].attribute + "_mod"] ?? 0);
+  return Math.max(0, base + (sheet.mods.maxMp ?? 0) + (sheet.mods["pool:" + type] ?? 0));
+}
+
+export function getClassPoints(c: Character, sheet: ClassPointLimits, type: AbilityPointType): number {
+  if (sheet.abilityPointType === type) return getAbilityPoints(c, sheet);
+  const points = type === "MP" ? c.mp : c.classResources?.[type] ?? (type === "RP" ? c.fighterRp ?? 0 : 0);
+  return Math.max(0, Math.min(classPointMax(sheet, type), points));
+}
+
+export function setClassPoints(c: Character, sheet: ClassPointLimits, type: AbilityPointType, amount: number): void {
+  if (sheet.abilityPointType === type) {
+    setAbilityPoints(c, sheet, amount);
+    return;
+  }
+  const points = Math.max(0, Math.min(classPointMax(sheet, type), Math.round(amount)));
+  if (type === "MP") c.mp = points;
+  else c.classResources = { ...c.classResources, [type]: points };
+}
+
+export function fighterPointMax(sheet: ClassPointLimits): number {
+  return classPointMax(sheet, "RP");
+}
+
+export function getFighterPoints(c: Character, sheet: ClassPointLimits): number {
+  return getClassPoints(c, sheet, "RP");
+}
+
+export function setFighterPoints(c: Character, sheet: ClassPointLimits, amount: number): void {
+  setClassPoints(c, sheet, "RP", amount);
+}
 
 export function getAbilityPoints(c: Character, sheet: PointLimits): number {
   const points = sheet.abilityPointType === "MP" ? c.mp : c.abilityPoints ?? 0;
@@ -55,19 +122,26 @@ export function setAbilityPoints(c: Character, sheet: PointLimits, amount: numbe
 }
 
 /** Урон по HP и временным HP. Цена способностей в HP сюда не входит. */
-export function applyDamage(c: Character, sheet: PointLimits, amount: number): void {
-  const absorbed = Math.min(c.tempHp, Math.max(0, amount));
-  const lostHp = Math.min(c.hp, Math.max(0, amount - absorbed));
+export function applyDamage(c: Character, sheet: ClassPointLimits, amount: number | readonly DamagePart[], type?: DamageType): void {
+  const damage = resolveDamage(typeof amount === "number" ? [{ amount, type }] : amount, sheet.mods);
+  const absorbed = Math.min(c.tempHp, damage);
+  const lostHp = Math.min(c.hp, damage - absorbed);
   c.tempHp -= absorbed;
   c.hp -= lostHp;
-  if (sheet.abilityPointType === "RP" && (c.turn ?? 0) > 0 && absorbed + lostHp > 0) {
-    setAbilityPoints(c, sheet, getAbilityPoints(c, sheet) + absorbed + lostHp);
+  if (damage > 0 && c.conditions.includes("stable")) c.conditions = c.conditions.filter((id) => id !== "stable");
+  if (damage > 0 && c.concentration && !c.concentration.broken) {
+    const dc = Math.max(10, Math.floor(damage / 2));
+    const bonus = Number(sheet.vars.str_mod ?? 0) + (sheet.mods.save ?? 0) + (sheet.mods["save:str"] ?? 0);
+    if (!c.hp || roll("1d20").total + bonus < dc) c.concentration.broken = true;
+  }
+  if ((c.turn ?? 0) > 0 && absorbed + lostHp > 0 && classPointTypes(c).has("RP")) {
+    setFighterPoints(c, sheet, getFighterPoints(c, sheet) + absorbed + lostHp);
   }
 }
 
-export function awardDodge(c: Character, sheet: PointLimits): void {
-  if (sheet.abilityPointType === "AP" && (c.turn ?? 0) > 0) {
-    setAbilityPoints(c, sheet, getAbilityPoints(c, sheet) + 1);
+export function awardDodge(c: Character, sheet: ClassPointLimits): void {
+  if ((c.turn ?? 0) > 0 && classPointTypes(c).has("AP")) {
+    setClassPoints(c, sheet, "AP", getClassPoints(c, sheet, "AP") + 1);
   }
 }
 
@@ -77,3 +151,5 @@ export function suggestPointAward(type: AbilityPointType, attribute: string, tot
   const value = difficulty ?? total;
   return value >= 20 ? 3 : value >= 15 ? 2 : 1;
 }
+import { resolveDamage, type DamagePart, type DamageType } from "./damage.ts";
+import { roll } from "./dice.ts";

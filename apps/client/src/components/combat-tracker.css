@@ -1,0 +1,163 @@
+/* Hallmark v2.0.0 | Game table | Campaign theme | Turn order and initiative result */
+/* Critique: The active row and roll result share one accent and remain readable over the map. */
+
+.btn.combat-start {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.combat-tracker,
+.initiative-notice {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+}
+
+.combat-tracker {
+  bottom: 36px;
+  left: 10px;
+  width: min(312px, calc(100% - 20px));
+  cursor: default;
+}
+
+.combat-tracker summary {
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.combat-round {
+  float: right;
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.combat-order {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(200px, 25dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.combat-order li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px 4px 8px;
+  border-left: 4px solid transparent;
+  border-top: 1px solid var(--line);
+}
+
+.combat-order li[aria-current="step"] {
+  border-left-color: var(--gold);
+  background: var(--panel-2);
+  color: var(--gold);
+}
+
+.combat-order li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.combat-order strong,
+.initiative-result strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.combat-empty,
+.combat-controls {
+  margin: 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.combat-empty,
+.initiative-caption {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.combat-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.initiative-notice {
+  position: fixed;
+  z-index: 35;
+  right: 12px;
+  bottom: 58px;
+  width: min(320px, calc(100% - 24px));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border-top: 2px solid var(--gold);
+}
+
+.initiative-icon {
+  width: 30px;
+  height: 30px;
+  color: var(--gold);
+}
+
+.initiative-body h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+.initiative-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+
+.initiative-result strong {
+  color: var(--gold);
+  font-size: 30px;
+}
+
+.initiative-result span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.initiative-caption,
+.initiative-error,
+.initiative-character {
+  margin: 0 0 8px;
+  overflow-wrap: break-word;
+}
+
+.initiative-character {
+  display: grid;
+  gap: 4px;
+}
+
+.initiative-character select { width: 100%; }
+.initiative-error { color: var(--debuff); }
+
+.combat-tracker summary:active,
+.btn.combat-start:active,
+.initiative-notice .btn:active {
+  background: var(--chip);
+}
+
+.combat-tracker :focus-visible,
+.btn.combat-start:focus-visible,
+.initiative-notice :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

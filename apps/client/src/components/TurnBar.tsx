@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  applyExchangeResult, awardDodge, clearEffects, computeSheet, effectKeyName, exchangeKeys, exchangeValues, nextTurn, removeLasting,
+  applyExchangeResult, awardDodge, classPointTypes, clearEffects, computeSheet, effectKeyName, exchangeKeys, exchangeValues, nextTurn, removeLasting,
   turnsUntil, turnsWord, uid,
   type Character, type EffectHost, type ExchangeRequest, type RuleSet, type ScheduledEffect,
 } from "@dnd/engine";
@@ -9,7 +9,7 @@ import { useActive, useNote, useRoll, useUpdate } from "../store";
 import { ConditionGlyph } from "./ConditionIcons";
 import { GameIcon } from "./GameIcon";
 
-const RUNTIME_FIELDS = ["hp", "mp", "abilityPoints", "tempHp", "conditions", "turn", "effects", "buffs", "statusEffects", "cooldowns", "uses"] as const;
+const RUNTIME_FIELDS = ["hp", "mp", "abilityPoints", "classResources", "fighterRp", "tempHp", "conditions", "turn", "effects", "buffs", "statusEffects", "cooldowns", "uses", "concentration", "dismissedAutomaticEffects"] as const;
 
 /**
  * Изменить персонажа вместе с эффектами: работаем на копии (броски уходят в журнал),
@@ -85,7 +85,16 @@ export function TurnBar() {
   const run = useEffectRunner();
   const update = useUpdate();
   const [syncing, setSyncing] = useState(false);
+  const table=useNet(s=>s.status==="online" ? s.table : undefined);
+  const gm=useNet(s=>s.role==="gm");
+  const send=useNet(s=>s.send);
+  const combat=table?.combat;
+  const managed=!!(combat?.characterIds?.includes(c.id) || table?.tokens.some(t=>t.characterId===c.id));
+  const active=combat?.entries.find(entry=>entry.id===combat.currentId);
   const turn = c.turn ?? 0;
+  const phase=managed ? combat ? "В бою · Раунд "+combat.round+" · "+(active
+    ? active.characterId===c.id ? (gm ? "Ход — "+c.name : "Ваш ход") : "Ход — "+active.name
+    : "Ожидание хода") : "Вне боя" : turn>0 ? "Ход "+turn : "Вне боя";
   const buffs = c.buffs ?? [];
   const scheduled = c.effects ?? [];
   const cooldowns = Object.entries(c.cooldowns ?? {}).filter(([, t]) => t > turn);
@@ -106,26 +115,39 @@ export function TurnBar() {
     <div className="turn-bar">
       <div className="turn-head">
         <span className="turn-number" title="Ход боя: от него считаются задержки, длительности и перезарядки">
-          <GameIcon className="btn-icon" name="hourglass" /> {turn > 0 ? `Ход ${turn}` : "Вне боя"}
+          <GameIcon className="btn-icon" name="hourglass" /> {phase}
         </span>
-        {!readOnly && (
+        {managed && gm && !readOnly && (combat ? <>
+          <button className="btn" disabled={!combat.entries.length} onClick={()=>send({
+            type:"gm:combatAdvance",id:combat.id,currentId:combat.currentId,round:combat.round
+          })}>{combat.currentId?"Следующий ход":"Первый ход"}</button>
+          <button className="btn btn-ghost" onClick={()=>send({type:"gm:combatEnd",id:combat.id})}>Завершить бой</button>
+        </> : <button className="btn" onClick={()=>send({type:"gm:combatStart"})}>Начать бой</button>)}
+        {managed && !gm && <span className="muted small">Ходами управляет мастер</span>}
+        {!managed && !readOnly && (
           <button className="btn" disabled={syncing} title="Начало вашего хода: сработают эффекты, закончатся истёкшие" onClick={() => changeTurn((d, h) => nextTurn(d, rs, h))}>
             <GameIcon className="btn-icon" name="player-next" /> {turn > 0 ? "Новый ход" : "Начать бой"}
           </button>
         )}
-        {!readOnly && busy && (
+        {!managed && !readOnly && busy && (
           <button className="btn btn-ghost" disabled={syncing} title="Снять все таймеры, перезарядки и состояния от эффектов" onClick={() => changeTurn((d, h) => clearEffects(d, h))}>
             <GameIcon className="btn-icon" name="cancel" /> Конец боя
           </button>
         )}
-        {!readOnly && turn > 0 && sheet.abilityPointType === "AP" && (
+        {!readOnly && (managed ? !!combat : turn > 0) && classPointTypes(c).has("AP") && (
           <button className="btn" title="Подтвердить уворот и получить 1 AP" onClick={() => update((ch) => awardDodge(ch, sheet))}>
             Уворот
           </button>
         )}
       </div>
-      {(buffs.length > 0 || scheduled.length > 0 || cooldowns.length > 0) && (
+      {(c.concentration || buffs.length > 0 || scheduled.length > 0 || cooldowns.length > 0) && (
         <ul className="turn-effects">
+          {c.concentration && !c.concentration.broken && <li className="turn-effect">
+            <span>Концентрация · {c.concentration.name}</span>
+            {!readOnly && <button className="btn btn-ghost" onClick={() => run((d) => {
+              if (d.concentration) d.concentration.broken = true;
+            })}>Прервать</button>}
+          </li>}
           {buffs.map((b) => (
             <li key={b.id} className={`turn-effect ${b.to}`}>
               <BuffIcon kind={b.kind} keyId={b.key} value={b.value} rs={rs} />

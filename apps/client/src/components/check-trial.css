@@ -1,0 +1,59 @@
+/* Hallmark · component: dialog (three-check trial) · genre: playful · theme: project tokens (by request: existing app) · states: 8 · contrast: pass · v2.0.0 */
+/* critique: one idea, three pips that turn green or red; the roll button is the only action until the outcome replaces it */
+/* answered 29: the pips glow in their own colour on purpose, it is the "lights up" moment the game is about */
+/* answered: colours come from the app's :root tokens (--xp, --hp, --accent, --panel*); rarity hues arrive in --rarity from the engine */
+
+.check-trial {
+  padding: 0; border: none; background: transparent; color: inherit; max-width: none; max-height: none;
+  width: min(440px, calc(100vw - 24px));
+}
+.check-trial::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.check-trial-card {
+  display: grid; gap: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); color: var(--text);
+}
+.check-trial-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.check-trial-head svg { width: 36px; height: 36px; color: var(--accent); }
+.check-trial-head h3 { margin: 0; font-size: 20px; overflow-wrap: break-word; min-width: 0; }
+.check-trial-head p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+
+/* три кружочка — главная вещь окна */
+.check-pips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; justify-items: center; padding: 4px 0 24px; }
+.check-pip {
+  position: relative; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%;
+  border: 2px dashed var(--line); color: var(--muted); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.check-pip small { position: absolute; bottom: -22px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.check-pip.next { border-color: var(--accent); color: var(--text); }
+.check-pip.ok, .check-pip.fail { border-style: solid; color: var(--text); animation: pip-light .45s cubic-bezier(.2, .9, .3, 1.3) both; }
+.check-pip.ok { border-color: var(--xp); background: color-mix(in srgb, var(--xp) 32%, transparent); box-shadow: 0 0 22px var(--xp-glow); }
+.check-pip.fail { border-color: var(--hp); background: color-mix(in srgb, var(--hp) 32%, transparent); box-shadow: 0 0 22px var(--hp-glow); }
+@keyframes pip-light { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.check-trial-odds { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.check-trial-odds span { color: var(--rarity, var(--text)); }
+.check-trial-note { margin: 0; color: var(--muted); font-size: 14px; }
+
+/* кнопка броска: восемь состояний */
+.check-roll {
+  justify-self: stretch; min-height: 48px; padding: 12px 16px; border-radius: 8px; font-size: 16px; font-weight: 600;
+  border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 28%, var(--panel-2)); color: var(--text);
+  transition: background-color .15s, border-color .15s, transform .1s;
+}
+.check-roll:hover, .check-roll.is-hover { background: color-mix(in srgb, var(--accent) 42%, var(--panel-2)); }
+.check-roll:focus-visible, .check-roll.is-focus { outline: 2px solid var(--accent); outline-offset: 3px; transition: none; }
+.check-roll:active, .check-roll.is-active { transform: translateY(1px); }
+.check-roll:disabled, .check-roll.is-disabled { opacity: .55; cursor: not-allowed; }
+.check-roll[aria-busy="true"], .check-roll.is-loading { cursor: progress; border-style: dashed; }
+.check-roll.is-error { border-color: var(--hp); }
+.check-roll.is-success { border-color: var(--xp); background: color-mix(in srgb, var(--xp) 28%, var(--panel-2)); }
+.check-trial-error { margin: 0; color: var(--cond-ink); font-size: 14px; }
+
+.check-outcome { display: grid; gap: 8px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--rarity, var(--line)); background: var(--panel-2); }
+.check-outcome strong { color: var(--rarity, var(--text)); font-size: 18px; overflow-wrap: break-word; min-width: 0; }
+.check-outcome p { margin: 0; font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .check-pip.ok, .check-pip.fail { animation: none; }
+  .check-roll { transition: none; }
+}

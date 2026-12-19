@@ -4,9 +4,11 @@
  * Всё описано полями, а не текстом, чтобы лист мог сам бросить кости и наложить состояния.
  */
 import type { Item } from "./character.ts";
+import type { AbilityPointType } from "./abilityPoints.ts";
 import type { SummonAppearance } from "./summonAppearance.ts";
 import { isTwoHanded, type EquipSlot } from "./inventory.ts";
-import { createEffect, normalizeEffect, type Effect } from "./effects.ts";
+import { createEffect, migrateConditionEffect, normalizeEffect, type Effect } from "./effects.ts";
+import { damageType, type DamageType } from "./damage.ts";
 
 export type ActionCost = "action" | "bonus" | "both";
 export type ActionShape = "single" | "arc" | "circle" | "line" | "frontBack";
@@ -42,6 +44,8 @@ export interface ActionSpec {
   shape: ActionShape;
   /** радиус формы в метрах; 0 — досягаемость оружия */
   radius: number;
+  castRange?: number;
+  concentration?: boolean;
   /** минимальный разбег до цели, м */
   approach: number;
   speed: SpeedCost;
@@ -50,6 +54,7 @@ export interface ActionSpec {
   /** прибавка к броску атаки (штраф — отрицательная) */
   attackMod: number;
   damage: DamageMode;
+  damageType?: DamageType;
   /** кости урона; у приёма пусто — кости оружия */
   dice: string;
   /** формула прибавки к урону, напр. "2 + max(str_mod, dex_mod)" */
@@ -79,11 +84,55 @@ export interface Technique extends ActionSpec {
   name: string;
 }
 
+/** Условие, при котором навык призыва срабатывает сам. */
+export type SkillTrigger = "" | "damaged" | "healed" | "moved";
+/** Чья сторона: враг или союзник того, кто действует. */
+export type TargetSide = "hostile" | "allied" | "any";
+export type TargetPick = "nearest" | "farthest";
+
+export const SKILL_TRIGGERS: Record<SkillTrigger, string> = {
+  "": "нет (вручную)",
+  damaged: "при получении урона",
+  healed: "при исцелении",
+  moved: "при перемещении",
+};
+export const TARGET_SIDES: Record<TargetSide, string> = { hostile: "враждебная", allied: "союзная", any: "любая" };
+export const TARGET_PICKS: Record<TargetPick, string> = { nearest: "ближайшая", farthest: "самая дальняя" };
+
 export interface SummonSkill extends ActionSpec {
   id: string;
   name: string;
   /** трата очков способностей владельца (мана у навыка фамильяра) */
   mp: number;
+  /** условие самостоятельного срабатывания; пусто — только вручную */
+  trigger?: SkillTrigger;
+  /** сколько урона, лечения или метров нужно накопить для срабатывания */
+  triggerAmount?: number;
+  /** выбор цели при срабатывании по условию */
+  targetPick?: TargetPick;
+  targetSide?: TargetSide;
+  /** перед навыком призыв идёт к ближайшей цели этой стороны; пусто — стоит на месте */
+  moveTo?: "" | TargetSide;
+}
+
+export interface SkillAuto {
+  trigger: SkillTrigger;
+  triggerAmount: number;
+  targetPick: TargetPick;
+  targetSide: TargetSide;
+  moveTo: "" | TargetSide;
+}
+
+/** Настройки автоматики навыка с проверкой и значениями по умолчанию. */
+export function skillAuto(raw: Partial<SummonSkill>): SkillAuto {
+  const amount = raw.triggerAmount;
+  return {
+    trigger: pick(SKILL_TRIGGERS, raw.trigger, ""),
+    triggerAmount: typeof amount === "number" && Number.isFinite(amount) && amount > 0 ? Math.min(amount, 10_000) : 1,
+    targetPick: pick(TARGET_PICKS, raw.targetPick, "nearest"),
+    targetSide: pick(TARGET_SIDES, raw.targetSide, "hostile"),
+    moveTo: typeof raw.moveTo === "string" && Object.hasOwn(TARGET_SIDES, raw.moveTo) ? raw.moveTo as TargetSide : "",
+  };
 }
 
 interface SummonSettings {
@@ -100,8 +149,32 @@ export type SummonTemplate =
   | (SummonSettings & { kind: "familiar"; mp: number; speed: number; skills: SummonSkill[] });
 
 export interface Ability extends SummonSkill {
+  resourceType?: AbilityPointType;
+  fighterSkill?: string;
+  weaponStrikes?: number;
   summon?: SummonTemplate;
+  /** способность пришла от расы: меняется в редакторе рас, в листе только используется */
+  raceId?: string;
+  /** копия навыка из библиотеки мастера: меняется в библиотеке, в листе только используется */
+  libraryId?: string;
+  /** версия навыка библиотеки (updatedAt), с которой снята копия */
+  libraryAt?: number;
 }
+
+/** Питомец из дома: выходит на стол как фамильяр, бесплатно, с одним навыком. */
+export interface Pet {
+  id: string;
+  name: string;
+  hp: number;
+  ac: number;
+  mp: number;
+  speed: number;
+  appearance?: SummonAppearance;
+  skill: SummonSkill;
+}
+
+/** На каком расстоянии от владельца питомец появляется на столе, м. */
+export const PET_RANGE = 3;
 
 export const ACTION_DEFAULTS: ActionSpec = {
   cost: "action",
@@ -138,7 +211,7 @@ function legacyEffects(self: string[], target: string[], check: boolean): Effect
   return [
     ...self.map((key) => createEffect({ to: "self", kind: "condition", key, duration: CONDITION_TURNS[key] ?? 0 })),
     ...target.map((key) => createEffect({ to: "target", kind: "condition", key, when: check ? "success" : "always", duration: CONDITION_TURNS[key] ?? 0 })),
-  ];
+  ].map(migrateConditionEffect);
 }
 
 const pick = <T extends string>(map: Record<T, string>, value: unknown, fallback: T): T =>
@@ -169,11 +242,14 @@ export function normalizeAction<T extends { id: string; name: string }>(raw: T &
     cost: legacyCost(r.cost),
     shape: pick(ACTION_SHAPES, r.shape, "single"),
     radius: num(r.radius, 0),
+    castRange: typeof r.castRange === "number" && Number.isFinite(r.castRange) && r.castRange > 0 ? Math.min(r.castRange, 120) : undefined,
+    concentration: r.concentration === true || undefined,
     approach: num(r.approach, 0),
     speed: r.speed === 1 || r.speed === 2 ? r.speed : 0,
     attack,
     attackMod: num(r.attackMod, 0),
     damage: pick(DAMAGE_MODES, r.damage, "normal"),
+    damageType: damageType(r.damageType),
     dice: str(r.dice, ""),
     damageBonus: str(r.damageBonus, ""),
     split: r.split === true,
@@ -223,7 +299,7 @@ export const TECHNIQUES: Technique[] = [
 /** Ссылка на приём из типа оружия: id или id с правками (Натиск (4), тихий выстрел без штрафа). */
 export type TechniqueRef = string | { id: string; key: string; name: string; patch: Partial<ActionSpec> };
 
-/** Натиск (x): x ударов по 1к4/2 — упрощено до x×1к2. */
+/** Натиск (x): x ударов по 1d4/2 — упрощено до x×1d2. */
 const onslaught = (x: number): TechniqueRef => ({ id: "onslaught", key: `onslaught:${x}`, name: `Натиск (${x})`, patch: { dice: `${x}d2` } });
 const silentFree: TechniqueRef = { id: "silent", key: "silent:free", name: "Тихий выстрел", patch: { attackMod: 0 } };
 
@@ -241,6 +317,7 @@ export interface WeaponKind {
   name: string;
   group: WeaponGroup;
   damage: string;
+  damageType?: DamageType;
   /** характеристика атаки: str, dex или best — лучшая из Силы и Ловкости (фехтовальное) */
   attribute: "str" | "dex" | "best";
   /** дальность, м */
@@ -248,8 +325,10 @@ export interface WeaponKind {
   techniques: TechniqueRef[];
 }
 
+const bludgeoning = new Set(["unarmed", "quarterstaff", "mace", "club", "lightHammer", "greatclub", "cestus", "spikedClub", "sling", "warhammer", "maul", "morningstar", "greatMorningstar"]);
+const slashing = new Set(["scythe", "handaxe", "sickle", "halberd", "warScythe", "battleaxe", "glaive", "greatsword", "longsword", "whip", "bastardSword", "falchion", "greataxe", "scimitar"]);
 const w = (group: WeaponGroup) => (id: string, name: string, damage: string, attribute: WeaponKind["attribute"], range: number, techniques: TechniqueRef[]): WeaponKind =>
-  ({ id, name, group, damage, attribute, range, techniques });
+  ({ id, name, group, damage, damageType: bludgeoning.has(id) ? "bludgeoning" : slashing.has(id) ? "slashing" : "piercing", attribute, range, techniques });
 const sm = w("simpleMelee"), sr = w("simpleRanged"), mm = w("martialMelee"), mr = w("martialRanged");
 
 export const WEAPON_KINDS: WeaponKind[] = [

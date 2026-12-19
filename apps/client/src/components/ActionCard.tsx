@@ -1,25 +1,42 @@
-import { useState } from "react";
+import { BattleContext } from "./BattleAim";
+import { equippedWeapons, type MagicItemUseInput } from "@dnd/engine";
+import { useContext, useState } from "react";
 import {
-  ABILITY_POINTS, ACTION_COSTS, ACTION_DEFAULTS, ACTION_SHAPES, DAMAGE_MODES, EFFECT_KINDS, EFFECT_TARGETS, EFFECT_WHEN, EXCHANGE_MODES, RESOURCES, SPEED_COSTS,
-  createEffect, effectKeyName, effectNotation, effectVars, exchangeKeys, formatMod, formulaValue, getAbilityPoints, hasCheck, isLasting, isResource, isValidDice,
-  modifierKeys, rollMax, runEffects, scheduleEffects, setAbilityPoints, SUMMON_TOKEN_COLORS, turnsWord, uid, withModifier,
+  ACTION_COSTS, ACTION_DEFAULTS, ACTION_SHAPES, DAMAGE_MODES, DAMAGE_TYPES, EFFECT_KINDS, EFFECT_TARGETS, EFFECT_WHEN, EXCHANGE_MODES, RESOURCES, SPEED_COSTS, damageType,
+  createEffect, effectKeyName, effectNotation, effectVars, exchangeKeys, formatMod, formulaValue, hasCheck, isLasting, isResource, isValidDice,
+  modifierKeys, rollMax, runEffects, scheduleEffects, spellDamageChoices, SKILL_TRIGGERS, skillAuto, SUMMON_TOKEN_COLORS, TARGET_PICKS, TARGET_SIDES,
+  getClassPoints, pointTypeForCheck, setClassPoints, turnsWord, uid, withModifier, type AbilityPointType, type SkillAuto, type SkillTrigger, type TargetPick, type TargetSide,
   type ActionCost, type ActionShape, type ActionSpec, type DamageMode, type Effect, type EffectKind, type EffectTo,
   type EffectWhen, type ExchangeMode, type PointCheck, type SpeedCost, type SummonAppearance, type SummonSkill, type SummonTemplate,
+  type Character, type DamageType,
 } from "@dnd/engine";
-import { useActive, useRoll } from "../store";
+import { useActive, useNote, useRoll } from "../store";
 import type { GameIconName } from "../gameIcons";
 import { Field, NumInput, TextInput } from "./common";
 import { ConditionGlyph } from "./ConditionIcons";
 import { GameIcon } from "./GameIcon";
 import { useEffectRunner, useExchangeTargets } from "./TurnBar";
-import { useNet } from "../net";
+import { flushCampaignSheet, useNet } from "../net";
 import { PortraitEditor } from "./PortraitEditor";
 import { SummonToken } from "./SummonToken";
 import { promptCrit } from "./CritPrompt";
+import { useWeaponAmmo } from "./useWeaponAmmo";
+import { useLibrary } from "./LibraryDialog";
+import { spellProcedure } from "@dnd/engine";
+import { SpellProcedureFields } from "./SpellProcedureFields";
 
 type Target = { id: string; name: string } | undefined;
 
-export type ActionData = ActionSpec & { id: string; name: string; mp?: number; summon?: SummonTemplate };
+function DamageTypeField({ value, set }: { value?: DamageType; set: (type?: DamageType) => void }) {
+  return <Field label="Тип урона"><select value={value ?? ""} onChange={(event) => set(damageType(event.target.value))}>
+    <option value="">По умолчанию</option>
+    {Object.entries(DAMAGE_TYPES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+  </select></Field>;
+}
+
+export type ActionData = ActionSpec & {
+  id: string; name: string; mp?: number; summon?: SummonTemplate; resourceType?: AbilityPointType; weaponStrikes?: number;
+};
 
 /** Откуда действие берёт атаку и кости: у приёма — от оружия, у способности — свои. */
 export interface ActionSource {
@@ -29,9 +46,23 @@ export interface ActionSource {
   dice: string;
   /** подпись для журнала бросков, напр. название оружия */
   label?: string;
+  range?: number;
   /** дальнобойное оружие: для таблицы критов */
   ranged?: boolean;
+  damageBonus?: number;
+  ammoWeaponId?: string;
+  spell?: boolean;
+  spellId?: string;
+  castLevel?: number;
+  npcTokenId?: string; serverCast?: boolean; techniqueWeaponId?: string;
+  damageType?: DamageType;
 }
+
+const useSpellBonuses = (a: ActionData, source: ActionSource) =>
+  source.spell || (!source.label && a.effects.some((effect) => /\bspell_power\b/.test(effect.bonus)));
+const channelBlessing = (a: ActionData, c: Character) => /^божественный канал(?:$|:)/i.test(a.name)
+  ? c.buffs?.find((buff) => buff.kind === "modifier" && buff.to === "self" && buff.key === "divineChannel")
+  : undefined;
 
 function useVars() {
   const { c, sheet } = useActive();
@@ -48,7 +79,8 @@ function damageNotation(a: ActionData, source: ActionSource, bonus: number): str
 /** Подписи исходов проверки для кнопок и редактора. */
 function outcomeLabels(a: ActionSpec): { success: string; failure: string } {
   if (a.save) return { success: "Цель провалила спасбросок", failure: "Цель спаслась" };
-  if (a.contest) return { success: "Состязание выиграно", failure: "Состязание проиграно" };
+  if (a.contest) return a.attack ? { success: "Попал и выиграл состязание", failure: "Не удалось" }
+    : { success: "Состязание выиграно", failure: "Состязание проиграно" };
   return { success: "Попал", failure: "Промах" };
 }
 
@@ -57,11 +89,14 @@ function useBlocked(a: ActionData): string | null {
   const { c, sheet } = useActive();
   const vars = useVars();
   const turn = c.turn ?? 0;
+  if ((sheet.mods.actionBlocked ?? 0) > 0) return "Персонаж сейчас не может действовать";
   const ready = c.cooldowns?.[a.id] ?? 0;
   if (ready > turn) return `Перезарядка: ещё ${turnsWord(ready - turn)}`;
+  if (channelBlessing(a, c)) return null;
   if (a.uses > 0 && (c.uses?.[a.id] ?? 0) >= a.uses) return "Заряды кончились до отдыха";
-  const points = getAbilityPoints(c, sheet);
-  if ((a.mp ?? 0) > points) return `Не хватает ${sheet.abilityPointType}: нужно ${a.mp}, есть ${points}`;
+  const type = a.resourceType ?? sheet.abilityPointType;
+  const points = getClassPoints(c, sheet, type);
+  if ((a.mp ?? 0) > points) return `Не хватает ${type}: нужно ${a.mp}, есть ${points}`;
   const hp = formulaValue(a.hpCost, vars);
   if (hp > 0 && c.hp < hp) return `Не хватает HP: нужно ${hp}, есть ${c.hp}`;
   return null;
@@ -74,49 +109,61 @@ function useBlocked(a: ActionData): string | null {
 function useAction() {
   const { c, sheet, rs } = useActive();
   const doRoll = useRoll();
+  const note = useNote();
   const vars = useVars();
   const run = useEffectRunner();
-  return (a: ActionData, source: ActionSource, target?: Target, pointCheck?: PointCheck): boolean => {
+  return (a: ActionData, source: ActionSource, target?: Target, pointCheck?: PointCheck, ammoBonuses: number[] = []): boolean => {
+    note("Применено «"+a.name+"»");
     const title = source.label ? `${a.name} (${source.label})` : a.name;
-    const rolls: { label: string; notation: string; check?: boolean; pointCheck?: PointCheck }[] = [];
-    if (a.attack) rolls.push({ label: `${title}: атака`, notation: withModifier(rs.checkDie, source.attackBonus + a.attackMod), check: true });
+    const spell = useSpellBonuses(a, source);
+    const spellAttack = spell ? sheet.mods.spellAttack ?? 0 : 0;
+    const spellSaveDc = spell ? sheet.mods.spellSaveDc ?? 0 : 0;
+    const rolls: { label: string; notation: string; check?: boolean; pointCheck?: PointCheck; attack?: boolean }[] = [];
+    const strikes = a.weaponStrikes ?? 1;
+    for (let strike = 1; a.attack && strike <= strikes; strike++) {
+      rolls.push({ label: `${title}: атака${strikes > 1 ? " " + strike : ""}`, notation: withModifier(rs.checkDie, source.attackBonus + a.attackMod + spellAttack + (ammoBonuses[strike - 1] ?? 0)), check: true, attack: true });
+    }
     if (a.contest) {
       const skill = sheet.skillById[a.contest];
       const difficulty = pointCheck?.difficulty ? `, СЛ ${pointCheck.difficulty}` : "";
       rolls.push({ label: `${title}: ${skill?.name ?? a.contest} (состязание${difficulty})`, notation: withModifier(rs.checkDie, skill?.bonus ?? 0), check: true, pointCheck });
     }
-    const bonus = formulaValue(a.damageBonus, vars) + (a.damage !== "none" ? sheet.mods.damage ?? 0 : 0);
+    const bonus = formulaValue(a.damageBonus, vars) + (a.damage !== "none" ? (sheet.mods.damage ?? 0) + (source.damageBonus ?? 0) : 0);
     const dmg = damageNotation(a, source, bonus);
     if (dmg && isValidDice(dmg)) {
-      if (a.damage === "max") {
-        const base = a.dice.trim() || source.dice;
-        rolls.push({ label: `${title}: урон (максимум)`, notation: String(rollMax(base).total + bonus) });
-      } else {
-        const tags = [a.damage === "half" && "½ каждой цели", a.split && "делится между целями"].filter(Boolean).join(", ");
-        rolls.push({ label: `${title}: урон${tags ? ` (${tags})` : ""}`, notation: dmg });
+      const tags = [a.damage === "max" && "максимум", a.damage === "half" && "½ каждой цели", a.split && "делится между целями"].filter(Boolean).join(", ");
+      const base = a.dice.trim() || source.dice;
+      for (let strike = 1; strike <= strikes; strike++) {
+        const strikeBonus = bonus + (ammoBonuses[strike - 1] ?? 0);
+        const notation = a.damage === "max" && base ? String(rollMax(base).total + strikeBonus) : damageNotation(a, source, strikeBonus);
+        const type = a.damageType ?? source.damageType;
+        rolls.push({ label: `${title}: урон${strikes > 1 ? " " + strike : ""}${type ? ` · ${DAMAGE_TYPES[type]}` : ""}${tags ? ` (${tags})` : ""}`, notation });
       }
     }
     if (rolls.length && a.save) {
       const save = rs.attributes.find((x) => x.id === a.save);
-      if (save) rolls[rolls.length - 1].label += ` → цель: спасбросок ${save.name} СЛ ${formulaValue(a.saveDc, vars)}`;
+      if (save) rolls[rolls.length - 1].label += ` → цель: спасбросок ${save.name} СЛ ${formulaValue(a.saveDc, vars) + spellSaveDc}`;
     }
     for (const r of rolls) {
       const entry = doRoll(r.label, r.notation, { check: r.check, pointCheck: r.pointCheck });
       // крит на атаке или на проверке навыка, который наносит урон: бросок по таблице критов
       if (r.check && (a.attack || a.damage !== "none")) {
-        promptCrit(entry, (source.ranged ?? a.radius > 1.5) ? "ranged" : "melee", c);
+        promptCrit(entry, (source.ranged ?? a.radius > 1.5) ? "ranged" : "melee", c, !!source.label && !!r.attack);
       }
     }
 
     const check = hasCheck(a);
     const now = a.effects.filter((e) => e.when === "always" || (!check && e.when === "success"));
-    const cost = a.mp ?? 0;
-    const hp = formulaValue(a.hpCost, vars);
+    const blessing = channelBlessing(a, c);
+    const cost = blessing ? 0 : a.mp ?? 0;
+    const hp = blessing ? 0 : formulaValue(a.hpCost, vars);
     run((d, host) => {
-      if (cost > 0) setAbilityPoints(d, sheet, getAbilityPoints(d, sheet) - cost);
+      const type = a.resourceType ?? sheet.abilityPointType;
+      if (cost > 0) setClassPoints(d, sheet, type, getClassPoints(d, sheet, type) - cost);
       if (hp > 0) d.hp = Math.max(0, d.hp - hp);
       if (a.cooldown > 0) (d.cooldowns ??= {})[a.id] = (d.turn ?? 0) + a.cooldown;
-      if (a.uses > 0) (d.uses ??= {})[a.id] = (d.uses?.[a.id] ?? 0) + 1;
+      if (blessing) d.buffs = d.buffs?.filter((buff) => buff.id !== blessing.id);
+      else if (a.uses > 0) (d.uses ??= {})[a.id] = (d.uses?.[a.id] ?? 0) + 1;
       scheduleEffects(d, now, a.name, target);
       runEffects(d, rs, host);
     });
@@ -148,6 +195,9 @@ function CostIcons({ cost }: { cost: ActionCost }) {
 }
 
 const KIND_ICONS: Record<Exclude<EffectKind, "condition" | "modifier">, GameIconName> = {
+  revive: "heart-plus", stabilize: "heart-plus", slay: "bleeding-wound",
+  status: "beams-aura",
+  cleanse: "heart-plus",
   exchange: "cycle",
   heal: "heart-plus",
   damage: "bleeding-wound",
@@ -180,7 +230,10 @@ function effectText(e: Effect, rs: ReturnType<typeof useActive>["rs"], vars: Ret
   else if (e.kind === "resource") what = `${key || "ресурс"} ${amount && !amount.startsWith("-") ? "+" : ""}${amount || "?"}`;
   else if (e.kind === "exchange") what = `${caption ? `${caption}: ` : ""}${key || "показатель"} — ${EXCHANGE_MODES[e.mode]} с целью`;
   else what = caption || "заметка";
+  const { combo } = e;
+  const mark = combo && (rs.conditions.find((x) => x.id === combo.mark)?.name ?? combo.mark);
   const when = [
+    combo && `${combo.stack ? "за каждый заряд" : "если есть"} «${mark}» ${combo.on === "self" ? "на себе" : "на цели"}${combo.spend ? ", тратит" : ""}`,
     check && e.when !== "always" && EFFECT_WHEN[e.when],
     e.delay > 0 && `через ${turnsWord(e.delay)}`,
     e.every > 0 && `каждые ${turnsWord(e.every)}${e.times ? ` ×${e.times}` : ""}`,
@@ -189,7 +242,7 @@ function effectText(e: Effect, rs: ReturnType<typeof useActive>["rs"], vars: Ret
   return { what, when };
 }
 
-function EffectPills({ a }: { a: ActionData }) {
+export function EffectPills({ a }: { a: ActionData }) {
   const { rs } = useActive();
   const vars = useVars();
   const check = hasCheck(a);
@@ -212,19 +265,25 @@ function EffectPills({ a }: { a: ActionData }) {
   );
 }
 
-function Chips({ a, source }: { a: ActionData; source: ActionSource }) {
+export function Chips({ a, source, weapon = false }: { a: ActionData; source: ActionSource; weapon?: boolean }) {
   const { c, rs, sheet } = useActive();
   const vars = useVars();
   const chips: string[] = [];
+  const spell = useSpellBonuses(a, source);
+  const attack = a.attackMod + (spell ? sheet.mods.spellAttack ?? 0 : 0);
+  const blessing = channelBlessing(a, c);
   if (a.shape !== "single" || a.radius) chips.push(`Форма: ${ACTION_SHAPES[a.shape]}${a.radius ? `, ${a.radius} ${rs.distanceUnit}` : ""}`);
   if (a.approach) chips.push(`Разбег ≥ ${a.approach} ${rs.distanceUnit}`);
   if (a.speed) chips.push(`Скорость: ${SPEED_COSTS[a.speed]}`);
-  if (a.attack && a.attackMod) chips.push(`Попадание ${formatMod(a.attackMod)}`);
+  if (weapon && a.cost !== "bonus") chips.push("Действие");
+  if (weapon && a.cost !== "action") chips.push("Дополнительное действие");
+  if (blessing) chips.push("Применение от амулета");
+  else if (a.mp) chips.push(`${a.mp} ${a.resourceType ?? sheet.abilityPointType}`);
+  if (a.attack && attack) chips.push(`Попадание ${formatMod(attack)}`);
   if (a.contest) chips.push(`Состязание: ${sheet.skillById[a.contest]?.name ?? a.contest}`);
-  const dmg = damageNotation(a, source, formulaValue(a.damageBonus, vars) + (a.damage !== "none" ? sheet.mods.damage ?? 0 : 0));
+  const dmg = damageNotation(a, source, formulaValue(a.damageBonus, vars) + (a.damage !== "none" ? (sheet.mods.damage ?? 0) + (source.damageBonus ?? 0) : 0));
   if (dmg) chips.push(`Урон: ${a.damage === "max" ? `макс. ${dmg}` : dmg}${a.damage === "half" ? ", ½ каждой" : ""}${a.split ? ", делится" : ""}`);
-  if (a.save) chips.push(`Спасбросок: ${rs.attributes.find((x) => x.id === a.save)?.name ?? a.save}, СЛ ${formulaValue(a.saveDc, vars)}`);
-  if (a.mp) chips.push(`${a.mp} ${sheet.abilityPointType}`);
+  if (a.save) chips.push(`Спасбросок: ${rs.attributes.find((x) => x.id === a.save)?.name ?? a.save}, СЛ ${formulaValue(a.saveDc, vars) + (spell ? sheet.mods.spellSaveDc ?? 0 : 0)}`);
   const hp = formulaValue(a.hpCost, vars);
   if (hp) chips.push(`${hp} HP`);
   if (a.cooldown) chips.push(`Перезарядка: ${turnsWord(a.cooldown)}`);
@@ -241,6 +300,7 @@ function Chips({ a, source }: { a: ActionData; source: ActionSource }) {
 const PRESETS: { label: string; icon: GameIconName; patch: Partial<Effect> }[] = [
   { label: "Состояние", icon: "sparkles", patch: { kind: "condition", duration: 1 } },
   { label: "Бафф", icon: "upgrade", patch: { kind: "modifier", key: "ac", bonus: "2", duration: 3 } },
+  { label: "Из библиотеки", icon: "beams-aura", patch: { kind: "status" } },
   { label: "Дебафф", icon: "arrow-dunk", patch: { kind: "modifier", to: "target", key: "attack", bonus: "-2", duration: 2 } },
   { label: "Лечение", icon: "heart-plus", patch: { kind: "heal", dice: "1d8", bonus: "wis_mod" } },
   { label: "Урон", icon: "bleeding-wound", patch: { kind: "damage", to: "target", dice: "1d6" } },
@@ -257,9 +317,10 @@ function EffectEditor({ e, check, labels, onChange, onDelete, summon }: {
   onDelete: () => void;
   summon?: boolean;
 }) {
+  const library = useLibrary("statuses");
   const { rs } = useActive();
   const set = <K extends keyof Effect>(k: K) => (v: Effect[K]) => onChange((x) => void (x[k] = v));
-  const hasAmount = e.kind !== "condition" && e.kind !== "note" && e.kind !== "exchange";
+  const hasAmount = e.kind === "modifier" || e.kind === "resource" || e.kind === "heal" || e.kind === "damage";
   const exchange = e.kind === "exchange";
   const diceBad = e.dice.trim() !== "" && !isValidDice(e.dice);
   return (
@@ -289,7 +350,7 @@ function EffectEditor({ e, check, labels, onChange, onDelete, summon }: {
             </select>
           </Field>
         )}
-        {e.kind === "condition" && (
+        {(e.kind === "condition" || e.kind === "cleanse") && (
           <Field label="Состояние">
             <select value={e.key} onChange={(ev) => set("key")(ev.target.value)}>
               <option value="">выбери</option>
@@ -297,6 +358,11 @@ function EffectEditor({ e, check, labels, onChange, onDelete, summon }: {
             </select>
           </Field>
         )}
+        {e.kind === "status" && <Field label="Шаблон эффекта"><select value={e.key} onChange={(event) => set("key")(event.target.value)}>
+          <option value="">Выбери эффект</option>
+          {e.key && !library.some(({ id }) => id === e.key) && <option value={e.key}>Запись отсутствует</option>}
+          {library.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
+        </select></Field>}
         {e.kind === "modifier" && (
           <Field label="Показатель">
             <select value={e.key} onChange={(ev) => set("key")(ev.target.value)}>
@@ -331,13 +397,15 @@ function EffectEditor({ e, check, labels, onChange, onDelete, summon }: {
             <TextInput value={e.bonus} placeholder={e.kind === "modifier" ? "2 или -prof" : "wis_mod"} onChange={set("bonus")} />
           </Field>
         </>}
-        <Field label={e.kind === "note" ? "Текст" : e.kind === "damage" ? "Тип урона" : "Подпись"}>
+        {e.kind === "damage" && <DamageTypeField value={e.damageType} set={set("damageType")} />}
+        <Field label={e.kind === "note" ? "Текст" : "Подпись"}>
           <TextInput value={e.text} placeholder={e.kind === "note" ? "Цель теряет голос" : e.kind === "damage" ? "огнём" : "Благословение"} onChange={set("text")} />
         </Field>
         <Field label="Задержка, ходов"><NumInput value={e.delay} min={0} onChange={set("delay")} /></Field>
         <Field label="Повтор каждые N ходов (0 — раз)"><NumInput value={e.every} min={0} onChange={set("every")} /></Field>
         {e.every > 0 && <Field label="Сколько раз (0 — бесконечно)"><NumInput value={e.times} min={0} onChange={set("times")} /></Field>}
         {isLasting(e.kind) && !(exchange && isResource(e.key)) && <Field label={exchange ? "Вернуть через ходов (0 — навсегда)" : "Длится ходов (0 — пока не снимут)"}><NumInput value={e.duration} min={0} onChange={set("duration")} /></Field>}
+        {e.kind === "status" && <Field label="Длится ходов (0 — из шаблона)"><NumInput value={e.duration} min={0} onChange={set("duration")} /></Field>}
       </div>
       <button className="icon-btn effect-delete" title="Убрать эффект" onClick={onDelete}><GameIcon className="btn-icon" name="cancel" /></button>
     </div>
@@ -377,7 +445,56 @@ function EffectsEditor({ a, onChange, summon }: { a: ActionData; onChange: (fn: 
   );
 }
 
-function ActionEditor({ a, source, kind, onChange, summon }: {
+/** Автоматика навыка призыва: условие срабатывания, выбор цели, движение к цели. */
+function SkillAutoEditor({ a, onChange, canMove }: {
+  a: ActionData; onChange: (fn: (x: ActionData) => void) => void; canMove: boolean;
+}) {
+  const auto = skillAuto(a);
+  const set = <K extends keyof SkillAuto>(k: K) => (v: SkillAuto[K]) => onChange((x) => void Object.assign(x, { ...skillAuto(x), [k]: v }));
+  const unit = auto.trigger === "moved" ? "м" : auto.trigger === "healed" ? "HP лечения" : "HP урона";
+  return (
+    <div className="effects-editor">
+      <div className="effects-title">Автоматика</div>
+      <div className="edit-grid">
+        <Field label="Условие активации">
+          <select value={auto.trigger} onChange={(e) => set("trigger")(e.target.value as SkillTrigger)}>
+            {Object.entries(SKILL_TRIGGERS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </Field>
+        {auto.trigger && <>
+          <Field label={`Каждые N ${unit}`}><NumInput value={auto.triggerAmount} min={1} decimal={auto.trigger === "moved"} onChange={set("triggerAmount")} /></Field>
+          <Field label="Цель: какая">
+            <select value={auto.targetPick} onChange={(e) => set("targetPick")(e.target.value as TargetPick)}>
+              {Object.entries(TARGET_PICKS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </Field>
+          <Field label="Цель: чья">
+            <select value={auto.targetSide} onChange={(e) => set("targetSide")(e.target.value as TargetSide)}>
+              {Object.entries(TARGET_SIDES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </Field>
+        </>}
+        {canMove && (
+          <Field label="Перемещение перед навыком">
+            <select value={auto.moveTo} onChange={(e) => set("moveTo")(e.target.value as SkillAuto["moveTo"])}>
+              <option value="">нет</option>
+              {Object.entries(TARGET_SIDES).map(([id, name]) => <option key={id} value={id}>к ближайшей: {name}</option>)}
+            </select>
+          </Field>
+        )}
+      </div>
+      {(auto.trigger || auto.moveTo) && (
+        <p className="muted small">
+          {auto.trigger && "Навык срабатывает сам, без кнопки и без траты хода призыва; мана, HP, перезарядка и заряды списываются как обычно. "}
+          {auto.moveTo && "Перед навыком призыв идёт к ближайшей цели в пределах оставшейся скорости и бьёт её. "}
+          Сторону токена (союзник или враг) мастер ставит на карте.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function ActionEditor({ a, source, kind, onChange, summon }: {
   a: ActionData; source: ActionSource; kind: "technique" | "ability"; onChange: (fn: (x: ActionData) => void) => void;
   summon?: SummonTemplate["kind"];
 }) {
@@ -388,7 +505,7 @@ function ActionEditor({ a, source, kind, onChange, summon }: {
     <div className="action-editor">
       <div className="edit-grid">
         <Field label="Название"><TextInput value={a.name} onChange={set("name")} /></Field>
-        {!summon && <Field label="Стоимость">
+        {!summon && kind === "technique" && <Field label="Стоимость">
           <select value={a.cost} onChange={(e) => set("cost")(e.target.value as ActionCost)}>
             {Object.entries(ACTION_COSTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
@@ -424,6 +541,7 @@ function ActionEditor({ a, source, kind, onChange, summon }: {
             <TextInput value={a.dice} placeholder={source.dice ? `как у оружия (${source.dice})` : "2d6"} onChange={set("dice")} />
           </Field>
           <Field label="Прибавка к урону (формула)"><TextInput value={a.damageBonus} placeholder="str_mod" onChange={set("damageBonus")} /></Field>
+          <DamageTypeField value={a.damageType} set={set("damageType")} />
           <Field label="Урон делится между целями">
             <select value={a.split ? "1" : "0"} onChange={(e) => set("split")(e.target.value === "1")}>
               <option value="0">нет</option>
@@ -451,18 +569,19 @@ function ActionEditor({ a, source, kind, onChange, summon }: {
           <Field label="Заряды до отдыха (0 — без ограничения)"><NumInput value={a.uses} min={0} onChange={set("uses")} /></Field>
         </>}
       </div>
+      {summon && <SkillAutoEditor a={a} onChange={onChange} canMove={summon !== "object"} />}
       <EffectsEditor a={a} onChange={onChange} summon={!!summon} />
       <Field label="Пометка (коротко)"><TextInput value={a.note} onChange={set("note")} /></Field>
     </div>
   );
 }
 
-function newSummonSkill(name: string, object = false): SummonSkill {
+export function newSummonSkill(name: string, object = false): SummonSkill {
   return { ...ACTION_DEFAULTS, id: uid(), name, mp: 0, shape: object ? "circle" : "single", radius: object ? 3 : 1.5,
     attack: !object, dice: "1d6", saveDc: "10" };
 }
 
-function AbilityEditor({ a, source, onChange }: {
+export function AbilityEditor({ a, source, onChange }: {
   a: ActionData; source: ActionSource; onChange: (fn: (x: ActionData) => void) => void;
 }) {
   const { sheet } = useActive();
@@ -558,7 +677,8 @@ function AbilityEditor({ a, source, onChange }: {
   );
 }
 
-export function ActionCard({ action, source, kind, editing, readOnly, onChange, onReset, onDelete }: {
+export function ActionCard({ slot, action, source, kind, editing, readOnly, onChange, onReset, onDelete }: {
+  slot?: {index:number; icon:GameIconName; details:()=>void};
   action: ActionData;
   source: ActionSource;
   kind: "technique" | "ability";
@@ -569,48 +689,136 @@ export function ActionCard({ action, source, kind, editing, readOnly, onChange, 
   onDelete?: () => void;
 }) {
   const use = useAction();
+  const spendAmmo = useWeaponAmmo();
   const outcome = useOutcome();
   const [open, setOpen] = useState(false);
   const [waiting, setWaiting] = useState(false);
-  const [difficulty, setDifficulty] = useState(0);
+  const [ammoBusy, setAmmoBusy] = useState(false);
+  const [ammoError, setAmmoError] = useState("");
+  const [element, setElement] = useState<DamageType>();
+  const [procedureChoice, setProcedureChoice] = useState("");
+  const [procedureMessage, setProcedureMessage] = useState("");
+  const procedure = source.spellId ? spellProcedure(source.spellId) : undefined;
+  const elements = source.spellId ? spellDamageChoices(source.spellId) : undefined;
+  const selectedElement = element && elements?.includes(element) ? element : elements?.[0];
   const a = action;
-  const { c, sheet } = useActive();
+  const { c, sheet, items, rs } = useActive();
   const targets = useExchangeTargets(c.id);
   const [targetId, setTargetId] = useState("");
   const summon = kind === "ability" ? a.summon : undefined;
   const contestAttribute = sheet.skillById[a.contest]?.attribute;
-  const eligible = !summon && contestAttribute && ABILITY_POINTS[sheet.abilityPointType].check === contestAttribute;
+  const eligible = !summon && contestAttribute && pointTypeForCheck(c, contestAttribute);
   const status = useNet((s) => s.status);
   const table = useNet((s) => s.table);
+  const gm = useNet((s) => s.role === "gm");
+  const point = useNet((s) => s.spellPoint?.id === a.id ? s.spellPoint.point : undefined);
+  const battle = useContext(BattleContext);
+  const selectedWeapon = battle && a.weaponStrikes && !source.techniqueWeaponId
+    ? equippedWeapons(items,rs.weaponKinds ?? [],c.weaponKindByItem).find(w=>source.ammoWeaponId ?
+      w.id===source.ammoWeaponId : (w.item?.name ?? w.kind?.name)===source.label) : undefined;
+  const techniqueWeaponId = source.techniqueWeaponId ?? selectedWeapon?.id;
+  const serverCast = status === "online" && (source.serverCast || (battle && !summon && (!a.weaponStrikes || techniqueWeaponId) &&
+    !channelBlessing(a,c) && (kind==="technique" || (!source.spellId && (a.damage!=="none" || a.effects.length>0)))));
+  const zone = procedure?.kind==="zone" || procedure?.kind==="teleport";
+  const costBlocked = battle && ((a.cost!=="bonus" && battle.spent.includes("action")) ||
+    (a.cost!=="action" && battle.spent.includes("bonus")));
+  const hostile = a.attack || !!a.save || !!a.contest || a.damage !== "none" || a.effects.some((e) => e.kind === "damage");
+  const targetedSpell = serverCast && (procedure ? procedure.kind === "message" || procedure.kind === "dispel" ||
+    (procedure.kind === "teleport" && procedure.passenger) || procedure.kind === "guided" : hostile || a.effects.some((e) => e.to === "target"));
+  const spellTargets = targetedSpell ? (table?.tokens ?? []).filter((token) => token.characterId !== c.id && token.id !== source.npcTokenId && !token.hidden && (token.characterId || token.summon || token.enemy || token.resources?.length)) : [];
+  const spellSelf = (!procedure || procedure.kind === "dispel") && !hostile && a.shape === "single" &&
+    !a.effects.some((effect) => ["revive","stabilize","slay"].includes(effect.kind));
+  const spellTarget = targetId && (targetId === "self" ? spellSelf : spellTargets.some((token) => token.id === targetId)) ?
+    targetId : procedure?.kind === "guided" || procedure?.kind === "teleport" ? undefined : (spellSelf ? "self" : spellTargets[0]?.id);
   const needsTarget = !summon && a.effects.some((e) => e.kind === "exchange");
+  const namedTarget = !!a.resourceType && a.effects.some((e) => e.to === "target");
   const target = targets.find((t) => t.id === targetId) ?? targets[0];
-  const actionBlocked = useBlocked(a);
-  const blocked = actionBlocked ?? (summon && (
+  const actionBlocked = useBlocked(a) ?? (source.spellId && (sheet.mods.spellBlocked ?? 0) > 0
+    ? "Персонаж сейчас не может сотворить заклинание" : null);
+  const procedureBlocked = procedure && (status !== "online" ? "Для применения нужен игровой стол." :
+    procedure.kind === "guided" && !gm ? "Требуется решение мастера на листе заклинателя." :
+    (procedure.kind === "zone" || procedure.kind === "teleport") && !point ? "Выбери точку на карте." :
+    (procedure.kind === "guided" || procedure.kind === "message") && !procedureMessage.trim() ? "Заполни текст." :
+    procedure.kind === "dispel" && !procedureChoice.trim() ? "Укажи название снимаемого эффекта." : null);
+  const blocked = actionBlocked ?? (costBlocked ? "Ресурс хода уже потрачен" : null) ?? (battle && zone ? null : procedureBlocked) ?? (summon && (
     status !== "online" ? "Подключись к мастеру." :
     !c.turn ? "Начни бой." :
-    !table?.tokens.some((token) => token.characterId === c.id) ? "Поставь токен владельца на стол." :
+    !source.npcTokenId && !table?.tokens.some((token) => token.characterId === c.id) ? "Поставь токен владельца на стол." :
     summon.kind === "object" && summon.interval > summon.duration ? "Проверь интервал и срок жизни." : null
   ));
   const showEditor = editing && open;
   const labels = outcomeLabels(a);
   const resolve = (success: boolean) => {
-    outcome(a, success, needsTarget ? target : undefined);
+    outcome(a, success, needsTarget || namedTarget ? target : undefined);
     setWaiting(false);
   };
-  const useCard = () => {
+  const useCard = async (input?:MagicItemUseInput) => {
+    if (serverCast) {
+      setAmmoBusy(true);
+      setAmmoError("");
+      useNet.setState({ inventoryError: "" });
+      try {
+        if (!await flushCampaignSheet(c.id) || !useNet.getState().send({ type: "spell:cast", characterId: c.id, npcTokenId: source.npcTokenId,
+          abilityId: a.id, techniqueWeaponId, targetId: targetedSpell ? spellTarget : undefined, castLevel: source.castLevel,
+          damageType: selectedElement, point, choice: procedureChoice || undefined, message: procedureMessage || undefined, ...input })) useNet.setState({inventoryError:"Нет связи с сервером"});
+      } finally {
+        setAmmoBusy(false);
+      }
+      return;
+    }
     if (!summon) {
-      const pointCheck = eligible ? { attribute: contestAttribute, difficulty: difficulty || undefined } : undefined;
-      return setWaiting(use(a, source, needsTarget ? target : undefined, pointCheck));
+      const pointCheck = eligible ? { attribute: contestAttribute } : undefined;
+      let ammo: number[] = [];
+      if (source.ammoWeaponId && (a.attack || a.damage !== "none")) {
+        setAmmoBusy(true);
+        setAmmoError("");
+        const result = await spendAmmo(source.ammoWeaponId, a.weaponStrikes ?? 1);
+        setAmmoBusy(false);
+        if (typeof result === "string") return setAmmoError(result);
+        ammo = result;
+      }
+      if (battle) {
+        if (a.cost!=="bonus") battle.spend("action");
+        if (a.cost!=="action") battle.spend("bonus");
+      }
+      return setWaiting(use(a, source, needsTarget || namedTarget ? target : undefined, pointCheck, ammo));
     }
     const existing = summon.kind === "familiar" ? table?.tokens.find((token) =>
       token.summon?.kind === "familiar" && token.summon.ownerCharacterId === c.id) : undefined;
     if (existing && !window.confirm(`Заменить фамильяра «${existing.name}»?`)) return;
     useNet.setState({ summonPlacement: { characterId: c.id, abilityId: a.id, name: summon.name, range: summon.range, replaceId: existing?.id } });
   };
+  const activate = () => {
+    if (slot  && (readOnly || procedureBlocked && !zone || elements || summon && !source.npcTokenId || !serverCast || procedure?.kind==="guided" || procedure?.kind==="teleport" && procedure.passenger)) return slot.details();
+    if (!battle || !serverCast || (!targetedSpell && !zone) || procedure?.kind==="guided") return void useCard();
+    const shape = zone ? "circle" : ({single:"one",arc:"cone",circle:"circle",line:"line",frontBack:"frontBack"} as const)[a.shape];
+    if (!zone && shape==="circle" && !a.castRange) return void useCard();
+    battle.aim({name:a.name,shape,self:spellSelf,
+      range:procedure?.kind==="teleport" ? procedure.range : a.castRange || (a.shape==="single" && (source.range ?? selectedWeapon?.kind?.range)) || a.radius || source.range || (zone ? 18 : 1.5),
+      radius:procedure?.kind==="zone" ? procedure.radius : !zone && shape==="circle" ? a.radius : undefined,
+      fire:input=>void useCard({...input,...(input.point && !zone ? {targetId:undefined} : {})})});
+  };
+  if (slot) {
+    const cd = (c.cooldowns?.[a.id] ?? 0)-(c.turn ?? 0);
+    const cost = a.cost==="both" ? "Оба действия" : a.cost==="bonus" ? "Доп. действие" : "Действие";
+    const range = procedure?.kind==="teleport" ? procedure.range : a.castRange || source.range || a.radius;
+    const info = [cost,a.mp && a.mp+" "+(a.resourceType ?? sheet.abilityPointType),
+      range && range+" м",a.shape!=="single" && ACTION_SHAPES[a.shape],a.damage!=="none" && a.dice && "Урон "+a.dice,
+      a.uses>0 && "Заряды "+Math.max(0,a.uses-(c.uses?.[a.id] ?? 0))+"/"+a.uses].filter(Boolean).join(" / ");
+    return <button className="battle-slot" data-slot={slot.index} data-kind={slot.icon}
+        aria-disabled={!!actionBlocked || !!costBlocked || ammoBusy}
+        aria-label={slot.index+" "+a.name} aria-description={blocked || info}
+        data-tip={[a.name,info,blocked || a.note?.slice(0,140)].filter(Boolean).join("\n")}
+        onClick={()=>actionBlocked || costBlocked ? slot.details() : !ammoBusy && activate()}>
+      <GameIcon name={slot.icon}/><kbd>{slot.index}</kbd>
+      {cd>0 ? <strong>{cd}</strong> : !!a.mp && <em>{a.mp}</em>}
+      <span>{a.name}</span>
+    </button>;
+  }
   return (
     <div className="action-card">
       <div className="action-head">
-        <CostIcons cost={a.cost} />
+        {kind === "technique" && <CostIcons cost={a.cost} />}
         <b className="action-name">{a.name || "Без названия"}</b>
         {editing && onChange && (
           <button className={"btn action-tune" + (open ? " active" : "")} aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -618,27 +826,34 @@ export function ActionCard({ action, source, kind, editing, readOnly, onChange, 
           </button>
         )}
         {!readOnly && (
-          <button className="btn action-use" disabled={!!blocked} title={blocked ?? "Использовать: бросить кости и запустить эффекты"}
-            onClick={useCard}>
-            <GameIcon className="btn-icon" name={blocked?.startsWith("Перезарядка") ? "sands-of-time" : "dice-twenty-faces-twenty"} /> {summon?.kind === "object" ? "Поставить" : summon ? "Призвать" : "Использовать"}
+          <button className="btn action-use" disabled={!!blocked || ammoBusy} title={blocked ?? "Использовать: бросить кости и запустить эффекты"}
+            onClick={activate}>
+            <GameIcon className="btn-icon" name={blocked?.startsWith("Перезарядка") ? "sands-of-time" : "dice-twenty-faces-twenty"} /> {battle && serverCast && (targetedSpell || zone) ? "Прицелиться" : summon?.kind === "object" ? "Поставить" : summon ? "Призвать" : "Использовать"}
           </button>
         )}
       </div>
+      {ammoError && <p className="small" role="alert">{ammoError}</p>}
+      {battle && blocked && <div className="muted small">{blocked}</div>}
+      {!readOnly && serverCast && !(battle && zone) && procedure && (procedure.kind !== "guided" || gm) &&
+        <SpellProcedureFields procedure={procedure} id={a.id} name={a.name} choice={procedureChoice} message={procedureMessage}
+          setChoice={setProcedureChoice} setMessage={setProcedureMessage} />}
+      {!readOnly && serverCast && elements && <Field label="Тип урона"><select value={selectedElement} onChange={(event) => setElement(damageType(event.target.value))}>
+        {elements.map((id) => <option key={id} value={id}>{DAMAGE_TYPES[id]}</option>)}
+      </select></Field>}
+      {(!battle || procedure?.kind==="teleport" || procedure?.kind==="guided") && targetedSpell && (procedure || a.shape !== "circle" || a.castRange) && <Field label={procedure?.kind === "teleport" ? "Пассажир" : a.shape === "circle" ? "Центр области" : "Цель заклинания"}><select value={spellTarget ?? ""} onChange={(event) => setTargetId(event.target.value)}>
+        {(!spellTarget || procedure?.kind === "guided" || procedure?.kind === "teleport") && <option value="">{procedure?.kind === "teleport" ? "Без пассажира" : procedure?.kind === "guided" ? "На заклинателя" : "Нет цели на столе"}</option>}
+        {spellSelf && <option value="self">На себя</option>}
+        {spellTargets.map((token) => <option key={token.id} value={token.id}>{token.name}</option>)}
+      </select></Field>}
       {!summon && <EffectPills a={a} />}
-      {!readOnly && eligible && (
-        <label className="check-difficulty">
-          <span>Сложность состязания (0 — без СЛ)</span>
-          <NumInput value={difficulty} min={0} onChange={(v) => setDifficulty(Math.trunc(v))} />
-        </label>
-      )}
-      {needsTarget && !readOnly && (
+      {!serverCast && (needsTarget || (namedTarget && targets.length > 0)) && !readOnly && (
         <div className="action-target">
           <GameIcon className="btn-icon" name="cycle" />
           {targets.length === 0 ? (
             <span className="muted small">Для обмена нужна цель: токен на столе мастера, привязанный к анкете.</span>
           ) : (
             <label>
-              Цель обмена:{" "}
+              {needsTarget ? "Цель обмена" : "Цель"}{" "}
               <select value={target?.id ?? ""} onChange={(e) => setTargetId(e.target.value)}>
                 {targets.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
@@ -646,7 +861,7 @@ export function ActionCard({ action, source, kind, editing, readOnly, onChange, 
           )}
         </div>
       )}
-      {summon ? <p className="muted small">{summon.name} · {summon.hp} HP · {summon.kind === "object" ? `интервал: ${turnsWord(summon.interval)}` : `${summon.mp} маны · ${summon.skills.length}/3 навыка`}{a.mp ? ` · призыв: ${a.mp} ${sheet.abilityPointType}` : ""}</p> : <Chips a={a} source={source} />}
+      {summon ? <p className="muted small">{summon.name} · {summon.hp} HP · {summon.kind === "object" ? `интервал: ${turnsWord(summon.interval)}` : `${summon.mp} маны · ${summon.skills.length}/3 навыка`}{a.mp ? ` · призыв: ${a.mp} ${a.resourceType ?? sheet.abilityPointType}` : ""}</p> : <Chips a={a} source={source} weapon={kind === "technique"} />}
       {!summon && waiting && (
         <div className="action-outcome">
           <span>Чем кончилось?</span>

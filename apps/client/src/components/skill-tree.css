@@ -1,0 +1,284 @@
+/* Hallmark · shape: app screen · theme: custom, existing sheet · signature: a branching map of purchasable skills */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · keep the point count and purchase control beside the map */
+:root {
+  --tree-fighter: var(--gold);
+  --tree-red: #eb776f;
+  --tree-rose: #e286ae;
+  --tree-blue: #78b6ee;
+  --tree-green: #7fc98c;
+  --tree-cream: #eadcb5;
+  --tree-copper: #d89767;
+  --tree-violet: #aa91e5;
+  --tree-teal: #70d0c6;
+  --tree-amber: #ecae65;
+  --tree-steel: #a2adc9;
+  --tree-sage: #a2bd77;
+  --tree-magenta: #db8fe5;
+  --tree-surface: var(--inv-bg);
+  --tree-edge: var(--inv-line);
+  --tree-guide: var(--line);
+  --tree-grid: color-mix(in srgb, var(--tree-guide) 28%, transparent);
+  --tree-focus: var(--accent);
+}
+
+html, body { overflow-x: clip; }
+
+.skill-tree { min-width: 0; container-type: inline-size; }
+.tree-tabs, .tree-toolbar, .class-actions-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem 1rem;
+}
+.class-actions-list { display: grid; gap: .8rem; }
+.class-actions-head .num-input { max-width: 4rem; }
+
+.tree-tabs [aria-pressed="true"] { border-color: var(--tree-focus); background: var(--chip); }
+
+.tree-board {
+  --tree-frame-color: var(--tree-fighter);
+  --tree-available-color: color-mix(in srgb, var(--tree-frame-color) 65%, var(--muted));
+  -webkit-user-select: none;
+  user-select: none;
+  width: 100%;
+  max-width: 96rem;
+  margin-inline: auto;
+  border: 1px solid var(--tree-edge);
+  border-radius: var(--radius);
+  background: var(--tree-surface);
+}
+.tree-board[data-palette="red"] { --tree-frame-color: var(--tree-red); }
+.tree-board[data-palette="rose"] { --tree-frame-color: var(--tree-rose); }
+.tree-board[data-palette="blue"] { --tree-frame-color: var(--tree-blue); }
+.tree-board[data-palette="green"] { --tree-frame-color: var(--tree-green); }
+.tree-board[data-palette="cream"] { --tree-frame-color: var(--tree-cream); }
+.tree-board[data-palette="copper"] { --tree-frame-color: var(--tree-copper); }
+.tree-board[data-palette="violet"] { --tree-frame-color: var(--tree-violet); }
+.tree-board[data-palette="teal"] { --tree-frame-color: var(--tree-teal); }
+.tree-board[data-palette="amber"] { --tree-frame-color: var(--tree-amber); }
+.tree-board[data-palette="steel"] { --tree-frame-color: var(--tree-steel); }
+.tree-board[data-palette="sage"] { --tree-frame-color: var(--tree-sage); }
+.tree-board[data-palette="magenta"] { --tree-frame-color: var(--tree-magenta); }
+
+.tree-toolbar {
+  padding: .75rem .9rem;
+  border-bottom: 1px solid var(--tree-guide);
+  background: var(--bg-2);
+}
+
+.tree-toolbar h3 { font-size: 1rem; min-width: 0; overflow-wrap: break-word; text-wrap: balance; }
+.tree-points { color: var(--muted); font-size: .85rem; }
+.tree-points strong { color: var(--tree-fighter); margin-inline-start: .25rem; font-variant-numeric: tabular-nums; }
+
+.tree-search { position: relative; margin-inline-start: auto; width: min(100%, 15rem); z-index: 2; }
+.tree-search input {
+  -webkit-user-select: text;
+  user-select: text;
+  width: 100%;
+  min-height: 2.5rem;
+  padding-inline: .65rem;
+  border: 1px solid var(--tree-guide);
+  border-radius: var(--radius);
+  background: var(--tree-surface);
+}
+.tree-search input::placeholder { color: var(--muted); }
+.tree-search-results {
+  position: absolute;
+  inset: calc(100% + .2rem) 0 auto;
+  border: 1px solid var(--tree-guide);
+  background: var(--panel);
+  border-radius: var(--radius);
+}
+.tree-search-results button { display: grid; width: 100%; min-height: 2.75rem; text-align: start; border: 0; padding: .35rem .65rem; background: transparent; }
+.tree-search-results small { color: var(--muted); }
+.tree-search-results p { margin: .5rem .65rem; }
+
+.tree-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem);
+  grid-template-areas: "map details";
+}
+
+.tree-map {
+  grid-area: map;
+  position: relative;
+  background: var(--tree-surface);
+  min-width: 0;
+}
+
+.tree-viewport {
+  position: relative;
+  height: clamp(24rem, 64vh, 45rem);
+  overflow: clip;
+  cursor: grab;
+  touch-action: none;
+  background-image: linear-gradient(var(--tree-grid) 1px, transparent 1px), linear-gradient(90deg, var(--tree-grid) 1px, transparent 1px);
+  background-size: 2rem 2rem;
+  background-position: center;
+}
+
+.tree-viewport[data-dragging="true"] { cursor: grabbing; }
+.tree-viewport:focus-visible { outline-offset: -3px; }
+.tree-world { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; }
+.tree-mark {
+  position: absolute;
+  inset: -6.5rem auto auto -6.5rem;
+  width: 13rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--tree-guide);
+  border-radius: 50%;
+  box-shadow: 0 0 0 .75rem var(--tree-surface), 0 0 0 calc(.75rem + 1px) var(--tree-edge);
+  pointer-events: none;
+}
+
+.tree-link {
+  position: absolute;
+  height: 2px;
+  transform-origin: left center;
+  background: var(--tree-guide);
+  pointer-events: none;
+}
+.tree-link[data-active="true"] { background: var(--tree-fighter); }
+.tree-link[data-route="true"] { background: var(--tree-focus); }
+
+.tree-heading {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 15rem;
+  padding: .22rem .4rem;
+  background: var(--tree-surface);
+  color: var(--muted);
+  text-align: center;
+  font-size: .88rem;
+  pointer-events: none;
+}
+
+.tree-heading[data-sector="true"] { font-size: 1.32rem; font-weight: 600; color: var(--text); }
+
+.tree-origin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  color: var(--tree-frame-color);
+}
+.tree-origin .tree-frame { width: 5.35rem; }
+
+.tree-node {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  transform: translate(-50%, -1.65rem);
+  padding: 0;
+  width: 7.6rem;
+  min-height: 3.3rem;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: .84rem;
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.tree-node-name {
+  color: inherit;
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius);
+  padding: .11rem .24rem;
+  background: var(--tree-surface);
+}
+
+.tree-frame {
+  width: 3.3rem;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  border-radius: 50%;
+  background: var(--bg-2);
+  color: var(--tree-frame-color);
+}
+
+.tree-frame::before, .tree-frame::after { content: ""; position: absolute; inset: 0; }
+.tree-frame::before { background: var(--tree-frame-image) center / contain no-repeat; filter: grayscale(1); }
+.tree-frame::after { background: currentColor; mask: var(--tree-frame-image) center / contain no-repeat; mix-blend-mode: multiply; }
+.tree-frame svg { width: 49%; height: 49%; position: relative; z-index: 1; }
+
+.tree-node[data-state="Закрыт"] .tree-frame { color: var(--muted); }
+.tree-node[data-state="Доступен"] .tree-frame { color: var(--tree-available-color); background: var(--chip); }
+.tree-node[data-state="Изучен"] { color: var(--text); }
+.tree-node[data-state="Изучен"] .tree-frame { background: var(--panel-2); box-shadow: 0 0 0 1px var(--tree-frame-color); }
+.tree-node[data-capstone="true"] .tree-frame { outline: 1px solid var(--tree-guide); outline-offset: 3px; }
+.tree-node[aria-pressed="true"] { z-index: 1; color: var(--text); }
+.tree-node[aria-pressed="true"] .tree-frame { outline: 2px solid var(--tree-focus); outline-offset: 3px; }
+.tree-world[data-overview="true"] .tree-node:not([aria-pressed="true"]) .tree-node-name { visibility: hidden; }
+
+.tree-zoom {
+  position: absolute;
+  bottom: .65rem;
+  left: .65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  padding: .2rem;
+  border-radius: var(--radius);
+  background: var(--tree-surface);
+}
+.tree-zoom button { min-width: 2.75rem; min-height: 2.75rem; }
+
+.tree-details {
+  grid-area: details;
+  min-width: 0;
+  border-inline-start: 1px solid var(--tree-guide);
+  background: var(--bg-2);
+  padding: 1rem;
+}
+
+.tree-detail-frame { display: flex; align-items: center; gap: .7rem; }
+.tree-detail-frame .tree-frame { flex: none; }
+.tree-detail-frame span:not(.tree-frame) { color: var(--muted); font-size: .8rem; }
+.tree-details h3 { font-size: 1rem; overflow-wrap: break-word; text-wrap: balance; }
+.tree-details p { margin-block: .65rem; line-height: 1.42; }
+.tree-rp { color: var(--tree-fighter); font-variant-numeric: tabular-nums; }
+.tree-distance { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tree-distance strong { color: var(--tree-focus); }
+.tree-learned { color: var(--tree-fighter); }
+.tree-details button { min-height: 2.75rem; }
+
+.character-create { width: min(44rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow: auto; }
+.character-create::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent); }
+.character-create fieldset { min-width: 0; margin-block: .65rem; }
+.starter-skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem .6rem; }
+.starter-skills label { display: flex; gap: .45rem; align-items: center; min-height: 2.75rem; }
+.character-create button, .tree-tabs button { min-height: 2.75rem; }
+.character-create :focus-visible, .skill-tree :focus-visible:not(.tree-node) { outline: 2px solid var(--tree-focus); outline-offset: 2px; }
+.tree-node:focus-visible { outline: none; }
+.tree-node:focus-visible .tree-frame { outline: 2px solid var(--tree-focus); outline-offset: 3px; }
+.character-create button:disabled, .skill-tree button:disabled { opacity: .55; cursor: not-allowed; }
+.character-create button:active:not(:disabled), .skill-tree button:active:not(:disabled, .tree-node) { background-color: var(--chip-hover); }
+.class-level-row { gap: .55rem; margin-block: .45rem; align-items: center; flex-wrap: wrap; }
+
+@media (hover: hover) {
+  .tree-node:hover .tree-frame { outline: 1px solid var(--tree-focus); outline-offset: 3px; }
+  .tree-search-results button:hover { background: var(--chip); }
+}
+
+@container (max-width: 43rem) {
+  .tree-stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "details"; }
+  .tree-details { border-inline-start: 0; border-block-start: 1px solid var(--tree-guide); }
+}
+
+@container (max-width: 28rem) {
+  .tree-viewport { height: 23rem; }
+  .tree-toolbar { gap: .4rem .65rem; }
+  .tree-search { width: 100%; }
+}
+
+@media (max-width: 380px) {
+  .starter-skills { grid-template-columns: minmax(0, 1fr); }
+}

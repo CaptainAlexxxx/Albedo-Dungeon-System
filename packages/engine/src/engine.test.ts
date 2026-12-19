@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { applyRace, cleanLoreEntry, raceInSync, type Race } from "./lore.ts";
 import { evaluate, FormulaError } from "./expr.ts";
 import { parseDice, roll, rollMax } from "./dice.ts";
 import { defaultRuleset } from "./ruleset.ts";
@@ -6,11 +7,15 @@ import { applyRest, applyXp, characterFeatureEntries, computeSheet, configureCla
 import { applyDamage, awardDodge, getAbilityPoints, setAbilityPoints, suggestPointAward } from "./abilityPoints.ts";
 import { equippedWeapons, normalizeAction, TECHNIQUES, WEAPON_KINDS, weaponTechniques, type ActionSpec } from "./actions.ts";
 import { createStatus } from "./statuses.ts";
+import { applyLibraryStatus, cleanLibraryStatus, DEFAULT_COMBAT_STATUSES, DEFAULT_LIBRARY_STATUSES, newLibraryStatus, statusCategory, syncLibraryStatuses } from "./statusLibrary.ts";
+import { normalizeStatus } from "./statuses.ts";
+import { cleanLibraryItem, itemFromLibrary, newLibraryItem, syncLibraryItems } from "./itemLibrary.ts";
+import { cleanLibrarySkill, newLibrarySkill, skillCategory, syncLibrarySkills, takeLibrarySkill } from "./skillLibrary.ts";
 import { applyExchangeResult, clearEffects, createEffect, exchangeOnTarget, nextTurn, releaseBuff, runEffects, scheduleEffects, type EffectHost, type ExchangeRequest } from "./effects.ts";
 import {
   arrangeInventory, canPlace, changeInventory, firstPosition, INVENTORY_HEIGHT as H, INVENTORY_WIDTH as W, itemSize,
   rearrangePlayerInventory, slotOccupant, warehouseHeight,
-} from "./inventory.ts";
+} from "./inventoryRuntime.ts";
 
 describe("формулы", () => {
   it("арифметика и приоритеты", () => {
@@ -374,6 +379,37 @@ describe("перевес", () => {
     changeInventory(bag, [], { kind: "saveNote", item: { id: "n", name: "Мешок", qty: 2, description: "", weight: 1.5 } });
     expect(bag[0].weight).toBe(1.5);
   });
+
+  it("снятие перевеса убирает штраф для текущего груза", () => {
+    const c = createCharacter(defaultRuleset);
+    c.attributes.str = 10;
+    c.attributes.dex = 12;
+    const heavy = [rock(60)];
+    const { overweight } = computeSheet(c, defaultRuleset, heavy).automaticEffectSources;
+    expect(overweight).toBeDefined();
+    c.dismissedAutomaticEffects = { overweight };
+
+    const dismissed = computeSheet(c, defaultRuleset, heavy);
+    expect(dismissed.load).toMatchObject({ over: 10, penalty: 0 });
+    expect(dismissed.attributeById.dex.value).toBe(12);
+    expect(dismissed.automaticEffectSources.overweight).toBeUndefined();
+    expect(computeSheet(c, defaultRuleset, [rock(61)]).load.penalty).toBe(3);
+  });
+});
+
+it("снятие состояния от экипировки учитывает текущие источники", () => {
+  const c = createCharacter(defaultRuleset);
+  const effect = { ...newLibraryStatus(), conditions: ["prone"] };
+  const rs = { ...defaultRuleset, libraryStatus: (id: string) => id === effect.id ? effect : undefined };
+  const armor: Item = { id: "armor", name: "Доспех", description: "", qty: 1, slot: "torso", equipStatusIds: [effect.id] };
+  const before = computeSheet(c, rs, [armor]);
+  expect(before.conditions).toContain("prone");
+  c.dismissedAutomaticEffects = { prone: before.automaticEffectSources.prone };
+  expect(computeSheet(c, rs, [armor]).conditions).not.toContain("prone");
+  expect(computeSheet(c, rs, [{ ...armor, id: "other-armor" }]).conditions).toContain("prone");
+
+  c.conditions = ["prone"];
+  expect(computeSheet(c, rs, [armor]).conditions).toContain("prone");
 });
 
 describe("особенности персонажа", () => {
@@ -614,5 +650,220 @@ describe("таблицы критов", () => {
     expect(critOutcome("hit", "melee", 13).title).toBe("Потеря брони!");
     expect(critOutcome("hit", "ranged", 13).title).toBe("Сбит с ног!");
     expect(critOutcome("miss", "ranged", 15).title).toBe("Дружественный выстрел!");
+  });
+});
+
+describe("расы из редактора", () => {
+  it("раса даёт лист: характеристики, навыки, запасы и способности", () => {
+    const rs = defaultRuleset;
+    const race = cleanLoreEntry({
+      kind: "race", id: "r1", name: "Миколиты",
+      stats: { Сила: -2, int: 2 },
+      base: { hp: 7, mp: 3, speed: 2, carry: 4 },
+      extraSkills: [{ id: "x", skillId: "deception", value: 2 }],
+      abilities: [{ id: "fog", name: "Туман хаоса", cost: 3, dice: "1d6", description: "Туман" }],
+    }) as Race;
+    expect(race.stats).toEqual({ str: -2, int: 2 });
+    expect(race.abilities[0].racePoints).toBe(3);
+    expect(race.abilities[0].dice).toBe("1d6");
+    const c = createCharacter(rs);
+    const before = computeSheet(c, rs);
+    applyRace(c, race);
+    const after = computeSheet(c, rs);
+    expect(after.attributeById.str.value).toBe(before.attributeById.str.value - 2);
+    expect(after.skillById.deception.bonus).toBe(before.skillById.deception.bonus + 2 + (after.attributeById.cha.mod - before.attributeById.cha.mod));
+    expect(after.maxHp).toBe(computeSheet({ ...c, origin: { ...c.origin, race: { ...c.origin!.race!, base: { hp: 0, mp: 3, speed: 2, carry: 4 } } } }, rs).maxHp + 7);
+    expect(after.plain?.maxHp).toBe(before.maxHp);
+    expect(after.modSources["attr:str"]).toEqual([{ label: "От расы", value: -2 }]);
+    expect(c.abilities.map((a) => [a.id, a.raceId])).toEqual([["race:r1:fog", "r1"]]);
+    expect(raceInSync(c, race)).toBe(true);
+    applyRace(c, undefined);
+    expect(c.abilities).toEqual([]);
+    expect(computeSheet(c, rs).maxHp).toBe(before.maxHp);
+  });
+});
+
+describe("библиотека навыков", () => {
+  it("лист берёт копию, правки мастера доезжают, убранный навык остаётся", () => {
+    const c = createCharacter(defaultRuleset);
+    const skill = { ...newLibrarySkill(), name: "Огненный шар", dice: "3d6", damage: "normal" as const, updatedAt: 1 };
+    const copy = takeLibrarySkill(c, skill);
+    expect(copy.id).not.toBe(skill.id);
+    expect(copy).toMatchObject({ libraryId: skill.id, libraryAt: 1, name: "Огненный шар", dice: "3d6" });
+    expect("description" in copy).toBe(false);
+
+    const edited = { ...skill, dice: "4d6", updatedAt: 2 };
+    expect(syncLibrarySkills(c, [edited])).toBe(true);
+    expect(c.abilities[0]).toMatchObject({ id: copy.id, dice: "4d6", libraryAt: 2 });
+    expect(syncLibrarySkills(c, [edited])).toBe(false);
+    expect(syncLibrarySkills(c, [])).toBe(false);
+    expect(c.abilities).toHaveLength(1);
+  });
+
+  it("сервер чистит навык и проставляет разряд", () => {
+    const clean = cleanLibrarySkill({ id: "s1", name: "  ", mp: 5000, icon: "<svg>", raceId: "r", libraryId: "x", attack: true });
+    expect(clean).toMatchObject({ id: "s1", name: "Без названия", mp: 999, icon: undefined, description: "" });
+    expect(clean && "raceId" in clean).toBe(false);
+    expect(clean && "libraryId" in clean).toBe(false);
+    expect(skillCategory(clean!)).toBe("attack");
+    expect(cleanLibrarySkill("nope")).toBeNull();
+    expect(skillCategory(newLibrarySkill())).toBe("utility");
+  });
+});
+
+describe("библиотека эффектов", () => {
+  it("активный и экипированный шаблоны читаются из библиотеки и действуют независимо", () => {
+    const c = createCharacter(defaultRuleset);
+    const base = computeSheet(c, defaultRuleset).armorClass;
+    const status = { ...DEFAULT_COMBAT_STATUSES.find(({ id }) => id === "combat-shield-of-faith")!,
+      mods: [{ id: "tested-ac", key: "ac", value: 4 }] };
+    const rules = { ...defaultRuleset, libraryStatus: (id: string) => id === status.id ? status : undefined };
+    const item = { id: "charm", name: "Талисман", description: "", qty: 1, type: "equipment" as const,
+      slot: "accessory" as const, equipStatusIds: [status.id] };
+    c.inventory = [item];
+    const host = { note: () => {}, roll: () => 0 };
+    scheduleEffects(c, [createEffect({ kind: "status", key: status.id, duration: 2 })], "Оберег", undefined);
+    runEffects(c, rules, host);
+    expect(computeSheet(c, rules).armorClass).toBe(base + 8);
+    expect(c.statusEffects?.[0]).toMatchObject({ libraryId: status.id, until: 2 });
+    c.inventory = [];
+    expect(computeSheet(c, rules).armorClass).toBe(base + 4);
+    nextTurn(c, rules, host);
+    nextTurn(c, rules, host);
+    expect(computeSheet(c, rules).armorClass).toBe(base);
+  });
+  it("готовые шаблоны применяют сопротивление огню и три тика типизированного урона", () => {
+    const c = createCharacter(defaultRuleset);
+    const hp = c.hp;
+    applyLibraryStatus(c, DEFAULT_COMBAT_STATUSES.find(({ id }) => id === "combat-damage-resistance-fire")!);
+    applyLibraryStatus(c, DEFAULT_COMBAT_STATUSES.find(({ id }) => id === "combat-ongoing-fire")!);
+    const host = { roll: () => 5, note: () => {} };
+    for (let i = 0; i < 4; i++) nextTurn(c, defaultRuleset, host);
+    expect(c.hp).toBe(hp - 6);
+    expect(c.statusEffects).toHaveLength(1);
+    expect(statusCategory(DEFAULT_COMBAT_STATUSES.find(({ id }) => id === "combat-damage-vulnerability-fire")!)).toBe("debuff");
+  });
+  it("наложение задаёт срок, повтор продлевает, правки мастера не трогают срок", () => {
+    const c = createCharacter(defaultRuleset);
+    c.turn = 4;
+    const lib = { ...newLibraryStatus(), name: "Благословение", mods: [{ id: "m1", key: "attack", value: 2 }], duration: 3, updatedAt: 1 };
+    const s = applyLibraryStatus(c, lib);
+    expect(s).toMatchObject({ name: "Благословение", until: 7, libraryId: lib.id, libraryAt: 1 });
+    expect(statusCategory(lib)).toBe("buff");
+
+    c.turn = 6;
+    c.statusEffects![0].off = true;
+    applyLibraryStatus(c, lib);
+    expect(c.statusEffects).toHaveLength(1);
+    expect(c.statusEffects![0]).toMatchObject({ until: 9 });
+    expect(c.statusEffects![0].off).toBeUndefined();
+
+    const edited = { ...lib, mods: [{ id: "m1", key: "attack", value: -1 }], duration: 10, updatedAt: 2 };
+    expect(syncLibraryStatuses(c, [edited])).toBe(true);
+    expect(c.statusEffects![0]).toMatchObject({ until: 9, libraryAt: 2, mods: [{ key: "attack", value: -1 }] });
+    expect(syncLibraryStatuses(c, [edited])).toBe(false);
+    expect(statusCategory(edited)).toBe("debuff");
+  });
+
+  it("сервер чистит заготовку", () => {
+    const clean = cleanLibraryStatus({ id: "x", name: "", duration: -4, icon: "Bad Icon", mods: [{ key: "ac", value: 5000 }], conditions: ["prone", 3] });
+    expect(clean).toMatchObject({ id: "x", name: "Без названия", duration: 0, conditions: ["prone"] });
+    expect(clean?.mods[0].value).toBe(999);
+    expect(clean && "icon" in clean).toBe(false);
+    expect(cleanLibraryStatus([])).toBeNull();
+  });
+});
+
+describe("«Открыт» и «Горит» стали эффектами", () => {
+  it("в правилах их больше нет, библиотека начинается с них", () => {
+    expect(defaultRuleset.conditions.map((x) => x.id)).not.toContain("ac_down");
+    expect(defaultRuleset.conditions.map((x) => x.id)).not.toContain("burning");
+    const [open, burn] = DEFAULT_LIBRARY_STATUSES;
+    expect(open).toMatchObject({ name: "Открыт", duration: 1, mods: [{ key: "ac", value: -2 }] });
+    expect(burn).toMatchObject({ name: "Горит", damage: { dice: "1d6", text: "огнём" } });
+    expect(statusCategory(open)).toBe("debuff");
+    expect(statusCategory(burn)).toBe("debuff");
+  });
+
+  it("старые эффекты и приёмы переводятся при чтении", () => {
+    const s = normalizeStatus({ id: "s", name: "Старый", mods: [], conditions: ["ac_down", "burning", "prone"], until: null });
+    expect(s.conditions).toEqual(["prone"]);
+    expect(s.mods).toMatchObject([{ key: "ac", value: -2 }]);
+    expect(s.damage).toEqual({ dice: "1d6", text: "огнём", type: "fire" });
+    const rising = TECHNIQUES.find((t) => t.id === "rising")!;
+    expect(rising.effects).toMatchObject([{ to: "target", kind: "modifier", key: "ac", bonus: "-2", duration: 1, when: "success" }]);
+    const a = normalizeAction({ id: "a", name: "Поджог", effects: [{ kind: "condition", key: "burning", to: "target", duration: 3 }] } as unknown as { id: string; name: string });
+    expect(a.effects[0]).toMatchObject({ kind: "damage", dice: "1d6", every: 1, times: 3 });
+  });
+
+  it("эффект с уроном бьёт в начале каждого хода, выключенный — нет", () => {
+    const c = createCharacter(defaultRuleset);
+    const hp = c.hp;
+    applyLibraryStatus(c, { ...DEFAULT_LIBRARY_STATUSES[1], damage: { dice: "2", text: "огнём" } });
+    const log: string[] = [];
+    const h = { roll: (label: string, n: string) => (log.push(label), roll(n).total), note: (l: string) => void log.push(l) };
+    nextTurn(c, defaultRuleset, h);
+    expect(c.hp).toBe(hp - 2);
+    expect(log).toContain("Горит → вы: урон огнём");
+    c.statusEffects![0].off = true;
+    nextTurn(c, defaultRuleset, h);
+    expect(c.hp).toBe(hp - 2);
+  });
+});
+
+describe("библиотека предметов", () => {
+  const herb = { ...newLibraryItem(), id: "herb", name: "Серебряный лист", category: "ingredient" as const, weight: 0.1, updatedAt: 1 };
+
+  it("заготовка ложится 1×1 и складывается в стопку", () => {
+    const bag: ReturnType<typeof arrangeInventory>["placed"] = [];
+    expect(changeInventory(bag, [], { kind: "addLibraryItem", item: itemFromLibrary(herb, 3, "a") })).toBeUndefined();
+    expect(changeInventory(bag, [], { kind: "addLibraryItem", item: itemFromLibrary(herb, 2, "b") })).toBeUndefined();
+    expect(bag).toHaveLength(1);
+    expect(bag[0]).toMatchObject({ id: "a", qty: 5, libraryId: "herb", category: "ingredient", position: { x: 0, y: 0 } });
+    expect(itemSize(bag[0])).toEqual({ width: 1, height: 1 });
+  });
+
+  it("дополняет неполный стак и раскладывает остаток по новым", () => {
+    const { placed, stash } = arrangeInventory([itemFromLibrary(herb, 8, "a")]);
+    expect(changeInventory(placed, stash, { kind: "addLibraryItem", item: itemFromLibrary(herb, 17, "b") })).toBeUndefined();
+    expect(placed.map((item) => item.qty)).toEqual([10, 10, 5]);
+    expect(new Set(placed.map((item) => item.id)).size).toBe(3);
+    expect(changeInventory(placed, stash, { kind: "store", itemId: "a" })).toBeUndefined();
+    expect(changeInventory(placed, stash, { kind: "retrieve", itemId: "a" })).toBeUndefined();
+    expect(placed.map((item) => item.qty)).toEqual([10, 10, 5]);
+    expect(stash).toEqual([]);
+  });
+
+  it("сохраняет прежние количества, если для остатка нет места", () => {
+    const notes = Array.from({ length: W * H - 1 }, (_, index) => ({ id: `note-${index}`, name: "", qty: 1, description: "" }));
+    const { placed, stash } = arrangeInventory([itemFromLibrary(herb, 9, "a"), ...notes]);
+    expect(changeInventory(placed, stash, { kind: "addLibraryItem", item: itemFromLibrary(herb, 2, "b") })).toBeDefined();
+    expect(placed.find((item) => item.id === "a")?.qty).toBe(9);
+    const migrated = rearrangePlayerInventory({ bags: { hero: placed.map((item) => item.id === "a" ? { ...item, qty: 24 } : item) }, stash });
+    expect(migrated.bags.hero.find((item) => item.id === "a")?.qty).toBe(10);
+    expect(migrated.stash.map((item) => item.qty)).toEqual([10, 4]);
+  });
+
+  it("делит вручную заданное количество на стаки", () => {
+    const { placed, stash } = arrangeInventory([]);
+    expect(changeInventory(placed, stash, { kind: "saveNote", item: { id: "note", name: "Верёвка", description: "", qty: 21 } })).toBeUndefined();
+    expect(placed.map((item) => item.qty)).toEqual([10, 10, 1]);
+  });
+
+  it("у заготовки меняется только количество, ноль убирает предмет", () => {
+    const bag: ReturnType<typeof arrangeInventory>["placed"] = [];
+    changeInventory(bag, [], { kind: "addLibraryItem", item: itemFromLibrary(herb, 3, "a") });
+    changeInventory(bag, [], { kind: "saveNote", item: { id: "a", name: "Подделка", qty: 1, description: "x" } });
+    expect(bag[0]).toMatchObject({ name: "Серебряный лист", qty: 1 });
+    changeInventory(bag, [], { kind: "saveNote", item: { id: "a", name: "", qty: 0, description: "" } });
+    expect(bag).toEqual([]);
+  });
+
+  it("правки мастера доезжают до выданных, сервер чистит заготовку", () => {
+    const items = [itemFromLibrary(herb, 4, "a")];
+    expect(syncLibraryItems(items, [{ ...herb, name: "Лунный лист", weight: 0, updatedAt: 2 }])).toBe(true);
+    expect(items[0]).toMatchObject({ name: "Лунный лист", qty: 4, libraryAt: 2 });
+    expect(items[0].weight).toBeUndefined();
+    expect(cleanLibraryItem({ name: "", category: "invalid-item-category", weight: -3, icon: "../x" })).toMatchObject({ name: "Без названия", category: "other", weight: 0 });
   });
 });

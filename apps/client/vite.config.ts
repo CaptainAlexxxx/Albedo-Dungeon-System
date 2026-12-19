@@ -9,6 +9,15 @@ export default defineConfig({
   base,
   // движок — исходники из workspace, не кэшируем его, чтобы правки правил подхватывались сразу
   optimizeDeps: { exclude: ["@dnd/engine"] },
+  // build --watch (npm run gm): не чистим dist при пересборке. Иначе Vite удаляет CSS,
+  // а неизменённые стили заново не записывает — index.html ссылается на пропавший файл.
+  build: {
+    emptyOutDir: !process.argv.includes("--watch"),
+    rolldownOptions: { output: { codeSplitting: { groups: [
+      { name: "srd-2024", test: /[/\\]srd2024\.json$/ },
+      { name: "srd-2024-ru", test: /[/\\]srd2024\.ru\.json$/ },
+    ] } } },
+  },
   // в режиме разработки /ws и /api уходят на сервер мастера (npm run server)
   server: {
     proxy: {
@@ -22,7 +31,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon.svg", "token-placeholder.png", "token-frames/*.png", "summon-frames/*.{png,gif}"],
+      includeAssets: ["chest.png","icon.svg", "token-placeholder.png", "token-frames/*.png", "summon-frames/*.{png,gif}", "licenses/srd-2024.txt"],
       manifest: {
         name: "Лист персонажа",
         short_name: "Лист",

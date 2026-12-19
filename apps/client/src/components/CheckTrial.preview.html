@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Миниигра: восемь состояний кнопки броска</title>
+<meta name="description" content="Предпросмотр кнопки броска в миниигре из трёх проверок: все восемь состояний.">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="./check-trial.css">
+<style>
+  html, body { overflow-x: clip; }
+  .preview { display: grid; gap: 20px; max-width: 480px; margin: 24px auto; padding: 0 12px; }
+  .preview-row { display: grid; gap: 8px; }
+  .preview-row > span { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main class="preview">
+  <div class="check-trial-card">
+    <div class="check-pips" role="list">
+      <div class="check-pip ok" role="listitem">17<small>успех</small></div>
+      <div class="check-pip fail" role="listitem">8<small>провал</small></div>
+      <div class="check-pip next" role="listitem">3<small>впереди</small></div>
+    </div>
+    <div class="preview-row"><span>По умолчанию</span><button class="check-roll">Бросить ремесло: 3 из 3</button></div>
+    <div class="preview-row"><span>Наведение</span><button class="check-roll is-hover">Бросить ремесло: 3 из 3</button></div>
+    <div class="preview-row"><span>Фокус с клавиатуры</span><button class="check-roll is-focus">Бросить ремесло: 3 из 3</button></div>
+    <div class="preview-row"><span>Нажатие</span><button class="check-roll is-active">Бросить ремесло: 3 из 3</button></div>
+    <div class="preview-row"><span>Недоступна</span><button class="check-roll is-disabled" disabled>Бросить ремесло: 3 из 3</button></div>
+    <div class="preview-row"><span>Ждёт сервер</span><button class="check-roll is-loading" aria-busy="true" disabled>Бросаю…</button></div>
+    <div class="preview-row"><span>Ошибка</span><button class="check-roll is-error">Бросить ремесло: 3 из 3</button><p class="check-trial-error">Соединение с кампанией потеряно</p></div>
+    <div class="preview-row"><span>Готово</span><button class="check-roll is-success">Забрать</button></div>
+  </div>
+</main>
+</body>
+</html>

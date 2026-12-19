@@ -4,8 +4,12 @@ import { useActive } from "../store";
 import { Header } from "./Header";
 import { StatsPanel } from "./StatsPanel";
 import { WeaponsTab } from "./WeaponsTab";
-import { AbilitiesTab, ClassTab, ConditionsTab, NotesTab, PersonalityTab, SkillTreeTab } from "./OtherTabs";
+import { AbilitiesTab, ClassTab, EffectsTab, NotesTab, PersonalityTab } from "./OtherTabs";
+import { activeConditions } from "./ConditionIcons";
+import { SkillTreeTab } from "./SkillTreeTab";
 import { InventoryTab } from "./InventoryTab";
+import { ShopTab } from "./ShopTab";
+import { TradeRoll,trade } from "./Trade";
 import { HomeTab } from "./HomeTab";
 import { useNet } from "../net";
 import { GameIcon } from "./GameIcon";
@@ -17,21 +21,25 @@ const TABS: [string, string, GameIconName, ComponentType][] = [
   ["personality", "Личность", "drama-masks", PersonalityTab],
   ["class", "Класс", "crossed-swords", ClassTab],
   ["inventory", "Инвентарь", "knapsack", InventoryTab],
-  ["home", "Дом", "locked-chest", HomeTab],
-  ["conditions", "Состояния", "heart-beats", ConditionsTab],
+  ["home", "Дом", "house", HomeTab],
+  ["shop","Магазин","two-coins",ShopTab],
+  ["effects", "Эффекты", "beams-aura", EffectsTab],
   ["tree", "Дерево навыков", "skills", SkillTreeTab],
   ["notes", "Заметки", "quill-ink", NotesTab],
 ];
 
-/** Лист персонажа целиком. Показывает активного персонажа или того, что в SheetContext. */
-export function Sheet() {
+/**
+ * Лист персонажа целиком. Показывает активного персонажа или того, что в SheetContext.
+ * `asPlayer` — id игрока: мастер видит лист так, как его видит этот игрок (например, без дома, если доступа нет).
+ */
+export function Sheet({ asPlayer }: { asPlayer?: string } = {}) {
+  const shop=useNet(s=>!!s.table?.adventure?.shop&&(s.role==="gm"||!!s.table.adventure.rights.shop));
   const [tab, setTab] = useState("weapons");
-  const { sheet, c, readOnly, campaignSheet } = useActive();
-  const showHome = useNet((s) => s.status === "online" && (campaignSheet
-    ? s.role === "gm"
-    : s.role === "player" && s.homeImages !== null && !!s.inventory && Object.hasOwn(s.inventory.bags, c.id)));
-  const statusCount = sheet.conditions.length + activeStatuses(c).length;
-  const tabs = TABS.filter(([id]) => id !== "home" || (!readOnly && showHome));
+  const { sheet, c, rs, readOnly, campaignSheet } = useActive();
+  const showHome = useNet((s) => !campaignSheet ||
+    (s.status === "online" && s.role === "gm" && (asPlayer === undefined || s.homeAccess.includes(asPlayer))));
+  const statusCount = activeConditions(sheet, rs).length + activeStatuses(c).length;
+  const tabs = TABS.filter(([id]) => id==="shop"?shop&&!readOnly:id !== "home" || (!readOnly && showHome));
   const [active, , , Active] = tabs.find(([id]) => id === tab) ??
     tabs.find(([id]) => id === "inventory") ?? tabs[0];
 
@@ -53,14 +61,21 @@ export function Sheet() {
         <section className="tabs-panel">
           <div className="tabs" role="tablist">
             {tabs.map(([id, label, icon]) => (
-              <button key={id} role="tab" aria-selected={active === id} className={"tab" + (active === id ? " active" : "")} onClick={() => setTab(id)}>
+              <button key={id} role="tab"
+                onDragOver={id==="inventory"&&active==="shop"?e=>e.preventDefault():undefined}
+                onDrop={id==="inventory"&&active==="shop"?e=>{
+                  e.preventDefault();
+                  const key=e.dataTransfer.getData("application/dnd-ware");
+                  if(useNet.getState().table?.adventure?.stock?.some(i=>i.id===key))void trade(c.id,"take",key);
+                }:undefined} aria-selected={active === id} className={"tab" + (active === id ? " active" : "")} onClick={() => setTab(id)}>
                 <GameIcon name={icon} className="tab-icon" />
                 <span className="tab-label">{label}</span>
-                {id === "conditions" && statusCount > 0 && <span className="badge">{statusCount}</span>}
+                {id === "effects" && statusCount > 0 && <span className="badge">{statusCount}</span>}
               </button>
             ))}
           </div>
-          <Active key={c.id} />
+          <Active key={c.id}/>
+          <TradeRoll/>
         </section>
       </main>
     </>

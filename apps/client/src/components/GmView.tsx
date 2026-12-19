@@ -4,7 +4,6 @@ import { SheetContext, useStore } from "../store";
 import { useNet } from "../net";
 import { Sheet } from "./Sheet";
 import { Field } from "./common";
-import { ItemGenerator } from "./ItemGenerator";
 import { CharacterToken } from "./CharacterToken";
 
 function ago(ts: number): string {
@@ -13,6 +12,26 @@ function ago(ts: number): string {
   if (s < 3600) return `${Math.floor(s / 60)} мин назад`;
   if (s < 86400) return `${Math.floor(s / 3600)} ч назад`;
   return new Date(ts).toLocaleDateString("ru-RU");
+}
+
+/** Ширма мастера: управление миром вне боя. */
+function GmScreen() {
+  const send = useNet((s) => s.send);
+  const inCombat = useNet((s) => !!s.table?.combat);
+  return (
+    <details className="card gm-settings gm-screen" open>
+      <summary><b>Ширма ГМ</b></summary>
+      <div className="row">
+        <button type="button" className="btn btn-primary" disabled={inCombat}
+          title="У всех персонажей проходит ход: баффы, зелья и эффекты тикают и заканчиваются"
+          onClick={() => {
+            useNet.setState({ info: "", inventoryError: "" });
+            send({ type: "gm:skipTurn" });
+          }}>Пропустить 1 ход</button>
+        <span className="muted small">{inCombat ? "Идёт бой: ходы ведёт трекер инициативы." : "Для мирного времени: у всех игроков тратится ход, баффы и зелья идут своим чередом."}</span>
+      </div>
+    </details>
+  );
 }
 
 function CampaignSettings() {
@@ -67,6 +86,7 @@ export function GmView({ characters, current, select }: {
   select: (id: string | null) => void;
 }) {
   const online = useNet((s) => s.online);
+  const atlas=useNet(s=>s.table?.adventure);
   const homeAccess = useNet((s) => s.homeAccess);
   const info = useNet((s) => s.info);
   const error = useNet((s) => s.error);
@@ -82,7 +102,7 @@ export function GmView({ characters, current, select }: {
     <div className="gm">
       <div className="gm-top">
         <CampaignSettings />
-        <ItemGenerator characters={characters} />
+        <GmScreen />
         {(info || error) && <div className={"alert " + (error ? "alert-error" : "alert-ok")}>{error || info}</div>}
       </div>
 
@@ -135,6 +155,10 @@ export function GmView({ characters, current, select }: {
                 onChange={(e) => send({ type: "gm:homeAccess", playerId: current.playerId, enabled: e.currentTarget.checked })} />
               Доступ к дому
             </label>
+            {atlas&&(["shop","draw"] as const).map(right=><label className="row" key={right}>
+              <input type="checkbox" checked={!!atlas.grants?.[current.playerId]?.[right]} onChange={e=>send({type:"expedition",scene:atlas.scene,action:"grant",player:current.playerId,right,enabled:e.target.checked})}/>
+              {right==="shop"?"Доступ к магазину":"Рисование"}
+            </label>)}
             <button
               className="btn btn-ghost"
               onClick={() => {

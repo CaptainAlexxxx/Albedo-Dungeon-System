@@ -30,20 +30,34 @@ export function statBuff(sheet: ComputedSheet, opts: {
   keys: string[];
   pick: (s: ComputedSheet) => number;
   via?: string;
+  /** ключи, через которые пришла косвенная прибавка; по умолчанию — все характеристики */
+  viaKeys?: string[];
   format?: (n: number) => string;
   /** строки, которые не от эффектов, но объясняют значение (перевес) */
   extra?: ModSource[];
   base?: number;
   baseLabel?: string;
+  /** показывать только прямые прибавки по keys; то, что пришло через другие показатели, считать базой */
+  directOnly?: boolean;
 }): StatBuff {
   const fmt = opts.format ?? String;
   const total = opts.pick(sheet);
-  const plain = opts.pick(sheet.plain ?? sheet);
-  const delta = Math.round((total - plain) * 100) / 100;
   const direct = opts.keys.flatMap((k) => sheet.modSources[k] ?? []);
   const directSum = direct.reduce((s, r) => s + r.value, 0);
+  const plain = opts.directOnly ? total - directSum : opts.pick(sheet.plain ?? sheet);
+  const delta = Math.round((total - plain) * 100) / 100;
   const rest = Math.round((delta - directSum) * 100) / 100;
-  const rows = [...(opts.extra ?? []), ...direct, ...(rest ? [{ label: `Через ${opts.via ?? "другие показатели"}`, value: rest }] : [])];
+  // если косвенная прибавка пришла из одного источника (например, от расы), называем его
+  const viaKeys = (opts.viaKeys ?? Object.keys(sheet.modSources).filter((k) => k.startsWith("attr:"))).filter((k) => !opts.keys.includes(k));
+  const viaLabels = [...new Set(viaKeys.flatMap((k) => sheet.modSources[k] ?? []).map((r) => r.label))];
+  const restLabel = viaLabels.length === 1 ? viaLabels[0] : `Через ${opts.via ?? "другие показатели"}`;
+  // строки с одним источником складываем: «От расы +1» и «От расы −15» → «От расы −14»
+  const rows: ModSource[] = [];
+  for (const r of [...(opts.extra ?? []), ...direct, ...(rest ? [{ label: restLabel, value: rest }] : [])]) {
+    const same = rows.find((x) => x.label === r.label);
+    if (same) same.value = Math.round((same.value + r.value) * 100) / 100;
+    else rows.push({ ...r });
+  }
   return { delta, title: opts.title, base: fmt(opts.base ?? plain), total: fmt(total), rows, baseLabel: opts.baseLabel };
 }
 

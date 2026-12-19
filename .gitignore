@@ -5,3 +5,4 @@ apps/server/data/
 .env
 .agents/
 .claude/skills/
+dist-*/

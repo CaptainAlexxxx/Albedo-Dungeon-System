@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { SUMMON_FRAMES, type PortraitCrop, type SummonAppearance, type SummonFrameId } from "@dnd/engine";
+import type { GameIconName } from "../gameIcons";
 import { CharacterToken, DEFAULT_CROP, findTokenClass, portraitSize } from "./CharacterToken";
 import { SummonToken, summonFrameSrc } from "./SummonToken";
 
@@ -27,7 +28,7 @@ function clampCrop(crop: PortraitCrop): PortraitCrop {
 type PortraitEditorProps = { onClose: () => void } & (
   | { className: string; initialAvatar?: string; initialCrop?: PortraitCrop; summon?: never;
     onSave: (avatar: string | undefined, crop: PortraitCrop | undefined) => void }
-  | { summon: { name: string; initial: SummonAppearance; defaultColor: string };
+  | { summon: { name: string; initial: SummonAppearance; defaultColor: string; placeholder?: GameIconName };
     onSave: (appearance: SummonAppearance) => void }
 );
 
@@ -103,7 +104,7 @@ export function PortraitEditor(props: PortraitEditorProps) {
           setCrop((c) => clampCrop({ ...c, x: c.x + delta[0] * step, y: c.y + delta[1] * step }));
         }}
       >
-        {summon ? <SummonToken appearance={appearance} name={summon.name} color={color ?? summon.defaultColor} /> :
+        {summon ? <SummonToken appearance={appearance} name={summon.name} color={color ?? summon.defaultColor} placeholder={summon.placeholder} /> :
           <CharacterToken className={className} avatar={avatar} portraitCrop={crop} />}
       </div>
       {summon && <>

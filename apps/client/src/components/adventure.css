@@ -1,0 +1,380 @@
+.atlas-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  overflow: visible;
+}
+.ink,
+.journey {
+  background: var(--bg-2);
+  padding: 3px;
+  border-radius: 6px;
+  flex-wrap: wrap;
+}
+.ink input[type="range"] {
+  width: 78px;
+}
+.ink input[type="color"] {
+  width: 32px;
+  padding: 0;
+}
+.expedition {
+  position: relative;
+}
+.atlas-menu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  width: min(320px, 90vw);
+  z-index: 12;
+  background: var(--bg-2);
+}
+.atlas-menu label {
+  display: block;
+  padding: 4px;
+  font-size: 14px;
+}
+.atlas-menu select,
+.atlas-menu input[type="file"] {
+  max-width: 100%;
+  padding: 6px;
+}
+.atlas-menu fieldset,
+.hero-workshop fieldset {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.atlas-menu legend,
+.loot-window header,
+.hero-workshop legend {
+  color: var(--gold);
+}
+.table-world .token:has(.loot-sprite, .loot-herb, .poi) {
+  background: transparent !important;
+  overflow: visible;
+  cursor: pointer;
+}
+.token .loot-sprite {
+  position: absolute;
+  width: 185%;
+  height: auto;
+  max-width: none;
+  left: -42.5%;
+  top: 50%;
+  transform: translateY(-57%);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 4px #000b);
+}
+.loot-herb {
+  width: 90%;
+  height: 90%;
+  color: #aae29c;
+  filter: drop-shadow(0 2px 3px #000);
+}
+.poi {
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  border-radius: 5px;
+  white-space: nowrap;
+  padding: 6px 10px;
+  font-size: 20px;
+}
+.poi.current {
+  color: var(--gold);
+  border-color: currentColor;
+}
+.journey {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 10px;
+}
+.journey img {
+  width: 112px;
+  height: 60px;
+  object-fit: cover;
+}
+.loot-window {
+  z-index: 14;
+  width: min(365px, 94vw);
+  max-height: 65dvh;
+  padding: 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: 0 18px 46px #000b;
+  display: grid;
+  gap: 8px;
+  overflow: auto;
+  cursor: default;
+}
+.loot-window header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  cursor: move;
+  touch-action: none;
+  position: sticky;
+  top: 0;
+  background: var(--bg-2);
+}
+.loot-grid,
+.hero-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+  gap: 6px;
+}
+.loot-grid button,
+.hero-options button {
+  display: grid;
+  place-items: center;
+  padding: 10px 6px;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 5px;
+  font-size: 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.loot-grid button:hover,
+.hero-options button:hover,
+.hero-options button[aria-pressed="true"] {
+  background: var(--chip-hover);
+  border-color: var(--accent);
+}
+.loot-grid button.loot-gear {
+  border-color: var(--rarity);
+  box-shadow: inset 0 0 10px color-mix(in srgb, var(--rarity) 35%, transparent);
+}
+.loot-grid button.loot-gear svg {
+  color: var(--rarity);
+}
+.loot-grid button strong {
+  color: var(--gold);
+  font-size: 12px;
+}
+.loot-grid svg,
+.hero-options svg {
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+}
+.trade-roll {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: #07101999;
+  pointer-events: none;
+  color: #ebf6ff;
+  text-shadow: 0 2px 6px black;
+}
+.trade-roll b {
+  display: grid;
+  place-items: center;
+  width: 115px;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #679dbe, #273f59);
+  clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%, 4% 25%);
+  font-size: 42px;
+  animation: bargain 0.55s ease-out;
+}
+@keyframes bargain {
+  from {
+    transform: scale(0.2) rotate(-360deg);
+    opacity: 0;
+  }
+}
+.hero-workshop {
+  padding: 18px;
+  color: var(--text);
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.hero-workshop nav {
+  display: flex;
+  gap: 5px;
+  margin-block: 10px 18px;
+}
+.hero-workshop nav span {
+  flex: 1;
+  padding: 8px 0;
+  font-size: 12px;
+  border-bottom: 3px solid var(--line);
+  color: var(--muted);
+  text-align: center;
+}
+.hero-workshop nav span.done {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.hero-workshop nav span[aria-current="step"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.hero-workshop .hero-options {
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  margin: 12px 0;
+}
+.hero-workshop .hero-options button {
+  padding: 14px;
+  font-size: 15px;
+}
+.hero-workshop .hero-options small {
+  color: #b7cada;
+}
+.hero-workshop .hero-score {
+  display: grid;
+  grid-template-columns: 1fr 44px 52px 44px;
+  align-items: center;
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
+  padding: 5px;
+}
+.hero-score strong {
+  text-align: center;
+}
+.hero-workshop .modal-actions {
+  margin-top: 18px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.hero-workshop .character-token {
+  width: 144px;
+  height: 144px;
+  display: inline-block;
+}
+.hero-workshop .hero-portrait {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+@media (max-width: 540px) {
+  .hero-workshop nav span {
+    font-size: 0;
+  }
+  .hero-workshop nav span::before {
+    content: attr(data-step);
+    font-size: 14px;
+  }
+  .hero-workshop {
+    padding: 12px;
+  }
+  .hero-workshop .hero-options {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trade-roll b {
+    animation: none;
+  }
+}
+
+.modal.hero-workshop {
+  width: min(720px, 96vw);
+  gap: 6px;
+  max-height: 92dvh;
+}
+.hero-workshop .kit-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.hero-workshop .hero-options button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--accent);
+}
+.hero-workshop .hero-options button:disabled {
+  cursor: default;
+}
+.hero-workshop .modal-actions {
+  position: sticky;
+  bottom: -16px;
+  padding: 12px 0;
+  background: var(--panel);
+}
+.hero-workshop .hero-score {
+  padding: 3px;
+}
+.hero-workshop nav {
+  margin: 0 0 10px;
+}
+.hero-workshop .class-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+}
+.hero-workshop .class-tile-content img {
+  width: 60px;
+  height: 60px;
+}
+@media (max-width: 650px) {
+  .hero-workshop nav span {
+    font-size: 0;
+  }
+  .hero-workshop nav span::before {
+    content: attr(data-step);
+    font-size: 14px;
+  }
+}
+
+/* ---------- расы и знаки рождения ---------- */
+.hero-workshop .hero-options.sign-options {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.hero-workshop .sign-options button {
+  align-content: start;
+}
+.hero-workshop .hero-detail {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--panel-2);
+  border-radius: 8px;
+  font-size: 14px;
+  overflow-wrap: break-word;
+  position: sticky;
+  bottom: 52px;
+  border: 1px solid var(--line);
+}
+.hero-workshop .hero-options button {
+  padding-inline: 8px;
+}
+.hero-workshop .hero-detail p {
+  margin: 0;
+}
+.hero-workshop .sign-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.hero-workshop .sign-stats label {
+  display: grid;
+  gap: 4px;
+}
+.ink .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 540px) {
+  .hero-workshop .hero-options.sign-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-workshop .hero-options button {
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+}

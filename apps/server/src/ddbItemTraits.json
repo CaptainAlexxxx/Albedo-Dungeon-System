@@ -1,0 +1,7092 @@
+{
+ "/magic-items/2188377-abracadabrus": {
+  "tags": [
+   "Utility",
+   "Container"
+  ]
+ },
+ "/magic-items/5370-adamantine-armor": {
+  "tags": [
+   "Immunity: Critical Hits",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/7102405-adze-of-annam": {
+  "tags": [
+   "Damage: Force",
+   "Bonus: Magic",
+   "Heavy",
+   "Two-Handed",
+   "Cleave"
+  ]
+ },
+ "/magic-items/1752516-akmon-hammer-of-purphoros": {
+  "tags": [
+   "Damage: Fire",
+   "Resistance: Fire",
+   "Immunity: Exhaustion",
+   "Bonus: Magic",
+   "Versatile",
+   "Push"
+  ]
+ },
+ "/magic-items/2400596-alchemical-compendium": {
+  "tags": [
+   "wizard"
+  ]
+ },
+ "/magic-items/5346-alchemy-jug": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/3001253-alchemy-jug-blue": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/3001254-alchemy-jug-orange": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/2400634-all-purpose-tool": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Bonus: Spell Save DC",
+   "artificer"
+  ]
+ },
+ "/magic-items/4047183-amethyst-lodestone": {
+  "tags": [
+   "Advantage: Strength Saving Throws",
+   "Set: Innate Speed (Flying)"
+  ]
+ },
+ "/magic-items/9228344-ammunition-of-slaying": {
+  "tags": [
+   "Damage: Force"
+  ]
+ },
+ "/magic-items/5407-ammunition-1": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage"
+  ]
+ },
+ "/magic-items/5410-ammunition-2": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage"
+  ]
+ },
+ "/magic-items/5411-ammunition-3": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage"
+  ]
+ },
+ "/magic-items/4601-censer-of-controlling-air-elementals": {
+  "tags": [
+   "Summoning"
+  ]
+ },
+ "/magic-items/27039-charlatans-die": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/602337-charm-of-plant-command": {
+  "tags": [
+   "Communication"
+  ]
+ },
+ "/magic-items/4602-chime-of-opening": {
+  "tags": [
+   "Utility",
+   "Exploration",
+   "Consumable"
+  ]
+ },
+ "/magic-items/12224647-chroapicosoa-fruit": {
+  "tags": [
+   "Advantage: Dexterity Saving Throws",
+   "Bonus: Speed (Walking)"
+  ]
+ },
+ "/magic-items/705889-chronolometer": {
+  "tags": [
+   "Bonus: Intelligence Saving Throws"
+  ]
+ },
+ "/magic-items/4603-circlet-of-blasting": {
+  "tags": [
+   "Damage",
+   "Combat",
+   "Headwear"
+  ]
+ },
+ "/magic-items/351632-circlet-of-human-perfection": {
+  "tags": [
+   "humanoid"
+  ]
+ },
+ "/magic-items/5512-claw-of-the-wyrm-rune": {
+  "tags": [
+   "Resistance: All",
+   "Combat",
+   "Warding",
+   "Bane"
+  ]
+ },
+ "/magic-items/5580-claws-of-the-umber-hulk": {
+  "tags": [
+   "Set: Innate Speed (Burrowing)",
+   "Melee Weapon Attack: Slashing"
+  ]
+ },
+ "/magic-items/11720734-climbers-ammunition": {
+  "tags": [
+   "Ammunition",
+   "Heavy",
+   "Range",
+   "Two-Handed",
+   "Slow"
+  ]
+ },
+ "/magic-items/4604-cloak-of-arachnida": {
+  "tags": [
+   "Resistance: Poison",
+   "Set: Innate Speed (Climbing)",
+   "Control",
+   "Buff",
+   "Movement",
+   "Warding",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/27040-cloak-of-billowing": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/10674154-cloak-of-billowing-stranger-things": {
+  "tags": [
+   "Advantage: Performance"
+  ]
+ },
+ "/magic-items/4605-cloak-of-displacement": {
+  "tags": [
+   "Disadvantage: Attack Rolls Against You",
+   "Deception",
+   "Warding",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/9228408-cloak-of-elvenkind": {
+  "tags": [
+   "Advantage: Stealth"
+  ]
+ },
+ "/magic-items/4606-cloak-of-elvenkind": {
+  "tags": [
+   "Advantage: Stealth",
+   "Deception",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/9059006-cloak-of-invisibility": {
+  "tags": [
+   "Invisible"
+  ]
+ },
+ "/magic-items/5347-cloak-of-invisibility": {
+  "tags": [
+   "Invisible",
+   "Exploration",
+   "Deception",
+   "Warding"
+  ]
+ },
+ "/magic-items/27041-cloak-of-many-fashions": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/4607-cloak-of-protection": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Bonus: Saving Throws",
+   "Warding",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/4608-cloak-of-the-bat": {
+  "tags": [
+   "Advantage: Stealth",
+   "Set: Innate Speed (Flying)",
+   "Movement",
+   "Shapechanging",
+   "Deception",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/9228409-cloak-of-the-manta-ray": {
+  "tags": [
+   "Set: Speed (Swimming)"
+  ]
+ },
+ "/magic-items/4609-cloak-of-the-manta-ray": {
+  "tags": [
+   "Set: Innate Speed (Swimming)",
+   "Buff",
+   "Movement",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/27042-clockwork-amulet": {
+  "tags": [
+   "Combat"
+  ]
+ },
+ "/magic-items/7526632-clockwork-armor": {
+  "tags": [
+   "Control"
+  ]
+ },
+ "/magic-items/27043-clothes-of-mending": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/5513-conch-of-teleportation": {
+  "tags": [
+   "Teleportation",
+   "Movement",
+   "Exploration"
+  ]
+ },
+ "/magic-items/6256177-constantoris-portrait": {
+  "tags": [
+   "Communication",
+   "Utility",
+   "Sentient"
+  ]
+ },
+ "/magic-items/3001255-cracked-driftglobe": {
+  "tags": [
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/10771761-crown-of-horns": {
+  "tags": [
+   "Immunity: Necrotic",
+   "Frightened"
+  ]
+ },
+ "/magic-items/12133284-crown-of-the-ogre-king": {
+  "tags": [
+   "Prone"
+  ]
+ },
+ "/magic-items/7526637-crown-of-whirling-comets": {
+  "tags": [
+   "Damage: Cold",
+   "Set: Innate Speed (Flying)",
+   "Damage",
+   "Control",
+   "Movement",
+   "Exploration",
+   "Combat",
+   "Jewelry",
+   "Headwear"
+  ]
+ },
+ "/magic-items/5554570-crusaders-shortsword": {
+  "tags": [
+   "Bonus: Magic",
+   "Finesse",
+   "Light",
+   "Vex"
+  ]
+ },
+ "/magic-items/4610-crystal-ball": {
+  "tags": [
+   "Scrying",
+   "Detection"
+  ]
+ },
+ "/magic-items/4862-crystal-ball-of-mind-reading": {
+  "tags": [
+   "Scrying",
+   "Detection"
+  ]
+ },
+ "/magic-items/11914525-crystal-ball-of-ominous-portent": {
+  "tags": [
+   "Creature within 60 feet succeeds D20 Test"
+  ]
+ },
+ "/magic-items/4863-crystal-ball-of-telepathy": {
+  "tags": [
+   "Control",
+   "Communication",
+   "Scrying",
+   "Detection"
+  ]
+ },
+ "/magic-items/4864-crystal-ball-of-true-seeing": {
+  "tags": [
+   "Set Base: Truesight",
+   "Scrying",
+   "Detection"
+  ]
+ },
+ "/magic-items/4047184-crystal-blade": {
+  "tags": [
+   "Damage: Radiant"
+  ]
+ },
+ "/magic-items/2407470-crystalline-chronicle": {
+  "tags": [
+   "wizard"
+  ]
+ },
+ "/magic-items/4611-cube-of-force": {
+  "tags": [
+   "Control",
+   "Warding"
+  ]
+ },
+ "/magic-items/4612-cubic-gate": {
+  "tags": [
+   "Teleportation",
+   "Exploration"
+  ]
+ },
+ "/magic-items/4239817-cuddly-strixhaven-mascot": {
+  "tags": [
+   "Advantage: Saving Throws"
+  ]
+ },
+ "/magic-items/602362-cursed-luckstone": {
+  "tags": [
+   "Buff",
+   "Debuff",
+   "Utility"
+  ]
+ },
+ "/magic-items/5348-daerns-instant-fortress": {
+  "tags": [
+   "Utility",
+   "Warding"
+  ]
+ },
+ "/magic-items/336928-dagger-of-blindsight": {
+  "tags": [
+   "Set Base: Blindsight",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/9228415-dagger-of-venom": {
+  "tags": [
+   "Damage: Poison",
+   "Bonus: Magic",
+   "Poisoned",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/4613-dagger-of-venom": {
+  "tags": [
+   "Damage: Poison",
+   "Bonus: Magic",
+   "Poisoned",
+   "Damage",
+   "Debuff",
+   "Combat",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/5383-dancing-sword": {
+  "tags": [
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/9228417-dark-shard-amulet": {
+  "tags": [
+   "Warlock"
+  ]
+ },
+ "/magic-items/27044-dark-shard-amulet": {
+  "tags": [
+   "warlock"
+  ]
+ },
+ "/magic-items/5533-dawnbringer": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage: Radiant",
+   "Weapon Property: Finesse",
+   "Replace Damage Type: Radiant",
+   "Creature of Non-Evil Alignment",
+   "Damage",
+   "Combat",
+   "Sentient",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/10886041-dazzling-weapon": {
+  "tags": [
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/4615-decanter-of-endless-water": {
+  "tags": [
+   "Creation",
+   "Utility"
+  ]
+ },
+ "/magic-items/7526638-deck-of-dimensions": {
+  "tags": [
+   "Teleportation"
+  ]
+ },
+ "/magic-items/4616-deck-of-illusions": {
+  "tags": [
+   "Utility",
+   "Deception",
+   "Consumable"
+  ]
+ },
+ "/magic-items/7526639-deck-of-many-more-things": {
+  "tags": [
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4617-deck-of-many-things": {
+  "tags": [
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/7526640-deck-of-miscellany": {
+  "tags": [
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/7526641-deck-of-oracles": {
+  "tags": [
+   "Foreknowledge"
+  ]
+ },
+ "/magic-items/7526642-deck-of-wild-cards": {
+  "tags": [
+   "Damage: Cold",
+   "Damage: Fire",
+   "Damage: Force",
+   "Damage: Lightning",
+   "Damage: Slashing",
+   "Damage",
+   "Control",
+   "Combat"
+  ]
+ },
+ "/magic-items/7526643-deck-of-wonder": {
+  "tags": [
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/9228450-defender": {
+  "tags": [
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/5384-defender": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Warding",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/1752517-dekella-bident-of-thassa": {
+  "tags": [
+   "Damage: Cold",
+   "Bonus: Magic",
+   "Set: Speed (Swimming)",
+   "Damage",
+   "Control",
+   "Combat",
+   "Thrown",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/7102419-delvers-claws": {
+  "tags": [
+   "Set: Innate Speed (Burrowing)",
+   "Melee Weapon Attack: Slashing",
+   "Melee Weapon Attack: Slashing",
+   "Weapon Property: Finesse",
+   "Weapon Property: Light",
+   "Set Base: Blindsight"
+  ]
+ },
+ "/magic-items/9228451-demon-armor": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Damage: Slashing",
+   "Bonus: Magic",
+   "Language: Abyssal"
+  ]
+ },
+ "/magic-items/4619-demon-armor": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Language: Abyssal",
+   "Damage",
+   "Combat",
+   "Warding",
+   "Cursed",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/8225886-demon-skin": {
+  "tags": [
+   "Resistance: Poison"
+  ]
+ },
+ "/magic-items/5581-devastation-orb": {
+  "tags": [
+   "Damage",
+   "Control"
+  ]
+ },
+ "/magic-items/2407478-devotees-censer": {
+  "tags": [
+   "Damage: Radiant",
+   "cleric or paladin",
+   "Sap"
+  ]
+ },
+ "/magic-items/11914364-diamond-staff": {
+  "tags": [
+   "Bonus: Melee Weapon Attacks",
+   "Advantage: Arcana",
+   "Stunned",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard"
+  ]
+ },
+ "/magic-items/705903-dimensional-loop": {
+  "tags": [
+   "Bonus: Strength Saving Throws",
+   "Sense: Darkvision",
+   "Set Base: Darkvision"
+  ]
+ },
+ "/magic-items/4620-dimensional-shackles": {
+  "tags": [
+   "Control",
+   "Utility"
+  ]
+ },
+ "/magic-items/11914372-dissuader": {
+  "tags": [
+   "Bonus: Melee Weapon Attacks"
+  ]
+ },
+ "/magic-items/215652-docent": {
+  "tags": [
+   "Warforged",
+   "Communication",
+   "Detection",
+   "Utility",
+   "Sentient"
+  ]
+ },
+ "/magic-items/333423-dodecahedron-of-doom": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/7526644-donjons-sundering-sphere": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Bonus: Magic",
+   "Control"
+  ]
+ },
+ "/magic-items/12133286-doomhammer": {
+  "tags": [
+   "Damage: Lightning",
+   "Bonus: Magic",
+   "Barbarian",
+   "Versatile",
+   "Push"
+  ]
+ },
+ "/magic-items/9043-draakhorn": {
+  "tags": [
+   "Control"
+  ]
+ },
+ "/magic-items/9228477-dragon-scale-mail": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Advantage: Saving Throws",
+   "Resistance: Acid",
+   "Resistance: Cold",
+   "Resistance: Fire",
+   "Resistance: Lightning",
+   "Resistance: Poison",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/5380-dragon-scale-mail": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Advantage: Saving Throws",
+   "Resistance: Acid",
+   "Resistance: Cold",
+   "Resistance: Fire",
+   "Resistance: Lightning",
+   "Resistance: Poison",
+   "Detection",
+   "Combat",
+   "Warding",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/9228520-dragon-slayer": {
+  "tags": [
+   "Damage: Additional",
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/5385-dragon-slayer": {
+  "tags": [
+   "Damage: Additional",
+   "Bonus: Magic",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/4047200-dragon-wing-bow": {
+  "tags": [
+   "Damage: Acid",
+   "Damage: Cold",
+   "Damage: Fire",
+   "Damage: Force",
+   "Damage: Lightning",
+   "Damage: Necrotic",
+   "Damage: Poison",
+   "Damage: Psychic",
+   "Damage: Thunder"
+  ]
+ },
+ "/magic-items/5715467-dragongleam": {
+  "tags": [
+   "Thrown",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/7247069-dragonguard": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Advantage: Saving Throws",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/12467-dragonguard": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Advantage: Saving Throws",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/4047209-dragonhide-belt": {
+  "tags": [
+   "Monk"
+  ]
+ },
+ "/magic-items/4047212-dragonlance": {
+  "tags": [
+   "Damage: Force",
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/4047217-dragons-wrath-weapon": {
+  "tags": [
+   "Damage: Additional",
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/9044-dragontooth-dagger": {
+  "tags": [
+   "Damage: Acid",
+   "Bonus: Magic",
+   "Damage",
+   "Bane",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/4047194-dragon-touched-focus": {
+  "tags": [
+   "Advantage: Initiative",
+   "spellcaster"
+  ]
+ },
+ "/magic-items/27045-dread-helm": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/10674155-dread-helm-stranger-things": {
+  "tags": [
+   "Advantage: Intimidation"
+  ]
+ },
+ "/magic-items/7526654-dried-leech": {
+  "tags": [
+   "Damage: Piercing",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/5349-driftglobe": {
+  "tags": [
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/5590-drown": {
+  "tags": [
+   "Damage: Cold",
+   "Resistance: Cold",
+   "Bonus: Magic",
+   "Language: Aquan",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Thrown",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/2412157-duplicitous-manuscript": {
+  "tags": [
+   "wizard"
+  ]
+ },
+ "/magic-items/4623-dust-of-disappearance": {
+  "tags": [
+   "Invisible",
+   "Utility",
+   "Deception",
+   "Consumable"
+  ]
+ },
+ "/magic-items/9228523-dust-of-dryness": {
+  "tags": [
+   "Damage: Necrotic"
+  ]
+ },
+ "/magic-items/4624-dust-of-dryness": {
+  "tags": [
+   "Damage: Necrotic",
+   "Damage",
+   "Control",
+   "Combat",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4625-dust-of-sneezing-and-choking": {
+  "tags": [
+   "Incapacitated",
+   "Control",
+   "Debuff"
+  ]
+ },
+ "/magic-items/9228527-dwarven-plate": {
+  "tags": [
+   "Bonus: Armor Class"
+  ]
+ },
+ "/magic-items/4626-dwarven-plate": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Control",
+   "Combat",
+   "Warding",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/4627-dwarven-thrower": {
+  "tags": [
+   "Damage: Additional",
+   "Damage: Additional",
+   "Bonus: Magic",
+   "Dwarf or a Creature Attuned to a Belt of Dwarvenkind",
+   "Damage",
+   "Combat",
+   "Versatile",
+   "Push"
+  ]
+ },
+ "/magic-items/1000370-dyrrns-tentacle-whip": {
+  "tags": [
+   "Damage: Psychic",
+   "Bonus: Magic",
+   "Symbiotic",
+   "Finesse",
+   "Reach",
+   "Slow"
+  ]
+ },
+ "/magic-items/9294-eagle-whistle": {
+  "tags": [
+   "Buff",
+   "Movement"
+  ]
+ },
+ "/magic-items/1000466-earworm": {
+  "tags": [
+   "Language: Deep Speech",
+   "Symbiotic"
+  ]
+ },
+ "/magic-items/11610583-ebonbane": {
+  "tags": [
+   "Damage: Force",
+   "Damage: Necrotic",
+   "Advantage: Saving Throws",
+   "Bonus: Magic",
+   "Sentient",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/4628-efficient-quiver": {
+  "tags": [
+   "Utility",
+   "Container"
+  ]
+ },
+ "/magic-items/4629-efreeti-bottle": {
+  "tags": [
+   "Control",
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/9228530-efreeti-chain": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Language: Primordial",
+   "Immunity: Fire"
+  ]
+ },
+ "/magic-items/5350-efreeti-chain": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Language: Primordial",
+   "Immunity: Fire",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/2412184-eldritch-claw-tattoo": {
+  "tags": [
+   "Bonus: Unarmed Attacks",
+   "Damage: Unarmed Attacks"
+  ]
+ },
+ "/magic-items/3895566-eldritch-staff": {
+  "tags": [
+   "Damage: Lightning",
+   "Bonus: Magic",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/2407551-elemental-essence-shard": {
+  "tags": [
+   "sorcerer"
+  ]
+ },
+ "/magic-items/5374-elemental-gem": {
+  "tags": [
+   "Summoning"
+  ]
+ },
+ "/magic-items/9228539-elven-chain": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Proficiency: Self"
+  ]
+ },
+ "/magic-items/4631-elven-chain": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Proficiency: Self",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/7102420-elven-thrower": {
+  "tags": [
+   "Damage: Additional",
+   "Damage: Additional",
+   "Bonus: Magic",
+   "Elf",
+   "Damage",
+   "Combat",
+   "Thrown",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/9058960-energy-bow": {
+  "tags": [
+   "Bonus: Magic",
+   "Replace Damage Type: Force"
+  ]
+ },
+ "/magic-items/9228594-enspelled-staff": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/9228599-enspelled-weapon": {
+  "tags": [
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/1752518-ephixis-bow-of-nylea": {
+  "tags": [
+   "Bonus: Magic",
+   "Summoning",
+   "Damage",
+   "Combat",
+   "Ammunition",
+   "Range",
+   "Two-Handed",
+   "Vex"
+  ]
+ },
+ "/magic-items/27048-ersatz-eye": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/7526655-euryales-aegis": {
+  "tags": [
+   "Resistance: Poison",
+   "Immunity: Petrified",
+   "Healing",
+   "Control",
+   "Movement",
+   "Utility",
+   "Warding"
+  ]
+ },
+ "/magic-items/4632-eversmoking-bottle": {
+  "tags": [
+   "Control",
+   "Utility",
+   "Deception"
+  ]
+ },
+ "/magic-items/9228603-executioners-axe": {
+  "tags": [
+   "Damage: Slashing",
+   "Bonus: Temporary Hit Points",
+   "Bonus: Magic",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/12133287-experimental-goblin-jetpack": {
+  "tags": [
+   "Set: Speed (Flying)"
+  ]
+ },
+ "/magic-items/9228608-eye-and-hand-of-vecna": {
+  "tags": [
+   "Damage: Cold",
+   "Damage: Necrotic",
+   "Immunity: Poison",
+   "Set: Strength Score",
+   "Immunity: Poisoned",
+   "Advantage: Initiative",
+   "Set Base: Truesight"
+  ]
+ },
+ "/magic-items/5425-eye-and-hand-of-vecna": {
+  "tags": [
+   "Immunity: Poison",
+   "Immunity: Disease",
+   "Damage",
+   "Buff",
+   "Debuff",
+   "Utility",
+   "Combat",
+   "Cursed",
+   "Eyewear",
+   "Handwear"
+  ]
+ },
+ "/magic-items/4633-eyes-of-charming": {
+  "tags": [
+   "Control",
+   "Social",
+   "Eyewear"
+  ]
+ },
+ "/magic-items/11914526-eyes-of-deceit": {
+  "tags": [
+   "Bonus: Deception"
+  ]
+ },
+ "/magic-items/9228611-eyes-of-minute-seeing": {
+  "tags": [
+   "Advantage: Investigation",
+   "Set Base: Darkvision"
+  ]
+ },
+ "/magic-items/4634-eyes-of-minute-seeing": {
+  "tags": [
+   "Advantage: Investigation",
+   "Detection",
+   "Utility",
+   "Eyewear"
+  ]
+ },
+ "/magic-items/9276755-eyes-of-the-eagle": {
+  "tags": [
+   "Advantage: Perception",
+   "Detection",
+   "Utility",
+   "Eyewear"
+  ]
+ },
+ "/magic-items/4635-eyes-of-the-eagle": {
+  "tags": [
+   "Advantage: Perception",
+   "Detection",
+   "Utility",
+   "Eyewear"
+  ]
+ },
+ "/magic-items/7526656-fabulist-gem": {
+  "tags": [
+   "Creation",
+   "Deception"
+  ]
+ },
+ "/magic-items/714206-failed-experiment-wand": {
+  "tags": [
+   "Spellcaster",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/840019-fane-eater": {
+  "tags": [
+   "Damage: Necrotic",
+   "Bonus: Magic",
+   "evil cleric or paladin",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/705910-far-gear": {
+  "tags": [
+   "Bonus: Charisma Saving Throws",
+   "Advantage: Intimidation"
+  ]
+ },
+ "/magic-items/2412226-far-realm-shard": {
+  "tags": [
+   "sorcerer"
+  ]
+ },
+ "/magic-items/7526657-fate-cutter-shears": {
+  "tags": [
+   "Damage: Force",
+   "Damage",
+   "Combat",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/7526661-fate-dealers-deck": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Bonus: Spell Save DC",
+   "Cleric or Paladin"
+  ]
+ },
+ "/magic-items/4568-amulet-of-health": {
+  "tags": [
+   "Set: Constitution Score",
+   "Buff",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4569-amulet-of-proof-against-detection-and-location": {
+  "tags": [
+   "Deception",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/9288-amulet-of-protection-from-turning": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Buff",
+   "Warding"
+  ]
+ },
+ "/magic-items/21712-amulet-of-the-black-skull": {
+  "tags": [
+   "Teleportation",
+   "Bane"
+  ]
+ },
+ "/magic-items/2411830-amulet-of-the-devout": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Bonus: Spell Save DC",
+   "cleric or paladin"
+  ]
+ },
+ "/magic-items/4570-amulet-of-the-planes": {
+  "tags": [
+   "Teleportation",
+   "Exploration",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4571-animated-shield": {
+  "tags": [
+   "Utility",
+   "Warding"
+  ]
+ },
+ "/magic-items/7526578-antimagic-armor": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Control",
+   "Negation",
+   "Warding"
+  ]
+ },
+ "/magic-items/5344-apparatus-of-kwalish": {
+  "tags": [
+   "Utility",
+   "Exploration",
+   "Combat"
+  ]
+ },
+ "/magic-items/4572-apparatus-of-the-crab": {
+  "tags": [
+   "Utility",
+   "Exploration",
+   "Combat"
+  ]
+ },
+ "/magic-items/11914340-arcane-chatelaine": {
+  "tags": [
+   "Once each charge is used",
+   "the chatelaine disappears"
+  ]
+ },
+ "/magic-items/2411893-arcane-grimoire": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Bonus: Spell Save DC",
+   "wizard"
+  ]
+ },
+ "/magic-items/976932-arcane-propulsion-arm": {
+  "tags": [
+   "creature missing a hand or an arm"
+  ]
+ },
+ "/magic-items/215692-armblade": {
+  "tags": [
+   "Warforged",
+   "Damage",
+   "Combat",
+   "Light",
+   "Slow"
+  ]
+ },
+ "/magic-items/7526586-armor-of-fungal-spores": {
+  "tags": [
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/5412-feather-token": {
+  "tags": [
+   "Creation",
+   "Summoning",
+   "Damage",
+   "Control",
+   "Movement",
+   "Utility",
+   "Exploration",
+   "Combat",
+   "Consumable"
+  ]
+ },
+ "/magic-items/2412248-feywild-shard": {
+  "tags": [
+   "sorcerer"
+  ]
+ },
+ "/magic-items/7526675-feywrought-armor": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Control",
+   "Warding"
+  ]
+ },
+ "/magic-items/5413-figurine-of-wondrous-power": {
+  "tags": [
+   "Summoning"
+  ]
+ },
+ "/magic-items/977633-finders-goggles": {
+  "tags": [
+   "Bonus: Insight",
+   "creature with the Mark of Finding",
+   "Buff",
+   "Detection",
+   "Eyewear"
+  ]
+ },
+ "/magic-items/5439866-fish-suit": {
+  "tags": [
+   "Set: Innate Speed (Flying)",
+   "Set: Innate Speed (Swimming)"
+  ]
+ },
+ "/magic-items/4047219-flail-of-tiamat": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage: Acid",
+   "Damage: Cold",
+   "Damage: Fire",
+   "Damage: Lightning",
+   "Damage: Poison",
+   "Sap"
+  ]
+ },
+ "/magic-items/9228647-flame-tongue": {
+  "tags": [
+   "Damage: Fire"
+  ]
+ },
+ "/magic-items/5386-flame-tongue": {
+  "tags": [
+   "Damage: Fire",
+   "Damage",
+   "Combat",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/12133289-flask-of-the-titans": {
+  "tags": [
+   "Bonus: Hit Points"
+  ]
+ },
+ "/magic-items/7247070-flayer-slayer": {
+  "tags": [
+   "Damage: Slashing",
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Heavy",
+   "Two-Handed",
+   "Cleave"
+  ]
+ },
+ "/magic-items/1752519-flying-chariot": {
+  "tags": [
+   "Bonus: Armor Class"
+  ]
+ },
+ "/magic-items/5912491-flying-citadel-helm": {
+  "tags": [
+   "Damage: Bludgeoning",
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/4639-folding-boat": {
+  "tags": [
+   "Movement",
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/7526677-fools-blade": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Control",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/7526697-forcebreaker-weapon": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Utility",
+   "Combat"
+  ]
+ },
+ "/magic-items/9228651-frost-brand": {
+  "tags": [
+   "Damage: Cold",
+   "Resistance: Fire"
+  ]
+ },
+ "/magic-items/5387-frost-brand": {
+  "tags": [
+   "Damage: Cold",
+   "Resistance: Fire",
+   "Damage",
+   "Combat",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/12133290-frostmourne": {
+  "tags": [
+   "Damage: Cold",
+   "Bonus: Magic",
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/2412256-fulminating-treatise": {
+  "tags": [
+   "wizard"
+  ]
+ },
+ "/magic-items/351897-gamblers-blade": {
+  "tags": [
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/843430-gauntlets-of-flaming-fury": {
+  "tags": [
+   "Damage: Fire",
+   "Damage",
+   "Combat",
+   "Handwear"
+  ]
+ },
+ "/magic-items/4641-gauntlets-of-ogre-power": {
+  "tags": [
+   "Set: Strength Score",
+   "Buff",
+   "Handwear"
+  ]
+ },
+ "/magic-items/5514-gavel-of-the-venn-rune": {
+  "tags": [
+   "Damage",
+   "Utility",
+   "Warding"
+  ]
+ },
+ "/magic-items/4642-gem-of-brightness": {
+  "tags": [
+   "Blinded",
+   "Control",
+   "Debuff"
+  ]
+ },
+ "/magic-items/9228653-gem-of-seeing": {
+  "tags": [
+   "Set Base: Truesight"
+  ]
+ },
+ "/magic-items/4643-gem-of-seeing": {
+  "tags": [
+   "Set Base: Truesight",
+   "Detection"
+  ]
+ },
+ "/magic-items/21721-ghost-lantern": {
+  "tags": [
+   "Healing",
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/5388-giant-slayer": {
+  "tags": [
+   "Damage: Additional",
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/4645-glamoured-studded-leather": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Utility",
+   "Combat",
+   "Deception",
+   "Warding"
+  ]
+ },
+ "/magic-items/7526701-glimmering-moonbow": {
+  "tags": [
+   "Damage: Radiant",
+   "Resistance: Bludgeoning",
+   "Resistance: Piercing",
+   "Resistance: Slashing",
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/7526716-gloomwrought-armor": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Social",
+   "Warding"
+  ]
+ },
+ "/magic-items/4646-gloves-of-missile-snaring": {
+  "tags": [
+   "Warding",
+   "Handwear"
+  ]
+ },
+ "/magic-items/3001256-gloves-of-soul-catching": {
+  "tags": [
+   "Set: Constitution Score"
+  ]
+ },
+ "/magic-items/4647-gloves-of-swimming-and-climbing": {
+  "tags": [
+   "Buff",
+   "Movement",
+   "Exploration"
+  ]
+ },
+ "/magic-items/5352-gloves-of-thievery": {
+  "tags": [
+   "Bonus: Sleight of Hand"
+  ]
+ },
+ "/magic-items/7102421-glowrune-pigment": {
+  "tags": [
+   "Buff",
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/883363-gnomengarde-grenade": {
+  "tags": [
+   "Damage: Fire",
+   "Damage: Thunder"
+  ]
+ },
+ "/magic-items/12133291-goblin-jumper-cables": {
+  "tags": [
+   "Damage: Lightning"
+  ]
+ },
+ "/magic-items/4648-goggles-of-night": {
+  "tags": [
+   "Sense: Darkvision",
+   "Detection",
+   "Eyewear"
+  ]
+ },
+ "/magic-items/7526717-grasping-whip": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Control",
+   "Combat",
+   "Finesse",
+   "Reach",
+   "Slow"
+  ]
+ },
+ "/magic-items/11914385-grave-reaper": {
+  "tags": [
+   "Damage: Necrotic",
+   "Bonus: Magic",
+   "Light",
+   "Nick"
+  ]
+ },
+ "/magic-items/140321-greater-silver-sword": {
+  "tags": [
+   "Advantage: Intelligence Saving Throws",
+   "Advantage: Wisdom Saving Throws",
+   "Advantage: Charisma Saving Throws",
+   "Resistance: Psychic",
+   "Immunity: Charmed",
+   "Bonus: Magic",
+   "creature that has psionic ability",
+   "Damage",
+   "Buff",
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/13576-green-dragon-mask": {
+  "tags": [
+   "Advantage: Charisma Ability Checks",
+   "Resistance: Poison",
+   "Sense: Darkvision",
+   "Language: Draconic",
+   "Bonus: Unarmored Armor Class",
+   "Bonus: Legendary Resistance",
+   "Set Base: Blindsight",
+   "Buff"
+  ]
+ },
+ "/magic-items/2412282-guardian-emblem": {
+  "tags": [
+   "cleric or paladin"
+  ]
+ },
+ "/magic-items/318841-guild-keyrune": {
+  "tags": [
+   "member of the relevant guild"
+  ]
+ },
+ "/magic-items/5528-gulthias-staff": {
+  "tags": [
+   "Damage",
+   "Buff",
+   "Combat"
+  ]
+ },
+ "/magic-items/5515-gurts-greataxe": {
+  "tags": [
+   "Damage: Slashing",
+   "Bonus: Magic",
+   "Damage",
+   "Bane",
+   "Heavy",
+   "Two-Handed",
+   "Cleave"
+  ]
+ },
+ "/magic-items/7526722-hammer-of-runic-focus": {
+  "tags": [
+   "Damage",
+   "Combat",
+   "Versatile",
+   "Push"
+  ]
+ },
+ "/magic-items/9228714-hammer-of-thunderbolts": {
+  "tags": [
+   "Bonus: Magic",
+   "Bonus: Ability Score Maximum",
+   "Weapon Property: Thrown",
+   "Stacking Bonus: Strength Score"
+  ]
+ },
+ "/magic-items/4649-hammer-of-thunderbolts": {
+  "tags": [
+   "Bonus: Magic",
+   "Bonus: Ability Score Maximum",
+   "Stacking Bonus: Strength Score",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Heavy",
+   "Two-Handed",
+   "Topple"
+  ]
+ },
+ "/magic-items/5294571-hammock-of-worlds": {
+  "tags": [
+   "Teleportation"
+  ]
+ },
+ "/magic-items/4650-handy-haversack": {
+  "tags": [
+   "Utility",
+   "Container"
+  ]
+ },
+ "/magic-items/11610584-harkons-bite": {
+  "tags": [
+   "Bonus: Saving Throws",
+   "Bonus: Ability Checks",
+   "Bonus: Initiative",
+   "Humanoid",
+   "Cursed"
+  ]
+ },
+ "/magic-items/3305443-harkons-bite": {
+  "tags": [
+   "Bonus: Saving Throws",
+   "Bonus: Ability Checks",
+   "Bonus: Initiative"
+  ]
+ },
+ "/magic-items/7102422-harp-of-gilded-plenty": {
+  "tags": [
+   "Sentient"
+  ]
+ },
+ "/magic-items/4651-hat-of-disguise": {
+  "tags": [
+   "Deception",
+   "Headwear"
+  ]
+ },
+ "/magic-items/9058998-hat-of-many-spells": {
+  "tags": [
+   "Wizard"
+  ]
+ },
+ "/magic-items/9228718-hat-of-wizardry": {
+  "tags": [
+   "Wizard"
+  ]
+ },
+ "/magic-items/27050-hat-of-wizardry": {
+  "tags": [
+   "wizard"
+  ]
+ },
+ "/magic-items/5602-hazirawn": {
+  "tags": [
+   "Damage: Necrotic",
+   "Damage: Necrotic",
+   "Bonus: Magic",
+   "Bonus: Magic",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Sentient",
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/4652-headband-of-intellect": {
+  "tags": [
+   "Set: Intelligence Score",
+   "Buff",
+   "Headwear"
+  ]
+ },
+ "/magic-items/2412288-heart-weavers-primer": {
+  "tags": [
+   "wizard"
+  ]
+ },
+ "/magic-items/9297-hell-hound-cloak": {
+  "tags": [
+   "Buff",
+   "Shapechanging",
+   "Cursed"
+  ]
+ },
+ "/magic-items/842365-hellfire-weapon": {
+  "tags": [
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/10886043-helm-of-awareness": {
+  "tags": [
+   "Advantage: Initiative"
+  ]
+ },
+ "/magic-items/9228720-helm-of-brilliance": {
+  "tags": [
+   "Damage: Radiant",
+   "Resistance: Fire"
+  ]
+ },
+ "/magic-items/4653-helm-of-brilliance": {
+  "tags": [
+   "Resistance: Fire",
+   "Damage",
+   "Detection",
+   "Combat",
+   "Warding",
+   "Headwear"
+  ]
+ },
+ "/magic-items/4654-helm-of-comprehending-languages": {
+  "tags": [
+   "Communication",
+   "Headwear"
+  ]
+ },
+ "/magic-items/840057-helm-of-devil-command": {
+  "tags": [
+   "creature that can speak Infernal"
+  ]
+ },
+ "/magic-items/6504936-helm-of-disjunction": {
+  "tags": [
+   "Sorcerer",
+   "Warlock",
+   "or Wizard",
+   "Control",
+   "Warding",
+   "Headwear"
+  ]
+ },
+ "/magic-items/12133293-helm-of-domination": {
+  "tags": [
+   "Sense: Truesight"
+  ]
+ },
+ "/magic-items/7102423-helm-of-perfect-potential": {
+  "tags": [
+   "Advantage: Insight",
+   "Advantage: Deception"
+  ]
+ },
+ "/magic-items/9228721-helm-of-telepathy": {
+  "tags": [
+   "Language: Telepathy"
+  ]
+ },
+ "/magic-items/4655-helm-of-telepathy": {
+  "tags": [
+   "Communication",
+   "Detection",
+   "Headwear"
+  ]
+ },
+ "/magic-items/4656-helm-of-teleportation": {
+  "tags": [
+   "Teleportation",
+   "Headwear"
+  ]
+ },
+ "/magic-items/1752520-helm-of-the-gods": {
+  "tags": [
+   "Headwear"
+  ]
+ },
+ "/magic-items/342879-helm-of-the-scavenger": {
+  "tags": [
+   "spellcaster"
+  ]
+ },
+ "/magic-items/602376-helm-of-underwater-action": {
+  "tags": [
+   "Set Base: Darkvision",
+   "Set: Speed (Swimming)",
+   "Movement",
+   "Exploration"
+  ]
+ },
+ "/magic-items/8707552-heretic": {
+  "tags": [
+   "Bonus: Magic",
+   "Paralyzed",
+   "Non-good Creature",
+   "Sentient",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/7247071-hew": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/12482-hew": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/5353-hewards-handy-haversack": {
+  "tags": [
+   "Utility",
+   "Container"
+  ]
+ },
+ "/magic-items/27063-hewards-handy-spice-pouch": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/351902-hewards-hireling-armor": {
+  "tags": [
+   "Bonus: Armor Class"
+  ]
+ },
+ "/magic-items/6504937-hither-thither-staff": {
+  "tags": [
+   "Teleportation",
+   "Exploration"
+  ]
+ },
+ "/magic-items/9228774-holy-avenger": {
+  "tags": [
+   "Damage: Radiant",
+   "Bonus: Magic",
+   "Paladin"
+  ]
+ },
+ "/magic-items/5389-holy-avenger": {
+  "tags": [
+   "Damage: Radiant",
+   "Advantage: Saving Throws",
+   "Bonus: Magic",
+   "Paladin",
+   "Damage",
+   "Combat",
+   "Warding",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/5529-holy-symbol-of-ravenkind": {
+  "tags": [
+   "cleric or paladin of good alignment",
+   "Control",
+   "Bane"
+  ]
+ },
+ "/magic-items/7102424-horizon-puzzle-cube": {
+  "tags": [
+   "Teleportation"
+  ]
+ },
+ "/magic-items/6504938-horn-of-beckoning-death": {
+  "tags": [
+   "Sorcerer",
+   "Warlock",
+   "or Wizard"
+  ]
+ },
+ "/magic-items/9228775-horn-of-blasting": {
+  "tags": [
+   "Damage: Thunder"
+  ]
+ },
+ "/magic-items/4658-horn-of-blasting": {
+  "tags": [
+   "Damage: Thunder",
+   "Deafened",
+   "Damage",
+   "Debuff",
+   "Combat"
+  ]
+ },
+ "/magic-items/333415-horn-of-the-endless-maze": {
+  "tags": [
+   "Summoning"
+  ]
+ },
+ "/magic-items/5414-horn-of-valhalla": {
+  "tags": [
+   "Summoning"
+  ]
+ },
+ "/magic-items/333399-horned-ring": {
+  "tags": [
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4660-horseshoes-of-a-zephyr": {
+  "tags": [
+   "Movement",
+   "Exploration"
+  ]
+ },
+ "/magic-items/4661-horseshoes-of-speed": {
+  "tags": [
+   "Buff",
+   "Movement",
+   "Exploration"
+  ]
+ },
+ "/magic-items/7526727-house-of-cards": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/5530-icon-of-ravenloft": {
+  "tags": [
+   "Creature of Good Alignment",
+   "Healing",
+   "Utility"
+  ]
+ },
+ "/magic-items/3895570-iggwilvs-cauldron": {
+  "tags": [
+   "spellcaster"
+  ]
+ },
+ "/magic-items/315169-illusionists-bracers": {
+  "tags": [
+   "Utility",
+   "Combat",
+   "Cantrip",
+   "spellcaster",
+   "Wristwear"
+  ]
+ },
+ "/magic-items/4662-immovable-rod": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/4980837-infernal-tack": {
+  "tags": [
+   "Creature of Evil Alignment"
+  ]
+ },
+ "/magic-items/143374-infernal-tack": {
+  "tags": [
+   "creature of evil alignment",
+   "Summoning"
+  ]
+ },
+ "/magic-items/5516-ingot-of-the-skold-rune": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Warding"
+  ]
+ },
+ "/magic-items/5603-insignia-of-claws": {
+  "tags": [
+   "Bonus: Natural Attacks",
+   "Damage: Natural Attacks",
+   "Damage",
+   "Buff",
+   "Combat"
+  ]
+ },
+ "/magic-items/4663-instant-fortress": {
+  "tags": [
+   "Utility",
+   "Warding"
+  ]
+ },
+ "/magic-items/9228788-instrument-of-the-bards": {
+  "tags": [
+   "Bard"
+  ]
+ },
+ "/magic-items/5508-instrument-of-the-bards": {
+  "tags": [
+   "bard",
+   "Damage",
+   "Control",
+   "Buff",
+   "Utility",
+   "Exploration",
+   "Combat",
+   "Instrument"
+  ]
+ },
+ "/magic-items/5415-ioun-stone": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Bonus: Strength Score",
+   "Bonus: Dexterity Score",
+   "Bonus: Constitution Score",
+   "Bonus: Intelligence Score",
+   "Bonus: Wisdom Score",
+   "Bonus: Charisma Score",
+   "Bonus: Hit Points",
+   "Buff",
+   "Detection",
+   "Utility",
+   "Warding"
+  ]
+ },
+ "/magic-items/354050-ioun-stone-of-historical-knowledge": {
+  "tags": [
+   "Proficiency: History",
+   "Buff"
+  ]
+ },
+ "/magic-items/354061-ioun-stone-of-language-knowledge": {
+  "tags": [
+   "Buff"
+  ]
+ },
+ "/magic-items/354054-ioun-stone-of-natural-knowledge": {
+  "tags": [
+   "Proficiency: Nature",
+   "Buff"
+  ]
+ },
+ "/magic-items/354058-ioun-stone-of-religious-knowledge": {
+  "tags": [
+   "Proficiency: Religion",
+   "Buff"
+  ]
+ },
+ "/magic-items/354066-ioun-stone-of-self-preservation": {
+  "tags": [
+   "Bonus: Intelligence Saving Throws",
+   "Buff"
+  ]
+ },
+ "/magic-items/354047-ioun-stone-of-supreme-intellect": {
+  "tags": [
+   "Bonus: Intelligence Ability Checks",
+   "Buff"
+  ]
+ },
+ "/magic-items/1145872-ioun-stone-of-vitality": {
+  "tags": [
+   "Bonus: Saving Throws",
+   "Healing"
+  ]
+ },
+ "/magic-items/5354-iron-bands-of-bilarro": {
+  "tags": [
+   "Control",
+   "Utility"
+  ]
+ },
+ "/magic-items/4665-iron-bands-of-binding": {
+  "tags": [
+   "Control",
+   "Utility"
+  ]
+ },
+ "/magic-items/4666-iron-flask": {
+  "tags": [
+   "Control"
+  ]
+ },
+ "/magic-items/5591-ironfang": {
+  "tags": [
+   "Damage: Thunder",
+   "Resistance: Acid",
+   "Bonus: Magic",
+   "Language: Terran",
+   "Set Base: Tremorsense",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/9390-javelin-of-backbiting": {
+  "tags": [
+   "Damage: Additional",
+   "Bonus: Magic",
+   "Bonus: Weapon Attack Range",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Cursed",
+   "Thrown",
+   "Slow"
+  ]
+ },
+ "/magic-items/9228807-javelin-of-lightning": {
+  "tags": [
+   "Damage: Lightning",
+   "Thrown",
+   "Slow"
+  ]
+ },
+ "/magic-items/4667-javelin-of-lightning": {
+  "tags": [
+   "Damage: Lightning",
+   "Damage",
+   "Combat",
+   "Thrown",
+   "Slow"
+  ]
+ },
+ "/magic-items/7526729-jesters-mask": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Bonus: Spell Save DC",
+   "Bard",
+   "Sorcerer",
+   "or Warlock",
+   "Teleportation",
+   "Warding"
+  ]
+ },
+ "/magic-items/12133294-judgment-armor": {
+  "tags": [
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/5912492-kagonesti-forest-shroud": {
+  "tags": [
+   "Advantage: Stealth"
+  ]
+ },
+ "/magic-items/9228809-keoghtoms-ointment": {
+  "tags": [
+   "Bonus: Hit Points"
+  ]
+ },
+ "/magic-items/5355-keoghtoms-ointment": {
+  "tags": [
+   "Bonus: Hit Points",
+   "Ceases Poison",
+   "Cures Diseases",
+   "Healing",
+   "Consumable"
+  ]
+ },
+ "/magic-items/215717-keycharm": {
+  "tags": [
+   "creature with the Mark of Warding"
+  ]
+ },
+ "/magic-items/11914389-keyholes-dagger": {
+  "tags": [
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/1752521-khrusor-spear-of-heliod": {
+  "tags": [
+   "Damage: Radiant",
+   "Bonus: Magic",
+   "Thrown",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/254335-knaves-eye-patch": {
+  "tags": [
+   "Advantage: Perception"
+  ]
+ },
+ "/magic-items/5517-korolnor-scepter": {
+  "tags": [
+   "Bonus: Magic",
+   "Teleportation",
+   "Damage",
+   "Control"
+  ]
+ },
+ "/magic-items/977672-kyrzins-ooze": {
+  "tags": [
+   "Resistance: Acid",
+   "Resistance: Poison",
+   "Immunity: Poisoned",
+   "Buff",
+   "Utility",
+   "Symbiotic"
+  ]
+ },
+ "/magic-items/4668-lantern-of-revealing": {
+  "tags": [
+   "Detection"
+  ]
+ },
+ "/magic-items/7102425-lash-of-immolation": {
+  "tags": [
+   "Damage: Fire",
+   "Damage: Fire",
+   "Bonus: Magic",
+   "Restrained",
+   "Finesse",
+   "Reach",
+   "Slow"
+  ]
+ },
+ "/magic-items/351912-leather-golem-armor": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Resistance: Lightning"
+  ]
+ },
+ "/magic-items/2412349-libram-of-souls-and-flesh": {
+  "tags": [
+   "wizard"
+  ]
+ },
+ "/magic-items/11914527-life-sapping-blade": {
+  "tags": [
+   "Damage: Necrotic",
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/12133295-life-staff-of-the-web-lair": {
+  "tags": [
+   "Set: Innate Speed (Climbing)"
+  ]
+ },
+ "/magic-items/2412368-lifewell-tattoo": {
+  "tags": [
+   "Resistance: Necrotic",
+   "Protection: 0 HP"
+  ]
+ },
+ "/magic-items/12133444-lights-vengeance": {
+  "tags": [
+   "Damage: Radiant",
+   "Damage: Radiant",
+   "Bonus: Magic",
+   "Frightened",
+   "Incapacitated",
+   "Heavy",
+   "Two-Handed",
+   "Topple"
+  ]
+ },
+ "/magic-items/7247072-lightbringer": {
+  "tags": [
+   "Damage: Radiant",
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Sap"
+  ]
+ },
+ "/magic-items/12465-lightbringer": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Sap"
+  ]
+ },
+ "/magic-items/982693-living-armor": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Resistance: Necrotic",
+   "Resistance: Poison",
+   "Resistance: Psychic",
+   "Combat",
+   "Warding",
+   "Symbiotic",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/1085653-living-gloves": {
+  "tags": [
+   "Proficiency: Sleight of Hand",
+   "Symbiotic"
+  ]
+ },
+ "/magic-items/36571-armor-of-gleaming": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/9228350-armor-of-invulnerability": {
+  "tags": [
+   "Resistance: Bludgeoning",
+   "Resistance: Piercing",
+   "Resistance: Slashing",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/4574-armor-of-invulnerability": {
+  "tags": [
+   "Resistance: Bludgeoning",
+   "Piercing",
+   "and Slashing from Nonmagical Attacks",
+   "Immunity: Bludgeoning",
+   "Piercing",
+   "and Slashing from Nonmagical Weapons",
+   "Combat",
+   "Warding",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/5371-armor-of-resistance": {
+  "tags": [
+   "Resistance: Acid",
+   "Resistance: Cold",
+   "Resistance: Fire",
+   "Resistance: Force",
+   "Resistance: Lightning",
+   "Resistance: Necrotic",
+   "Resistance: Poison",
+   "Resistance: Psychic",
+   "Resistance: Radiant",
+   "Resistance: Thunder",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/7526597-armor-of-the-fallen": {
+  "tags": [
+   "Creation",
+   "Communication"
+  ]
+ },
+ "/magic-items/5376-armor-of-vulnerability": {
+  "tags": [
+   "Resistance: Bludgeoning",
+   "Resistance: Piercing",
+   "Resistance: Slashing",
+   "Vulnerability: Bludgeoning",
+   "Vulnerability: Piercing",
+   "Vulnerability: Slashing",
+   "Combat",
+   "Warding",
+   "Cursed",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/7526611-armor-of-weightlessness": {
+  "tags": [
+   "Movement",
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/5377-armor-1": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/5378-armor-2": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/5379-armor-3": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/4578-arrow-of-slaying": {
+  "tags": [
+   "Damage: Piercing",
+   "Damage",
+   "Combat",
+   "Bane"
+  ]
+ },
+ "/magic-items/4577-arrow-catching-shield": {
+  "tags": [
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/12133280-ashbringer": {
+  "tags": [
+   "Damage: Fire",
+   "Damage: Fire",
+   "Bonus: Magic",
+   "Paladin",
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/12133435-ashen-bands-of-courage": {
+  "tags": [
+   "Character with Ashen Verdict Renown"
+  ]
+ },
+ "/magic-items/12133436-ashen-bands-of-destruction": {
+  "tags": [
+   "Character with Ashen Verdict Renown"
+  ]
+ },
+ "/magic-items/12133437-ashen-bands-of-might": {
+  "tags": [
+   "Character with Ashen Verdict Renown"
+  ]
+ },
+ "/magic-items/12133438-ashen-bands-of-vengeance": {
+  "tags": [
+   "Character with Ashen Verdict Renown"
+  ]
+ },
+ "/magic-items/12133439-ashen-bands-of-wisdom": {
+  "tags": [
+   "Character with Ashen Verdict Renown"
+  ]
+ },
+ "/magic-items/9305-loadstone": {
+  "tags": [
+   "Speed Reduction: Impose",
+   "Carrying Capacity: Multiplier",
+   "Movement",
+   "Cursed"
+  ]
+ },
+ "/magic-items/7102426-longbow-of-the-healing-hearth": {
+  "tags": [
+   "Bonus: Magic",
+   "Healing",
+   "Ammunition",
+   "Heavy",
+   "Range",
+   "Two-Handed",
+   "Slow"
+  ]
+ },
+ "/magic-items/254336-lords-ensemble": {
+  "tags": [
+   "creature with a humanoid build"
+  ]
+ },
+ "/magic-items/4239818-lorehold-primer": {
+  "tags": [
+   "Bonus: History",
+   "Bonus: Religion",
+   "spellcaster"
+  ]
+ },
+ "/magic-items/5588-lost-crown-of-besilmer": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Resistance: Psychic",
+   "Buff",
+   "Warding"
+  ]
+ },
+ "/magic-items/7102427-lucent-destroyer": {
+  "tags": [
+   "Bonus: Magic",
+   "Replace Damage Type: Radiant",
+   "Ignore Weapon Property: Loading",
+   "Loading",
+   "Range",
+   "Two-Handed",
+   "Ammunition (Firearms)",
+   "Slow"
+  ]
+ },
+ "/magic-items/9228832-luck-blade": {
+  "tags": [
+   "Bonus: Saving Throws",
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/5393-luck-blade": {
+  "tags": [
+   "Bonus: Saving Throws",
+   "Bonus: Magic",
+   "Damage",
+   "Control",
+   "Buff",
+   "Combat"
+  ]
+ },
+ "/magic-items/7247073-luminous-war-pick": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/9228833-lute-of-thunderous-thumping": {
+  "tags": [
+   "Damage: Thunder",
+   "Light",
+   "Slow"
+  ]
+ },
+ "/magic-items/2405289-lyre-of-building": {
+  "tags": [
+   "bard"
+  ]
+ },
+ "/magic-items/4670-mace-of-disruption": {
+  "tags": [
+   "Damage: Radiant",
+   "Damage",
+   "Bane",
+   "Sap"
+  ]
+ },
+ "/magic-items/4671-mace-of-smiting": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Bane",
+   "Sap"
+  ]
+ },
+ "/magic-items/9228835-mace-of-terror": {
+  "tags": [
+   "Sap"
+  ]
+ },
+ "/magic-items/4672-mace-of-terror": {
+  "tags": [
+   "Frightened",
+   "Damage",
+   "Control",
+   "Debuff",
+   "Combat",
+   "Sap"
+  ]
+ },
+ "/magic-items/11914392-mage-breaker": {
+  "tags": [
+   "Bonus: Melee Weapon Attacks",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/11914393-mages-manacle": {
+  "tags": [
+   "Grappled",
+   "Incapacitated",
+   "Restrained"
+  ]
+ },
+ "/magic-items/4673-mantle-of-spell-resistance": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Warding",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/4674-manual-of-bodily-health": {
+  "tags": [
+   "Bonus: Constitution Score",
+   "Bonus: Ability Score Maximum",
+   "Buff"
+  ]
+ },
+ "/magic-items/4675-manual-of-gainful-exercise": {
+  "tags": [
+   "Bonus: Strength Score",
+   "Bonus: Ability Score Maximum",
+   "Buff"
+  ]
+ },
+ "/magic-items/5416-manual-of-golems": {
+  "tags": [
+   "Creation",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4677-manual-of-quickness-of-action": {
+  "tags": [
+   "Bonus: Dexterity Score",
+   "Bonus: Ability Score Maximum",
+   "Buff"
+  ]
+ },
+ "/magic-items/9228837-mariners-armor": {
+  "tags": [
+   "Bonus: Speed (Swimming)"
+  ]
+ },
+ "/magic-items/5507-mariners-armor": {
+  "tags": [
+   "Set: Innate Speed (Swimming)",
+   "Movement",
+   "Exploration",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/11914396-martialists-quarterstaff": {
+  "tags": [
+   "Advantage: Melee Attacks",
+   "Weapon Property: Thrown",
+   "Prone",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/4678-marvelous-pigments": {
+  "tags": [
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/10828745-mask-of-changed-appearance": {
+  "tags": [
+   "Invisible"
+  ]
+ },
+ "/magic-items/21724-mask-of-the-beast": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/9046-mask-of-the-dragon-queen": {
+  "tags": [
+   "Advantage: Charisma Ability Checks",
+   "Resistance: Acid",
+   "Resistance: Cold",
+   "Resistance: Fire",
+   "Resistance: Lightning",
+   "Resistance: Poison",
+   "Sense: Darkvision",
+   "Language: Draconic",
+   "Bonus: Unarmored Armor Class",
+   "Bonus: Legendary Resistance",
+   "Set Base: Blindsight",
+   "Control",
+   "Warding"
+  ]
+ },
+ "/magic-items/11914533-masqueraders-brooch": {
+  "tags": [
+   "Advantage: Deception"
+  ]
+ },
+ "/magic-items/1752522-mastix-whip-of-erebos": {
+  "tags": [
+   "Damage: Necrotic",
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Finesse",
+   "Reach",
+   "Slow"
+  ]
+ },
+ "/magic-items/842273-matalotok": {
+  "tags": [
+   "Damage: Cold",
+   "Immunity: Cold",
+   "Versatile",
+   "Push"
+  ]
+ },
+ "/magic-items/9781866-medallion-of-thoughts": {
+  "tags": [
+   "Social",
+   "Detection"
+  ]
+ },
+ "/magic-items/4679-medallion-of-thoughts": {
+  "tags": [
+   "Social",
+   "Detection"
+  ]
+ },
+ "/magic-items/7393974-mimir": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/382874-mind-blade": {
+  "tags": [
+   "Damage: Psychic",
+   "specific mind flayer or one of its thralls",
+   "Damage",
+   "Combat",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/382908-mind-carapace-armor": {
+  "tags": [
+   "Advantage: Intelligence Saving Throws",
+   "Advantage: Wisdom Saving Throws",
+   "Advantage: Charisma Saving Throws",
+   "Immunity: Frightened",
+   "specific individual",
+   "Warding",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/7247081-mind-crystal": {
+  "tags": [
+   "Damage",
+   "Buff",
+   "Combat",
+   "Deception",
+   "Warding",
+   "Consumable"
+  ]
+ },
+ "/magic-items/382885-mind-lash": {
+  "tags": [
+   "Damage: Psychic",
+   "mind flayer",
+   "Finesse",
+   "Reach",
+   "Slow"
+  ]
+ },
+ "/magic-items/7247082-mindblasting-cap": {
+  "tags": [
+   "Damage",
+   "Control"
+  ]
+ },
+ "/magic-items/7247083-mindguard-crown": {
+  "tags": [
+   "Advantage: Intelligence Saving Throws",
+   "Advantage: Wisdom Saving Throws",
+   "Advantage: Charisma Saving Throws",
+   "Resistance: Psychic",
+   "Warding"
+  ]
+ },
+ "/magic-items/4680-mirror-of-life-trapping": {
+  "tags": [
+   "Control",
+   "Utility"
+  ]
+ },
+ "/magic-items/5912493-mirror-of-reflected-pasts": {
+  "tags": [
+   "Paralyzed"
+  ]
+ },
+ "/magic-items/11223-mirror-of-the-past": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/7102428-mistral-mantle": {
+  "tags": [
+   "Resistance: Cold",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/5381-mithral-armor": {
+  "tags": [
+   "Stealth Disadvantage: Remove",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/722094-mithral-half-plate-1": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Stealth Disadvantage: Remove",
+   "Combat",
+   "Warding",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/315180-mizzium-apparatus": {
+  "tags": [
+   "sorcerer",
+   "warlock",
+   "or wizard"
+  ]
+ },
+ "/magic-items/316637-mizzium-armor": {
+  "tags": [
+   "Immunity: Critical Hits"
+  ]
+ },
+ "/magic-items/10771766-mobility-wonder": {
+  "tags": [
+   "Set: Speed (Walking)"
+  ]
+ },
+ "/magic-items/1752526-molten-bronze-skin": {
+  "tags": [
+   "Resistance: Fire",
+   "Set: Armor Class",
+   "Stealth Disadvantage: Remove"
+  ]
+ },
+ "/magic-items/2405401-moon-sickle": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Bonus: Hit Points",
+   "Bonus: Magic",
+   "Bonus: Spell Save DC",
+   "Bonus to attacks",
+   "spell attacks",
+   "druid or ranger",
+   "Light",
+   "Nick"
+  ]
+ },
+ "/magic-items/9228858-moonblade": {
+  "tags": [
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/5430-moonblade": {
+  "tags": [
+   "Elf or Half-Elf of Neutral Good Alignment",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Sentient",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/36822-moon-touched-sword": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/27076-mystery-key": {
+  "tags": [
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/10828746-mythallar-bracelet": {
+  "tags": [
+   "Advantage: Athletics"
+  ]
+ },
+ "/magic-items/10828747-mythallar-cloak": {
+  "tags": [
+   "Damage: Radiant",
+   "Set: Speed (Flying)"
+  ]
+ },
+ "/magic-items/11914397-namers-needle": {
+  "tags": [
+   "Bonus: Melee Weapon Attacks",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/2405507-natures-mantle": {
+  "tags": [
+   "Druid or Ranger"
+  ]
+ },
+ "/magic-items/5518-navigation-orb": {
+  "tags": [
+   "Control",
+   "Exploration"
+  ]
+ },
+ "/magic-items/4682-necklace-of-adaptation": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Buff",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/9228861-necklace-of-fireballs": {
+  "tags": [
+   "Damage: Fire",
+   "Damage: Fire",
+   "Damage"
+  ]
+ },
+ "/magic-items/4683-necklace-of-fireballs": {
+  "tags": [
+   "Damage",
+   "Combat",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/9228862-necklace-of-prayer-beads": {
+  "tags": [
+   "Cleric",
+   "Druid",
+   "or Paladin"
+  ]
+ },
+ "/magic-items/4684-necklace-of-prayer-beads": {
+  "tags": [
+   "Cleric",
+   "Druid",
+   "or Paladin",
+   "Healing",
+   "Summoning",
+   "Damage",
+   "Buff",
+   "Movement",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/11914398-necklace-of-the-beastly-familiar": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/3305444-nepenthe": {
+  "tags": [
+   "Damage: Radiant",
+   "Advantage: Saving Throws",
+   "Bonus: Magic",
+   "Paladin",
+   "Damage",
+   "Combat",
+   "Warding",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/3001257-nether-scroll-of-azumar": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Bonus: Ability Score Maximum",
+   "Stacking Bonus: Intelligence Score"
+  ]
+ },
+ "/magic-items/7247085-netherese-ring-of-protection": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Bonus: Saving Throws",
+   "Buff",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/9316-night-caller": {
+  "tags": [
+   "Summoning",
+   "Control"
+  ]
+ },
+ "/magic-items/5920988-nightbringer": {
+  "tags": [
+   "Damage: Radiant",
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Sap"
+  ]
+ },
+ "/magic-items/9058987-nikos-mace": {
+  "tags": [
+   "Spellcaster",
+   "Sap"
+  ]
+ },
+ "/magic-items/7102429-nimbus-coronet": {
+  "tags": [
+   "Teleportation"
+  ]
+ },
+ "/magic-items/5394-nine-lives-stealer": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/5356-nolzurs-marvelous-pigments": {
+  "tags": [
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/9228907-oathbow": {
+  "tags": [
+   "Damage: Piercing",
+   "Damage",
+   "Combat",
+   "Bane"
+  ]
+ },
+ "/magic-items/4686-oathbow": {
+  "tags": [
+   "Damage: Piercing",
+   "Damage",
+   "Combat",
+   "Bane",
+   "Ammunition",
+   "Heavy",
+   "Range",
+   "Two-Handed",
+   "Slow"
+  ]
+ },
+ "/magic-items/842285-obsidian-flint-dragon-plate": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Advantage: Saving Throws",
+   "Advantage: Athletics",
+   "Advantage: Acrobatics",
+   "Resistance: Poison",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/4687-oil-of-etherealness": {
+  "tags": [
+   "Movement",
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4688-oil-of-sharpness": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4689-oil-of-slipperiness": {
+  "tags": [
+   "Control",
+   "Movement",
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/5519-opal-of-the-ild-rune": {
+  "tags": [
+   "Resistance: Cold",
+   "Damage",
+   "Warding"
+  ]
+ },
+ "/magic-items/27077-orb-of-direction": {
+  "tags": [
+   "Exploration"
+  ]
+ },
+ "/magic-items/4690-orb-of-dragonkind": {
+  "tags": [
+   "Healing",
+   "Summoning",
+   "Control",
+   "Scrying",
+   "Detection"
+  ]
+ },
+ "/magic-items/333428-orb-of-gonging": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/215743-orb-of-shielding": {
+  "tags": [
+   "Warding",
+   "Focus"
+  ]
+ },
+ "/magic-items/7102430-orb-of-skoraeus": {
+  "tags": [
+   "Bonus: Constitution Saving Throws",
+   "Set Base: Darkvision",
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/11914406-orb-of-sorcery": {
+  "tags": [
+   "Sorcerer"
+  ]
+ },
+ "/magic-items/5520-orb-of-the-stein-rune": {
+  "tags": [
+   "Immunity: Petrified",
+   "Movement",
+   "Warding"
+  ]
+ },
+ "/magic-items/27078-orb-of-time": {
+  "tags": [
+   "Exploration"
+  ]
+ },
+ "/magic-items/2188391-orc-stone": {
+  "tags": [
+   "recipient only"
+  ]
+ },
+ "/magic-items/5589-orcsplitter": {
+  "tags": [
+   "Immunity: Frightened",
+   "Bonus: Magic",
+   "Good-Aligned Dwarf",
+   "Fighter",
+   "or Paladin",
+   "Damage",
+   "Combat",
+   "Warding",
+   "Sentient",
+   "Heavy",
+   "Two-Handed",
+   "Cleave"
+  ]
+ },
+ "/magic-items/3895571-ornithopter-of-flying": {
+  "tags": [
+   "Set: Speed (Flying)"
+  ]
+ },
+ "/magic-items/705876-orrery-of-the-wanderer": {
+  "tags": [
+   "Bonus: Armor Class"
+  ]
+ },
+ "/magic-items/2405522-outer-essence-shard": {
+  "tags": [
+   "Damage: Necrotic",
+   "Bonus: Temporary Hit Points",
+   "sorcerer"
+  ]
+ },
+ "/magic-items/9228918-pearl-of-power": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/4691-pearl-of-power": {
+  "tags": [
+   "Spellcaster",
+   "Buff",
+   "Utility"
+  ]
+ },
+ "/magic-items/5521-pennant-of-the-vind-rune": {
+  "tags": [
+   "Buff",
+   "Movement"
+  ]
+ },
+ "/magic-items/316764-peregrine-mask": {
+  "tags": [
+   "Set: Innate Speed (Flying)",
+   "Advantage: Initiative"
+  ]
+ },
+ "/magic-items/9228919-perfume-of-bewitching": {
+  "tags": [
+   "Advantage: Deception",
+   "Advantage: Persuasion"
+  ]
+ },
+ "/magic-items/27079-perfume-of-bewitching": {
+  "tags": [
+   "Buff",
+   "Social"
+  ]
+ },
+ "/magic-items/9228920-periapt-of-health": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Bonus: Hit Points"
+  ]
+ },
+ "/magic-items/4692-periapt-of-health": {
+  "tags": [
+   "Immunity: Disease",
+   "Immunity: Disease",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/9276658-periapt-of-proof-against-poison": {
+  "tags": [
+   "Immunity: Poison",
+   "Immunity: Poisoned",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4693-periapt-of-proof-against-poison": {
+  "tags": [
+   "Immunity: Poison",
+   "Immunity: Poisoned",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4694-periapt-of-wound-closure": {
+  "tags": [
+   "Healing",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/12133297-philosophers-stone": {
+  "tags": [
+   "creator"
+  ]
+ },
+ "/magic-items/4695-philter-of-love": {
+  "tags": [
+   "Charmed",
+   "Control",
+   "Consumable"
+  ]
+ },
+ "/magic-items/722920-piercer": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Finesse",
+   "Light",
+   "Vex"
+  ]
+ },
+ "/magic-items/606438-pipe-of-remembrance": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/27082-pipe-of-smoke-monsters": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/4696-pipes-of-haunting": {
+  "tags": [
+   "Frightened",
+   "Control",
+   "Instrument"
+  ]
+ },
+ "/magic-items/4697-pipes-of-the-sewers": {
+  "tags": [
+   "Summoning",
+   "Control",
+   "Instrument"
+  ]
+ },
+ "/magic-items/5534-piwafwi-cloak-of-elvenkind": {
+  "tags": [
+   "Advantage: Stealth",
+   "Deception"
+  ]
+ },
+ "/magic-items/5535-piwafwi-of-fire-resistance": {
+  "tags": [
+   "Advantage: Stealth",
+   "Resistance: Fire",
+   "Deception",
+   "Warding"
+  ]
+ },
+ "/magic-items/3895572-pixie-dust": {
+  "tags": [
+   "Set: Speed (Flying)"
+  ]
+ },
+ "/magic-items/2405636-planecallers-codex": {
+  "tags": [
+   "wizard"
+  ]
+ },
+ "/magic-items/9228928-plate-armor-of-etherealness": {
+  "tags": [
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/4698-plate-armor-of-etherealness": {
+  "tags": [
+   "Utility",
+   "Combat",
+   "Warding",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/7526744-plate-of-knights-fellowship": {
+  "tags": [
+   "Summoning",
+   "Combat",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/10674158-poison-soaked-kukri": {
+  "tags": [
+   "Damage: Poison",
+   "Weapon Property: Finesse",
+   "Weapon Property: Thrown",
+   "Weapon Property: Light",
+   "Poisoned",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/27108-pole-of-angling": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/27112-pole-of-collapsing": {
+  "tags": [
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/4699-portable-hole": {
+  "tags": [
+   "Utility",
+   "Container"
+  ]
+ },
+ "/magic-items/7393975-portal-compass": {
+  "tags": [
+   "Detection",
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/3895573-potion-of-advantage": {
+  "tags": [
+   "Advantage: Melee Attacks",
+   "Advantage: Ranged Attacks",
+   "Advantage: Ability Checks",
+   "Advantage: Saving Throws"
+  ]
+ },
+ "/magic-items/4700-potion-of-animal-friendship": {
+  "tags": [
+   "Control",
+   "Communication",
+   "Consumable"
+  ]
+ },
+ "/magic-items/1752527-potion-of-aqueous-form": {
+  "tags": [
+   "Shapechanging",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4701-potion-of-clairvoyance": {
+  "tags": [
+   "Scrying",
+   "Detection",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4702-potion-of-climbing": {
+  "tags": [
+   "Set: Innate Speed (Climbing)",
+   "Advantage: Athletics",
+   "Buff",
+   "Movement",
+   "Consumable"
+  ]
+ },
+ "/magic-items/954138-potion-of-comprehension": {
+  "tags": [
+   "Consumable"
+  ]
+ },
+ "/magic-items/4703-potion-of-diminution": {
+  "tags": [
+   "Control",
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/5357-potion-of-fire-breath": {
+  "tags": [
+   "Damage: Fire",
+   "Damage"
+  ]
+ },
+ "/magic-items/4704-potion-of-flying": {
+  "tags": [
+   "Set: Innate Speed (Flying)",
+   "Movement",
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4705-potion-of-gaseous-form": {
+  "tags": [
+   "Movement",
+   "Utility",
+   "Warding",
+   "Consumable"
+  ]
+ },
+ "/magic-items/5522-potion-of-giant-size": {
+  "tags": [
+   "Buff",
+   "Shapechanging"
+  ]
+ },
+ "/magic-items/5417-potion-of-giant-strength": {
+  "tags": [
+   "Set: Strength Score",
+   "Buff",
+   "Consumable"
+  ]
+ },
+ "/magic-items/9805016-potion-of-growth": {
+  "tags": [
+   "Control",
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4707-potion-of-growth": {
+  "tags": [
+   "Control",
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4709-potion-of-heroism": {
+  "tags": [
+   "Bonus: Temporary Hit Points",
+   "Healing",
+   "Buff",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4710-potion-of-invisibility": {
+  "tags": [
+   "Invisible",
+   "Deception",
+   "Consumable"
+  ]
+ },
+ "/magic-items/5358-potion-of-invulnerability": {
+  "tags": [
+   "Resistance: All",
+   "Warding",
+   "Consumable"
+  ]
+ },
+ "/magic-items/5359-potion-of-longevity": {
+  "tags": [
+   "Reduces Physical Age",
+   "Control",
+   "Buff",
+   "Consumable"
+  ]
+ },
+ "/magic-items/9355-potion-of-mind-control": {
+  "tags": [
+   "Control",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4711-potion-of-mind-reading": {
+  "tags": [
+   "Control",
+   "Detection",
+   "Consumable"
+  ]
+ },
+ "/magic-items/9228937-potion-of-poison": {
+  "tags": [
+   "Damage: Poison"
+  ]
+ },
+ "/magic-items/2374941-astral-shard": {
+  "tags": [
+   "sorcerer"
+  ]
+ },
+ "/magic-items/2400685-astromancy-archive": {
+  "tags": [
+   "wizard"
+  ]
+ },
+ "/magic-items/2400706-atlas-of-endless-horizons": {
+  "tags": [
+   "wizard"
+  ]
+ },
+ "/magic-items/12133282-avianas-feather": {
+  "tags": [
+   "Set: Speed (Flying)"
+  ]
+ },
+ "/magic-items/9228353-axe-of-the-dwarvish-lords": {
+  "tags": [
+   "Bonus: Constitution Score",
+   "Resistance: Fire",
+   "Immunity: Poison",
+   "Sense: Darkvision",
+   "Bonus: Magic",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/5422-axe-of-the-dwarvish-lords": {
+  "tags": [
+   "Bonus: Constitution Score",
+   "Advantage: Persuasion",
+   "Immunity: Poison",
+   "Sense: Darkvision",
+   "Damage: Additional",
+   "Bonus: Magic",
+   "Damage",
+   "Buff",
+   "Debuff",
+   "Combat",
+   "Cursed",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/253562-azuredge": {
+  "tags": [
+   "Damage: Radiant",
+   "Bonus: Magic",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/253567-badge-of-the-watch": {
+  "tags": [
+   "Bonus: Armor Class",
+   "someone designated by the Open Lord of Waterdeep"
+  ]
+ },
+ "/magic-items/4579-bag-of-beans": {
+  "tags": [
+   "Damage",
+   "Control",
+   "Utility",
+   "Combat"
+  ]
+ },
+ "/magic-items/4580-bag-of-devouring": {
+  "tags": [
+   "Control",
+   "Utility",
+   "Combat",
+   "Container"
+  ]
+ },
+ "/magic-items/4581-bag-of-holding": {
+  "tags": [
+   "Utility",
+   "Container"
+  ]
+ },
+ "/magic-items/4582-bag-of-tricks": {
+  "tags": [
+   "Summoning",
+   "Utility"
+  ]
+ },
+ "/magic-items/9290-balance-of-harmony": {
+  "tags": [
+   "Detection"
+  ]
+ },
+ "/magic-items/7526614-baleful-talon": {
+  "tags": [
+   "Damage: Necrotic",
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/4712-potion-of-poison": {
+  "tags": [
+   "Consumable",
+   "Cursed"
+  ]
+ },
+ "/magic-items/8225888-potion-of-polychromy": {
+  "tags": [
+   "Advantage: Stealth"
+  ]
+ },
+ "/magic-items/7247086-potion-of-psionic-fortitude": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Buff",
+   "Consumable"
+  ]
+ },
+ "/magic-items/9228938-potion-of-pugilism": {
+  "tags": [
+   "Damage: Force"
+  ]
+ },
+ "/magic-items/5419-potion-of-resistance": {
+  "tags": [
+   "Resistance: Acid",
+   "Resistance: Cold",
+   "Resistance: Fire",
+   "Resistance: Force",
+   "Resistance: Lightning",
+   "Resistance: Necrotic",
+   "Resistance: Poison",
+   "Resistance: Psychic",
+   "Resistance: Radiant",
+   "Resistance: Thunder",
+   "Warding",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4714-potion-of-speed": {
+  "tags": [
+   "Buff",
+   "Movement",
+   "Consumable"
+  ]
+ },
+ "/magic-items/5360-potion-of-vitality": {
+  "tags": [
+   "Cures Disease",
+   "Removes Poison",
+   "Max HP from Hit Dice",
+   "Healing",
+   "Consumable"
+  ]
+ },
+ "/magic-items/954156-potion-of-watchful-rest": {
+  "tags": [
+   "Consumable"
+  ]
+ },
+ "/magic-items/4715-potion-of-water-breathing": {
+  "tags": [
+   "Breathe Underwater",
+   "Buff",
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4708-potions-of-healing": {
+  "tags": [
+   "Bonus: Hit Points",
+   "Healing",
+   "Consumable"
+  ]
+ },
+ "/magic-items/351921-powered-armor": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Set: Strength Score",
+   "Advantage: Death Saving Throws",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/7102435-prehistoric-figurines-of-wondrous-power": {
+  "tags": [
+   "Summoning"
+  ]
+ },
+ "/magic-items/606442-pressure-capsule": {
+  "tags": [
+   "Utility",
+   "Exploration",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4239821-prismari-primer": {
+  "tags": [
+   "Bonus: Acrobatics",
+   "Bonus: Performance",
+   "spellcaster"
+  ]
+ },
+ "/magic-items/11914409-prismatic-rune": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/333435-professor-orb": {
+  "tags": [
+   "Utility",
+   "Sentient"
+  ]
+ },
+ "/magic-items/2188392-professor-skant": {
+  "tags": [
+   "Utility",
+   "Sentient"
+  ]
+ },
+ "/magic-items/528080-propeller-helm": {
+  "tags": [
+   "Small humanoid"
+  ]
+ },
+ "/magic-items/2405662-protective-verses": {
+  "tags": [
+   "wizard"
+  ]
+ },
+ "/magic-items/2188397-psi-crystal": {
+  "tags": [
+   "Language: Telepathy",
+   "creature with an Intelligence score of 3 or higher"
+  ]
+ },
+ "/magic-items/1752528-pyxis-of-pandemonium": {
+  "tags": [
+   "Buff",
+   "Cursed"
+  ]
+ },
+ "/magic-items/13584-quaals-feather-token": {
+  "tags": [
+   "Creation",
+   "Summoning",
+   "Damage",
+   "Control",
+   "Movement",
+   "Utility",
+   "Exploration",
+   "Combat",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4239822-quandrix-primer": {
+  "tags": [
+   "Bonus: Arcana",
+   "Bonus: Nature",
+   "spellcaster"
+  ]
+ },
+ "/magic-items/9058897-quarterstaff-of-the-acrobat": {
+  "tags": [
+   "Advantage: Acrobatics",
+   "Bonus: Magic",
+   "Bonus: Weapon Attack Range",
+   "Weapon Property: Thrown",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/5367-quiver-of-ehlonna": {
+  "tags": [
+   "Utility",
+   "Container"
+  ]
+ },
+ "/magic-items/3001259-radiance": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Spellcaster",
+   "Buff",
+   "Combat"
+  ]
+ },
+ "/magic-items/316770-rakdos-riteknife": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage: Necrotic",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/7102436-reapers-scream": {
+  "tags": [
+   "Bonus: Magic",
+   "Replace Damage Type: Necrotic",
+   "Damage: Necrotic",
+   "Sap"
+  ]
+ },
+ "/magic-items/13577-red-dragon-mask": {
+  "tags": [
+   "Damage: Fire",
+   "Advantage: Charisma Ability Checks",
+   "Resistance: Fire",
+   "Sense: Darkvision",
+   "Language: Draconic",
+   "Bonus: Unarmored Armor Class",
+   "Bonus: Legendary Resistance",
+   "Set Base: Blindsight",
+   "Buff"
+  ]
+ },
+ "/magic-items/6504939-red-wizard-blade": {
+  "tags": [
+   "Damage: Necrotic",
+   "Damage",
+   "Combat",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/10886055-repeating-shot": {
+  "tags": [
+   "Bonus: Magic",
+   "Ignore Weapon Property: Loading"
+  ]
+ },
+ "/magic-items/10886056-repulsion-shield": {
+  "tags": [
+   "Bonus: Armor Class"
+  ]
+ },
+ "/magic-items/4716-restorative-ointment": {
+  "tags": [
+   "Bonus: Hit Points",
+   "Ceases Poison",
+   "Cures Diseases",
+   "Healing",
+   "Consumable"
+  ]
+ },
+ "/magic-items/10886064-returning-weapon": {
+  "tags": [
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/2405691-revelers-concertina": {
+  "tags": [
+   "Bonus: Bard Spell Save DC",
+   "bard"
+  ]
+ },
+ "/magic-items/218255-revenant-double-bladed-scimitar": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Weapon Property: Finesse",
+   "Damage",
+   "Combat",
+   "Special",
+   "Two-Handed"
+  ]
+ },
+ "/magic-items/2405713-rhythm-makers-drum": {
+  "tags": [
+   "Bonus: Bard Spell Attacks",
+   "Bonus: Bard Spell Save DC",
+   "bard"
+  ]
+ },
+ "/magic-items/7102437-ring-of-amity": {
+  "tags": [
+   "Healing",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4717-ring-of-animal-influence": {
+  "tags": [
+   "Control",
+   "Communication",
+   "Utility",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/11914534-ring-of-candor": {
+  "tags": [
+   "Bonus: Insight",
+   "Cannot recast Zone of Truth until dawn"
+  ]
+ },
+ "/magic-items/4718-ring-of-djinni-summoning": {
+  "tags": [
+   "Summoning",
+   "Control",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/5509-ring-of-elemental-command": {
+  "tags": [
+   "Control",
+   "Movement",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4720-ring-of-evasion": {
+  "tags": [
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4721-ring-of-feather-falling": {
+  "tags": [
+   "Movement",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4722-ring-of-free-action": {
+  "tags": [
+   "Negates Difficult Terrain",
+   "Magical Speed Reduction",
+   "Immune: Paralyzed or Restrained (Magical Sources)",
+   "Movement",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4723-ring-of-invisibility": {
+  "tags": [
+   "Invisible",
+   "Deception",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4724-ring-of-jumping": {
+  "tags": [
+   "Buff",
+   "Movement",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/12133445-ring-of-maddening-whispers": {
+  "tags": [
+   "Damage: Psychic",
+   "Incapacitated",
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/4725-ring-of-mind-shielding": {
+  "tags": [
+   "Deception",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4726-ring-of-protection": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Bonus: Saving Throws",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/7526748-ring-of-puzzlers-wit": {
+  "tags": [
+   "Utility",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4727-ring-of-regeneration": {
+  "tags": [
+   "Regain 1d6 Hit Points Every 10 Minutes",
+   "Regrow Lost Body Parts",
+   "Healing",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/9341408-ring-of-resistance": {
+  "tags": [
+   "Resistance: Acid",
+   "Resistance: Cold",
+   "Resistance: Fire",
+   "Resistance: Force",
+   "Resistance: Lightning",
+   "Resistance: Necrotic",
+   "Resistance: Poison",
+   "Resistance: Psychic",
+   "Resistance: Radiant",
+   "Resistance: Thunder",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/5420-ring-of-resistance": {
+  "tags": [
+   "Resistance: Acid",
+   "Resistance: Cold",
+   "Resistance: Fire",
+   "Resistance: Force",
+   "Resistance: Lightning",
+   "Resistance: Necrotic",
+   "Resistance: Poison",
+   "Resistance: Psychic",
+   "Resistance: Radiant",
+   "Resistance: Thunder",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/9228968-ring-of-shooting-stars": {
+  "tags": [
+   "Damage: Radiant"
+  ]
+ },
+ "/magic-items/4729-ring-of-shooting-stars": {
+  "tags": [
+   "Damage",
+   "Utility",
+   "Combat",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4730-ring-of-spell-storing": {
+  "tags": [
+   "Buff",
+   "Utility",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/9228969-ring-of-spell-turning": {
+  "tags": [
+   "Advantage: Saving Throws"
+  ]
+ },
+ "/magic-items/4731-ring-of-spell-turning": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4732-ring-of-swimming": {
+  "tags": [
+   "Set: Innate Speed (Swimming)",
+   "Movement",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4733-ring-of-telekinesis": {
+  "tags": [
+   "Control",
+   "Utility",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/7247087-ring-of-the-orator": {
+  "tags": [
+   "Communication"
+  ]
+ },
+ "/magic-items/9228971-ring-of-the-ram": {
+  "tags": [
+   "Damage: Force"
+  ]
+ },
+ "/magic-items/4734-ring-of-the-ram": {
+  "tags": [
+   "Damage: Force",
+   "Damage",
+   "Control",
+   "Combat",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4735-ring-of-three-wishes": {
+  "tags": [
+   "Buff",
+   "Utility",
+   "Consumable",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/254338-ring-of-truth-telling": {
+  "tags": [
+   "Advantage: Insight"
+  ]
+ },
+ "/magic-items/4736-ring-of-warmth": {
+  "tags": [
+   "Resistance: Cold",
+   "Exploration",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4737-ring-of-water-walking": {
+  "tags": [
+   "Walk on Liquid Surfaces",
+   "Movement",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/21727-ring-of-winter": {
+  "tags": [
+   "Immunity: Cold",
+   "Control",
+   "Buff",
+   "Utility",
+   "Deception",
+   "Warding",
+   "Sentient"
+  ]
+ },
+ "/magic-items/4738-ring-of-x-ray-vision": {
+  "tags": [
+   "See Into and Through Solid Matter Within 30 Feet",
+   "Detection",
+   "Utility",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/9228975-rival-coin": {
+  "tags": [
+   "Damage: Psychic"
+  ]
+ },
+ "/magic-items/9228976-robe-of-eyes": {
+  "tags": [
+   "Advantage: Perception",
+   "Set Base: Darkvision",
+   "Set Base: Truesight"
+  ]
+ },
+ "/magic-items/4739-robe-of-eyes": {
+  "tags": [
+   "Advantage: Perception",
+   "Set Base: Darkvision",
+   "Detection",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/4740-robe-of-scintillating-colors": {
+  "tags": [
+   "Stunned",
+   "Control",
+   "Debuff",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/5523-robe-of-serpents": {
+  "tags": [
+   "Summoning"
+  ]
+ },
+ "/magic-items/9228978-robe-of-stars": {
+  "tags": [
+   "Bonus: Saving Throws"
+  ]
+ },
+ "/magic-items/4741-robe-of-stars": {
+  "tags": [
+   "Bonus: Saving Throws",
+   "Teleportation",
+   "Damage",
+   "Combat",
+   "Warding",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/9319-robe-of-summer": {
+  "tags": [
+   "Resistance: Cold",
+   "Buff"
+  ]
+ },
+ "/magic-items/11914535-robe-of-thayan-arcana": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Bonus: Spell Save DC",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard"
+  ]
+ },
+ "/magic-items/4742-robe-of-the-archmagi": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Advantage: Saving Throws",
+   "Bonus: Spell Save DC",
+   "Set: Unarmored Armor Class",
+   "sorcerer",
+   "warlock",
+   "or wizard",
+   "Buff",
+   "Warding",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/11422918-robe-of-the-archmagi": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Advantage: Saving Throws",
+   "Bonus: Spell Save DC",
+   "Set: Unarmored Armor Class",
+   "sorcerer",
+   "warlock",
+   "or wizard",
+   "Buff",
+   "Warding",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/4743-robe-of-useful-items": {
+  "tags": [
+   "Utility",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/4744-rod-of-absorption": {
+  "tags": [
+   "Utility",
+   "Warding"
+  ]
+ },
+ "/magic-items/9228980-rod-of-alertness": {
+  "tags": [
+   "Advantage: Perception",
+   "Advantage: Initiative",
+   "Bonus: Passive Perception"
+  ]
+ },
+ "/magic-items/4745-rod-of-alertness": {
+  "tags": [
+   "Advantage: Perception",
+   "Advantage: Initiative",
+   "Bonus: Passive Perception",
+   "Detection",
+   "Utility",
+   "Warding"
+  ]
+ },
+ "/magic-items/7526749-rod-of-hellish-flames": {
+  "tags": [
+   "Resistance: Fire",
+   "Resistance: Necrotic",
+   "Spellcaster",
+   "Damage",
+   "Warding"
+  ]
+ },
+ "/magic-items/9228981-rod-of-lordly-might": {
+  "tags": [
+   "Damage: Necrotic",
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/4746-rod-of-lordly-might": {
+  "tags": [
+   "Damage",
+   "Control",
+   "Utility",
+   "Exploration",
+   "Combat"
+  ]
+ },
+ "/magic-items/10609326-rod-of-resurrection": {
+  "tags": [
+   "Healing"
+  ]
+ },
+ "/magic-items/5395-rod-of-resurrection": {
+  "tags": [
+   "cleric",
+   "druid",
+   "or paladin",
+   "Healing"
+  ]
+ },
+ "/magic-items/4747-rod-of-rulership": {
+  "tags": [
+   "Charmed",
+   "Control"
+  ]
+ },
+ "/magic-items/4748-rod-of-security": {
+  "tags": [
+   "Healing",
+   "Teleportation",
+   "Utility"
+  ]
+ },
+ "/magic-items/8419448-rod-of-seven-parts": {
+  "tags": [
+   "Bonus: Magic",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/11914416-rod-of-the-honed-mind": {
+  "tags": [
+   "Warlock"
+  ]
+ },
+ "/magic-items/9228987-rod-of-the-pact-keeper": {
+  "tags": [
+   "Warlock"
+  ]
+ },
+ "/magic-items/11214-rod-of-the-pact-keeper": {
+  "tags": [
+   "Bonus: Warlock Spell Attacks",
+   "Bonus: Warlock Spell Save DC",
+   "Warlock",
+   "Buff"
+  ]
+ },
+ "/magic-items/5524-rod-of-the-vonindod": {
+  "tags": [
+   "Detection"
+  ]
+ },
+ "/magic-items/7526750-rogues-mantle": {
+  "tags": [
+   "Sense: Darkvision",
+   "Teleportation",
+   "Damage",
+   "Control",
+   "Detection",
+   "Combat",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/9228988-rope-of-climbing": {
+  "tags": [
+   "Advantage: Athletics"
+  ]
+ },
+ "/magic-items/4749-rope-of-climbing": {
+  "tags": [
+   "Advantage: Athletics",
+   "Movement",
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/4750-rope-of-entanglement": {
+  "tags": [
+   "Restrained",
+   "Control"
+  ]
+ },
+ "/magic-items/27114-rope-of-mending": {
+  "tags": [
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/705924-rotor-of-return": {
+  "tags": [
+   "Bonus: Constitution Saving Throws"
+  ]
+ },
+ "/magic-items/9228991-ruby-of-the-war-mage": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/27115-ruby-of-the-war-mage": {
+  "tags": [
+   "spellcaster"
+  ]
+ },
+ "/magic-items/4047223-ruby-weave-gem": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/1143978-ruinblade": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage: Force",
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/7526751-ruinous-flail": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Sap"
+  ]
+ },
+ "/magic-items/5396-saddle-of-the-cavalier": {
+  "tags": [
+   "Movement",
+   "Warding"
+  ]
+ },
+ "/magic-items/7526758-sages-signet": {
+  "tags": [
+   "Spellcaster",
+   "Healing",
+   "Damage",
+   "Control",
+   "Buff",
+   "Social",
+   "Debuff",
+   "Movement",
+   "Exploration",
+   "Shapechanging",
+   "Foreknowledge"
+  ]
+ },
+ "/magic-items/5531-saint-markovias-thighbone": {
+  "tags": [
+   "Damage: Radiant",
+   "Damage",
+   "Combat",
+   "Sap"
+  ]
+ },
+ "/magic-items/12219641-salting-stick": {
+  "tags": [
+   "Druid or Ranger"
+  ]
+ },
+ "/magic-items/7102438-sanctum-amulet": {
+  "tags": [
+   "Resistance: Necrotic",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/4047224-sapphire-buckler": {
+  "tags": [
+   "Resistance: Psychic",
+   "Resistance: Thunder"
+  ]
+ },
+ "/magic-items/4047229-scaled-ornament": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Advantage: Saving Throws",
+   "Set: Innate Speed (Flying)",
+   "Immunity: Charmed",
+   "Immunity: Frightened"
+  ]
+ },
+ "/magic-items/9228997-scarab-of-protection": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Advantage: Saving Throws"
+  ]
+ },
+ "/magic-items/4751-scarab-of-protection": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Warding",
+   "Consumable",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/11914536-scarlet-spellbook": {
+  "tags": [
+   "Bonus: Hit Points",
+   "Wizard"
+  ]
+ },
+ "/magic-items/4752-scimitar-of-speed": {
+  "tags": [
+   "Bonus: Magic",
+   "Extra Attack as Bonus Action",
+   "Damage",
+   "Combat",
+   "Finesse",
+   "Light",
+   "Nick"
+  ]
+ },
+ "/magic-items/3895575-scissors-of-shadow-snipping": {
+  "tags": [
+   "Fey or a Spellcaster"
+  ]
+ },
+ "/magic-items/21731-scorpion-armor": {
+  "tags": [
+   "Bonus: Initiative",
+   "Stealth Disadvantage: Remove",
+   "Buff",
+   "Cursed",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/215719-scribes-pen": {
+  "tags": [
+   "creature with the Mark of Scribing"
+  ]
+ },
+ "/magic-items/5398-scroll-of-protection": {
+  "tags": [
+   "Warding"
+  ]
+ },
+ "/magic-items/2188399-scroll-of-the-comet": {
+  "tags": [
+   "Damage",
+   "Consumable"
+  ]
+ },
+ "/magic-items/5582-seeker-dart": {
+  "tags": [
+   "Damage: Lightning",
+   "Damage",
+   "Control",
+   "Finesse",
+   "Thrown",
+   "Vex"
+  ]
+ },
+ "/magic-items/9180147-sending-stones": {
+  "tags": [
+   "Communication"
+  ]
+ },
+ "/magic-items/5402-sending-stones": {
+  "tags": [
+   "Communication"
+  ]
+ },
+ "/magic-items/7393976-sensory-stone": {
+  "tags": [
+   "Charmed"
+  ]
+ },
+ "/magic-items/5403-sentinel-shield": {
+  "tags": [
+   "Advantage: Perception",
+   "Advantage: Initiative",
+   "Bonus: Passive Perception",
+   "Detection",
+   "Warding"
+  ]
+ },
+ "/magic-items/3001260-serpent-scale-armor": {
+  "tags": [
+   "Set: AC Max Dex Modifier",
+   "Stealth Disadvantage"
+  ]
+ },
+ "/magic-items/3001261-serpents-fang": {
+  "tags": [
+   "Damage: Poison",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/12133447-shadows-edge": {
+  "tags": [
+   "Bonus: Magic",
+   "Heavy",
+   "Two-Handed",
+   "Cleave"
+  ]
+ },
+ "/magic-items/12133307-shadowfang": {
+  "tags": [
+   "Damage: Necrotic",
+   "Bonus: Magic",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/2408226-shadowfell-brand-tattoo": {
+  "tags": [
+   "Advantage: Stealth",
+   "Set Base: Darkvision"
+  ]
+ },
+ "/magic-items/2408242-shadowfell-shard": {
+  "tags": [
+   "sorcerer"
+  ]
+ },
+ "/magic-items/12133446-shadowmourne": {
+  "tags": [
+   "Damage: Necrotic",
+   "Bonus: Magic",
+   "Heavy",
+   "Two-Handed",
+   "Cleave"
+  ]
+ },
+ "/magic-items/12133308-shalamayne": {
+  "tags": [
+   "Bonus: Magic",
+   "Weapon Mastery: Sap (Longsword)",
+   "Damage: Force",
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/5525-shard-of-the-ise-rune": {
+  "tags": [
+   "Resistance: Fire",
+   "Damage",
+   "Control",
+   "Warding"
+  ]
+ },
+ "/magic-items/6256178-shard-of-xeluan": {
+  "tags": [
+   "Bonus: Strength Score",
+   "Bonus: Spell Attacks",
+   "Bonus: Ability Score Maximum",
+   "Cursed",
+   "Focus"
+  ]
+ },
+ "/magic-items/6256184-shard-solitaire": {
+  "tags": [
+   "Teleportation"
+  ]
+ },
+ "/magic-items/9320-shatterspike": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/2188400-shield-guardian-amulet": {
+  "tags": [
+   "humanoid"
+  ]
+ },
+ "/magic-items/27116-shield-of-expression": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/4754-shield-of-missile-attraction": {
+  "tags": [
+   "Resistance: Ranged Attacks",
+   "Warding",
+   "Cursed"
+  ]
+ },
+ "/magic-items/9058943-shield-of-the-cavalier": {
+  "tags": [
+   "Bonus: Armor Class"
+  ]
+ },
+ "/magic-items/843176-shield-of-the-hidden-lord": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Resistance: Fire"
+  ]
+ },
+ "/magic-items/5554585-shield-of-the-silver-dragon": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Bonus: Initiative"
+  ]
+ },
+ "/magic-items/7526761-shield-of-the-tortoise": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Speed Reduction: Impose",
+   "Warding",
+   "Cursed"
+  ]
+ },
+ "/magic-items/342867-shield-of-the-uven-rune": {
+  "tags": [
+   "Immunity: Cold",
+   "Damage",
+   "Warding"
+  ]
+ },
+ "/magic-items/4753-shield-1": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/5157-shield-2": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/5158-shield-3": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/7526767-shrieking-greaves": {
+  "tags": [
+   "Disadvantage: Saving Throws",
+   "Buff",
+   "Movement",
+   "Cursed"
+  ]
+ },
+ "/magic-items/9229070-silvered-weapon": {
+  "tags": [
+   "Light",
+   "Slow"
+  ]
+ },
+ "/magic-items/4239823-silverquill-primer": {
+  "tags": [
+   "Bonus: Intimidation",
+   "Bonus: Persuasion",
+   "spellcaster"
+  ]
+ },
+ "/magic-items/5578-balloon-pack": {
+  "tags": [
+   "Movement",
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/5510-banner-of-the-krig-rune": {
+  "tags": [
+   "Immunity: Frightened",
+   "Buff",
+   "Detection",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/2411988-barrier-tattoo": {
+  "tags": [
+   "Set: Unarmored Armor Class"
+  ]
+ },
+ "/magic-items/9180132-bead-of-force": {
+  "tags": [
+   "Damage: Force",
+   "Damage",
+   "Consumable"
+  ]
+ },
+ "/magic-items/4583-bead-of-force": {
+  "tags": [
+   "Damage: Force",
+   "Damage",
+   "Control",
+   "Combat",
+   "Consumable"
+  ]
+ },
+ "/magic-items/984096-belashyrras-beholder-crown": {
+  "tags": [
+   "Symbiotic"
+  ]
+ },
+ "/magic-items/2401130-bell-branch": {
+  "tags": [
+   "druid or warlock"
+  ]
+ },
+ "/magic-items/4584-belt-of-dwarvenkind": {
+  "tags": [
+   "Bonus: Constitution Score",
+   "Advantage: Persuasion",
+   "Advantage: Saving Throws",
+   "Resistance: Poison",
+   "Set Base: Darkvision",
+   "Language: Dwarvish",
+   "Buff",
+   "Social",
+   "Utility",
+   "Belt"
+  ]
+ },
+ "/magic-items/5372-belt-of-giant-strength": {
+  "tags": [
+   "Set: Strength Score",
+   "Buff",
+   "Belt"
+  ]
+ },
+ "/magic-items/5382-berserker-axe": {
+  "tags": [
+   "Bonus: Magic",
+   "Bonus: Hit Points per Level",
+   "Combat",
+   "Cursed",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/12225936-berserker-axe": {
+  "tags": [
+   "Bonus: Magic",
+   "Bonus: Hit Points per Level",
+   "Combat",
+   "Cursed"
+  ]
+ },
+ "/magic-items/7102411-bigbys-beneficent-bracelet": {
+  "tags": [
+   "Jewelry",
+   "Wristwear"
+  ]
+ },
+ "/magic-items/333407-black-crystal-tablet": {
+  "tags": [
+   "creature that has proficiency in the Arcana skill",
+   "Teleportation",
+   "Control"
+  ]
+ },
+ "/magic-items/5601-black-dragon-mask": {
+  "tags": [
+   "Resistance: Acid",
+   "Bonus: Unarmored Armor Class",
+   "Sense: Darkvision",
+   "Set Base: Blindsight",
+   "Language: Draconic",
+   "Advantage: Charisma Ability Checks",
+   "Bonus: Legendary Resistance",
+   "Buff"
+  ]
+ },
+ "/magic-items/7526768-skull-helm": {
+  "tags": [
+   "Resistance: Cold",
+   "Resistance: Necrotic",
+   "Resistance: Poison",
+   "Summoning",
+   "Warding",
+   "Headwear"
+  ]
+ },
+ "/magic-items/316774-skyblinder-staff": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/1752530-sling-bullets-of-althemone": {
+  "tags": [
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/7526769-sling-of-giant-felling": {
+  "tags": [
+   "Control",
+   "Combat",
+   "Ammunition",
+   "Range",
+   "Slow"
+  ]
+ },
+ "/magic-items/4755-slippers-of-spider-climbing": {
+  "tags": [
+   "Set: Innate Speed (Climbing)",
+   "Movement",
+   "Footwear"
+  ]
+ },
+ "/magic-items/3895576-snicker-snack": {
+  "tags": [
+   "Proficiency: Greatsword",
+   "Bonus: Magic",
+   "Bonus: Magic Item Attack With Charisma",
+   "Non-evil Creature",
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/4756-sovereign-glue": {
+  "tags": [
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/221458-speaking-stone": {
+  "tags": [
+   "Communication"
+  ]
+ },
+ "/magic-items/9379-spear-of-backbiting": {
+  "tags": [
+   "Damage: Additional",
+   "Bonus: Magic",
+   "Bonus: Weapon Attack Range",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Cursed",
+   "Thrown",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/11914421-spell-duelists-trophy": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/5536-spell-gem": {
+  "tags": [
+   "Spellcaster if Seeking to Imbue the Gem",
+   "Utility"
+  ]
+ },
+ "/magic-items/5542-spell-gem-amber": {
+  "tags": [
+   "Spellcaster if Seeking to Imbue the Gem",
+   "Utility"
+  ]
+ },
+ "/magic-items/5541-spell-gem-bloodstone": {
+  "tags": [
+   "Spellcaster if Seeking to Imbue the Gem",
+   "Utility"
+  ]
+ },
+ "/magic-items/5547-spell-gem-diamond": {
+  "tags": [
+   "Spellcaster if Seeking to Imbue the Gem",
+   "Utility"
+  ]
+ },
+ "/magic-items/5543-spell-gem-jade": {
+  "tags": [
+   "Spellcaster if Seeking to Imbue the Gem",
+   "Utility"
+  ]
+ },
+ "/magic-items/5539-spell-gem-lapis-lazuli": {
+  "tags": [
+   "Spellcaster if Seeking to Imbue the Gem",
+   "Utility"
+  ]
+ },
+ "/magic-items/5538-spell-gem-obsidian": {
+  "tags": [
+   "Spellcaster if Seeking to Imbue the Gem",
+   "Utility"
+  ]
+ },
+ "/magic-items/5540-spell-gem-quartz": {
+  "tags": [
+   "Spellcaster if Seeking to Imbue the Gem",
+   "Utility"
+  ]
+ },
+ "/magic-items/5546-spell-gem-ruby": {
+  "tags": [
+   "Spellcaster if Seeking to Imbue the Gem",
+   "Utility"
+  ]
+ },
+ "/magic-items/5545-spell-gem-star-ruby": {
+  "tags": [
+   "Spellcaster if Seeking to Imbue the Gem",
+   "Utility"
+  ]
+ },
+ "/magic-items/5544-spell-gem-topaz": {
+  "tags": [
+   "Spellcaster if Seeking to Imbue the Gem",
+   "Utility"
+  ]
+ },
+ "/magic-items/9229085-spell-scroll": {
+  "tags": [
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/5418-spell-scroll": {
+  "tags": [
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/11914544-spell-fueling-armor": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/4757-spellguard-shield": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/5439867-spelljamming-helm": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/10886065-spell-refueling-ring": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/9229086-sphere-of-annihilation": {
+  "tags": [
+   "Damage: Force"
+  ]
+ },
+ "/magic-items/4759-sphere-of-annihilation": {
+  "tags": [
+   "Damage: Force",
+   "Damage",
+   "Control",
+   "Combat"
+  ]
+ },
+ "/magic-items/7247088-spider-staff": {
+  "tags": [
+   "Damage: Poison",
+   "Bard",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard",
+   "Damage",
+   "Control",
+   "Movement",
+   "Combat"
+  ]
+ },
+ "/magic-items/9088-spider-staff": {
+  "tags": [
+   "Damage: Poison",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/10674160-spiked-shield": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Damage: Piercing",
+   "Damage: Piercing"
+  ]
+ },
+ "/magic-items/7526770-spindle-of-fate": {
+  "tags": [
+   "Damage",
+   "Control"
+  ]
+ },
+ "/magic-items/27137-staff-of-birdcalls": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/9229093-staff-of-charming": {
+  "tags": [
+   "Bard",
+   "Cleric",
+   "Druid",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard"
+  ]
+ },
+ "/magic-items/4760-staff-of-charming": {
+  "tags": [
+   "Bard",
+   "Cleric",
+   "Druid",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard",
+   "Control",
+   "Communication"
+  ]
+ },
+ "/magic-items/7247089-staff-of-defense": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Bard",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard",
+   "Warding"
+  ]
+ },
+ "/magic-items/9090-staff-of-defense": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Buff",
+   "Warding"
+  ]
+ },
+ "/magic-items/3001262-staff-of-fate": {
+  "tags": [
+   "Bonus: Magic",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/9229094-staff-of-fire": {
+  "tags": [
+   "Resistance: Fire",
+   "Druid",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard"
+  ]
+ },
+ "/magic-items/4761-staff-of-fire": {
+  "tags": [
+   "Resistance: Fire",
+   "Druid",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard",
+   "Damage",
+   "Control",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/27139-staff-of-flowers": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/9229096-staff-of-frost": {
+  "tags": [
+   "Resistance: Cold",
+   "Druid",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard"
+  ]
+ },
+ "/magic-items/4762-staff-of-frost": {
+  "tags": [
+   "Resistance: Cold",
+   "Druid",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard",
+   "Damage",
+   "Control",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/9229097-staff-of-healing": {
+  "tags": [
+   "Bard",
+   "Cleric",
+   "or Druid"
+  ]
+ },
+ "/magic-items/4763-staff-of-healing": {
+  "tags": [
+   "Bard",
+   "Cleric",
+   "or Druid",
+   "Healing"
+  ]
+ },
+ "/magic-items/12133311-staff-of-light-and-shadow": {
+  "tags": [
+   "Resistance: Necrotic",
+   "Resistance: Radiant",
+   "Cleric"
+  ]
+ },
+ "/magic-items/9229098-staff-of-power": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Bonus: Saving Throws",
+   "Bonus: Spell Attacks",
+   "Bonus: Magic",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard"
+  ]
+ },
+ "/magic-items/4764-staff-of-power": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Bonus: Saving Throws",
+   "Bonus: Spell Attacks",
+   "Damage: Force",
+   "Bonus: Magic",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard",
+   "Damage",
+   "Control",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/11914423-staff-of-skulls": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/4765-staff-of-striking": {
+  "tags": [
+   "Damage: Force",
+   "Bonus: Magic",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/9229099-staff-of-swarming-insects": {
+  "tags": [
+   "Bard",
+   "Cleric",
+   "Druid",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard"
+  ]
+ },
+ "/magic-items/4766-staff-of-swarming-insects": {
+  "tags": [
+   "Bard",
+   "Cleric",
+   "Druid",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard",
+   "Summoning",
+   "Control"
+  ]
+ },
+ "/magic-items/5406-staff-of-the-adder": {
+  "tags": [
+   "cleric",
+   "druid",
+   "or warlock",
+   "Summoning",
+   "Damage"
+  ]
+ },
+ "/magic-items/21733-staff-of-the-forgotten-one": {
+  "tags": [
+   "Damage: Necrotic",
+   "Immunity: Blinded",
+   "Immunity: Charmed",
+   "Immunity: Deafened",
+   "Immunity: Frightened",
+   "Immunity: Petrified",
+   "Immunity: Stunned",
+   "Bonus: Magic",
+   "sorcerer",
+   "warlock",
+   "or wizard",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Cursed"
+  ]
+ },
+ "/magic-items/11914424-staff-of-the-lost": {
+  "tags": [
+   "Bonus: Melee Weapon Attacks",
+   "Disadvantage: Survival"
+  ]
+ },
+ "/magic-items/9229101-staff-of-the-magi": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Advantage: Saving Throws",
+   "Bonus: Magic",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard"
+  ]
+ },
+ "/magic-items/4767-staff-of-the-magi": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Advantage: Saving Throws",
+   "Bonus: Magic",
+   "Sorcerer",
+   "Warlock",
+   "or Wizard",
+   "Damage",
+   "Control",
+   "Detection",
+   "Combat",
+   "Deception",
+   "Warding"
+  ]
+ },
+ "/magic-items/4768-staff-of-the-python": {
+  "tags": [
+   "Cleric",
+   "Druid",
+   "or Warlock",
+   "Summoning",
+   "Control"
+  ]
+ },
+ "/magic-items/7102440-staff-of-the-rooted-hills": {
+  "tags": [
+   "Bonus: Magic",
+   "Control",
+   "Communication"
+  ]
+ },
+ "/magic-items/11914558-staff-of-the-spirit-aegis": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Resistance: Cold",
+   "Resistance: Necrotic",
+   "Resistance: Psychic",
+   "Bonus: Melee Attacks",
+   "Can be wielded as a +3 Quarterstaff"
+  ]
+ },
+ "/magic-items/9229103-staff-of-the-woodlands": {
+  "tags": [
+   "Bonus: Magic",
+   "Bonus: Spell Attacks",
+   "Druid"
+  ]
+ },
+ "/magic-items/4769-staff-of-the-woodlands": {
+  "tags": [
+   "Bonus: Magic",
+   "Bonus: Spell Attacks",
+   "Druid",
+   "Creation",
+   "Control",
+   "Communication",
+   "Detection",
+   "Warding"
+  ]
+ },
+ "/magic-items/9229104-staff-of-thunder-and-lightning": {
+  "tags": [
+   "Damage: Lightning",
+   "Damage: Lightning",
+   "Damage: Thunder",
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/4770-staff-of-thunder-and-lightning": {
+  "tags": [
+   "Bonus: Magic",
+   "Deafened",
+   "Stunned",
+   "Damage",
+   "Control",
+   "Debuff",
+   "Combat"
+  ]
+ },
+ "/magic-items/4771-staff-of-withering": {
+  "tags": [
+   "Damage: Necrotic",
+   "Cleric",
+   "Druid",
+   "or Warlock",
+   "Damage",
+   "Debuff",
+   "Combat"
+  ]
+ },
+ "/magic-items/7526771-starshot-crossbow": {
+  "tags": [
+   "Damage: Fire",
+   "Healing",
+   "Damage",
+   "Combat",
+   "Deception"
+  ]
+ },
+ "/magic-items/7247090-statuette-of-augury": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/3895577-steel": {
+  "tags": [
+   "Bonus: Magic",
+   "Good-aligned Creature",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/4772-stone-of-controlling-earth-elementals": {
+  "tags": [
+   "Summoning"
+  ]
+ },
+ "/magic-items/4773-stone-of-good-luck-luckstone": {
+  "tags": [
+   "Bonus: Ability Checks",
+   "Bonus: Saving Throws",
+   "Bonus: Initiative",
+   "Buff"
+  ]
+ },
+ "/magic-items/9325-stone-of-ill-luck": {
+  "tags": [
+   "Bonus: Saving Throws",
+   "Bonus: Ability Checks",
+   "Bonus: Initiative",
+   "Cursed"
+  ]
+ },
+ "/magic-items/7102441-stonebreakers-breastplate": {
+  "tags": [
+   "Resistance: Bludgeoning",
+   "Resistance: Piercing",
+   "Resistance: Slashing",
+   "Immunity: Prone",
+   "Warding"
+  ]
+ },
+ "/magic-items/7526775-stonemaker-war-pick": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Control",
+   "Movement",
+   "Combat",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/5537-stonespeaker-crystal": {
+  "tags": [
+   "Advantage: Investigation",
+   "Bonus: Passive Investigation",
+   "Communication",
+   "Detection"
+  ]
+ },
+ "/magic-items/3001263-stonkys-ring": {
+  "tags": [
+   "Control",
+   "Utility",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/5585-storm-boomerang": {
+  "tags": [
+   "Damage: Thunder",
+   "Stunned",
+   "Damage",
+   "Range"
+  ]
+ },
+ "/magic-items/11720722-stormwalkers-cloak": {
+  "tags": [
+   "Resistance: Lightning",
+   "Resistance: Thunder"
+  ]
+ },
+ "/magic-items/12133314-sulfuras-hand-of-ragnaros": {
+  "tags": [
+   "Damage: Fire",
+   "Bonus: Magic",
+   "Heavy",
+   "Two-Handed",
+   "Topple"
+  ]
+ },
+ "/magic-items/9229110-sun-blade": {
+  "tags": [
+   "Damage: Radiant",
+   "Bonus: Magic",
+   "Weapon Property: Finesse",
+   "Replace Damage Type: Radiant",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/4774-sun-blade": {
+  "tags": [
+   "Damage: Radiant",
+   "Bonus: Magic",
+   "Weapon Property: Finesse",
+   "Replace Damage Type: Radiant",
+   "Damage",
+   "Combat",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/7526776-sun-staff": {
+  "tags": [
+   "Damage: Fire",
+   "Bonus: Magic",
+   "Cleric",
+   "Druid",
+   "or Wizard",
+   "Damage",
+   "Utility",
+   "Combat"
+  ]
+ },
+ "/magic-items/12133448-sundial-of-eternal-dusk": {
+  "tags": [
+   "Resistance: Radiant"
+  ]
+ },
+ "/magic-items/316786-sunforger": {
+  "tags": [
+   "Bonus: Magic",
+   "Versatile",
+   "Push"
+  ]
+ },
+ "/magic-items/5532-sunsword": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage: Radiant",
+   "Weapon Property: Finesse",
+   "Replace Damage Type: Radiant",
+   "Damage",
+   "Combat",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/9229111-sword-of-answering": {
+  "tags": [
+   "Bonus: Magic",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/5506-sword-of-answering": {
+  "tags": [
+   "Bonus: Magic",
+   "creature with the same alignment as the sword",
+   "Damage",
+   "Control",
+   "Combat",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/9229112-sword-of-kas": {
+  "tags": [
+   "Damage: Slashing",
+   "Resistance: Necrotic",
+   "Bonus: Initiative",
+   "Bonus: Magic",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/5427-sword-of-kas": {
+  "tags": [
+   "Bonus: Initiative",
+   "Bonus: Magic",
+   "Damage",
+   "Buff",
+   "Debuff",
+   "Combat",
+   "Cursed",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/9229113-sword-of-life-stealing": {
+  "tags": [
+   "Bonus: Temporary Hit Points",
+   "Damage: Necrotic"
+  ]
+ },
+ "/magic-items/5390-sword-of-life-stealing": {
+  "tags": [
+   "Damage: Necrotic",
+   "Bonus: Temporary Hit Points",
+   "Healing",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/9229114-sword-of-sharpness": {
+  "tags": [
+   "Damage: Slashing"
+  ]
+ },
+ "/magic-items/5391-sword-of-sharpness": {
+  "tags": [
+   "Damage: Slashing",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/316788-sword-of-the-paruns": {
+  "tags": [
+   "Bonus: Magic",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/7526777-sword-of-the-planes": {
+  "tags": [
+   "Bonus: Magic",
+   "Teleportation",
+   "Damage",
+   "Exploration",
+   "Combat"
+  ]
+ },
+ "/magic-items/5505-sword-of-vengeance": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Cursed"
+  ]
+ },
+ "/magic-items/9229115-sword-of-wounding": {
+  "tags": [
+   "Damage: Necrotic"
+  ]
+ },
+ "/magic-items/5392-sword-of-wounding": {
+  "tags": [
+   "Damage: Necrotic",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/842321-sword-of-zariel": {
+  "tags": [
+   "Damage: Radiant",
+   "Advantage: Insight",
+   "Resistance: Necrotic",
+   "Resistance: Radiant",
+   "Set: Charisma Score",
+   "Language: Celestial",
+   "Set: Speed (Flying)",
+   "Set Base: Truesight",
+   "creature the sword deems worthy",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/6504940-tablet-of-reawakening": {
+  "tags": [
+   "Consumable"
+  ]
+ },
+ "/magic-items/5439868-talarith": {
+  "tags": [
+   "Damage: Force",
+   "Reigar Who Created It"
+  ]
+ },
+ "/magic-items/9229123-talisman-of-pure-good": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Damage: Psychic",
+   "Damage: Radiant",
+   "Cleric or Paladin"
+  ]
+ },
+ "/magic-items/4778-talisman-of-pure-good": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Creature of Good Alignment",
+   "Control",
+   "Buff",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/9229124-talisman-of-the-sphere": {
+  "tags": [
+   "Advantage: Arcana"
+  ]
+ },
+ "/magic-items/4779-talisman-of-the-sphere": {
+  "tags": [
+   "Control",
+   "Buff",
+   "Utility"
+  ]
+ },
+ "/magic-items/9229125-talisman-of-ultimate-evil": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Damage: Necrotic",
+   "Damage: Psychic"
+  ]
+ },
+ "/magic-items/4780-talisman-of-ultimate-evil": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Creature of Evil Alignment",
+   "Control",
+   "Buff",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/27140-talking-doll": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/27142-tankard-of-sobriety": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/8225889-tashas-creeping-keelboat": {
+  "tags": [
+   "Bonus: Armor Class"
+  ]
+ },
+ "/magic-items/5715530-tearulai": {
+  "tags": [
+   "Damage: Slashing",
+   "Creature of Non-Evil Alignment",
+   "Teleportation",
+   "Damage",
+   "Control",
+   "Movement",
+   "Combat",
+   "Shapechanging",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/7526778-telescopic-transporter": {
+  "tags": [
+   "Teleportation",
+   "Exploration"
+  ]
+ },
+ "/magic-items/9229127-tentacle-rod": {
+  "tags": [
+   "Damage: Psychic",
+   "Damage: Psychic"
+  ]
+ },
+ "/magic-items/5408-tentacle-rod": {
+  "tags": [
+   "Damage: Bludgeoning",
+   "Damage",
+   "Control",
+   "Debuff"
+  ]
+ },
+ "/magic-items/11914562-thayan-sword": {
+  "tags": [
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/2188449-the-codicil-of-white": {
+  "tags": [
+   "Resistance: Cold"
+  ]
+ },
+ "/magic-items/11914430-thespians-playbill": {
+  "tags": [
+   "Bonus: Ability Checks"
+  ]
+ },
+ "/magic-items/7102442-thunderbuss": {
+  "tags": [
+   "Bonus: Magic",
+   "Replace Damage Type: Thunder",
+   "Ignore Weapon Property: Loading",
+   "Loading",
+   "Range",
+   "Ammunition (Firearms)",
+   "Vex"
+  ]
+ },
+ "/magic-items/9058872-thunderous-greatclub": {
+  "tags": [
+   "Damage: Thunder",
+   "Set: Strength Score",
+   "Two-Handed",
+   "Push"
+  ]
+ },
+ "/magic-items/7526779-tidecaller-trident": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Control",
+   "Combat",
+   "Thrown",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/705948-timepiece-of-travel": {
+  "tags": [
+   "Bonus: Dexterity Saving Throws"
+  ]
+ },
+ "/magic-items/5592-tinderstrike": {
+  "tags": [
+   "Damage: Fire",
+   "Resistance: Fire",
+   "Bonus: Magic",
+   "Language: Ignan",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/4781-tome-of-clear-thought": {
+  "tags": [
+   "Bonus: Intelligence Score",
+   "Bonus: Ability Score Maximum",
+   "Buff"
+  ]
+ },
+ "/magic-items/4782-tome-of-leadership-and-influence": {
+  "tags": [
+   "Bonus: Charisma Score",
+   "Bonus: Ability Score Maximum",
+   "Buff"
+  ]
+ },
+ "/magic-items/10771768-tome-of-the-dragon": {
+  "tags": [
+   "Damage: Necrotic"
+  ]
+ },
+ "/magic-items/5409-tome-of-the-stilled-tongue": {
+  "tags": [
+   "wizard",
+   "Utility"
+  ]
+ },
+ "/magic-items/4783-tome-of-understanding": {
+  "tags": [
+   "Bonus: Wisdom Score",
+   "Bonus: Ability Score Maximum",
+   "Buff"
+  ]
+ },
+ "/magic-items/5917281-topaz-annihilator": {
+  "tags": [
+   "Weapon Property: Two-Handed"
+  ]
+ },
+ "/magic-items/4784-trident-of-fish-command": {
+  "tags": [
+   "Damage",
+   "Control",
+   "Combat",
+   "Thrown",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/12085078-trident-of-fish-command": {
+  "tags": [
+   "Damage",
+   "Control",
+   "Combat",
+   "Thrown",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/12133320-twin-blades-of-azzinoth": {
+  "tags": [
+   "Damage: Psychic",
+   "Bonus: Magic",
+   "Stunned",
+   "Finesse",
+   "Light",
+   "Nick"
+  ]
+ },
+ "/magic-items/1752531-two-birds-sling": {
+  "tags": [
+   "Bonus: Magic",
+   "Ammunition",
+   "Range",
+   "Slow"
+  ]
+ },
+ "/magic-items/1093036-uncommon-glamerweave": {
+  "tags": [
+   "Bonus: Performance",
+   "Bonus: Persuasion"
+  ]
+ },
+ "/magic-items/4785-universal-solvent": {
+  "tags": [
+   "Utility",
+   "Consumable"
+  ]
+ },
+ "/magic-items/1091623-ventilating-lungs": {
+  "tags": [
+   "Advantage: Saving Throws"
+  ]
+ },
+ "/magic-items/27145-veterans-cane": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/722412-vicious-rapier-1": {
+  "tags": [
+   "Damage: Additional",
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Finesse",
+   "Vex"
+  ]
+ },
+ "/magic-items/9229175-vicious-weapon": {
+  "tags": [
+   "Damage: All"
+  ]
+ },
+ "/magic-items/5399-vicious-weapon": {
+  "tags": [
+   "Damage: Additional",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/7526781-voidwalker-armor": {
+  "tags": [
+   "Exploration",
+   "Combat",
+   "Cursed"
+  ]
+ },
+ "/magic-items/9229181-vorpal-sword": {
+  "tags": [
+   "Damage: Slashing",
+   "Damage: Additional",
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/5397-vorpal-sword": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/316792-voyager-staff": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Bonus: Magic",
+   "spellcaster"
+  ]
+ },
+ "/magic-items/4788-wand-of-binding": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Advantage: Athletics",
+   "Advantage: Acrobatics",
+   "Spellcaster",
+   "Control",
+   "Buff"
+  ]
+ },
+ "/magic-items/11914446-wand-of-celestial-prowess": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/27146-wand-of-conducting": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/4789-wand-of-enemy-detection": {
+  "tags": [
+   "Detection"
+  ]
+ },
+ "/magic-items/9328-wand-of-entangle": {
+  "tags": [
+   "spellcaster",
+   "Control",
+   "Debuff"
+  ]
+ },
+ "/magic-items/9228360-blackrazor": {
+  "tags": [
+   "Immunity: Charmed",
+   "Immunity: Frightened",
+   "Bonus: Magic",
+   "Set Base: Blindsight",
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/5429-blackrazor": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Advantage: Ability Checks",
+   "Advantage: Melee Attacks",
+   "Advantage: Ranged Attacks",
+   "Bonus: Magic",
+   "Creature of Non-Lawful Alignment",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Bane",
+   "Sentient",
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/253576-blackstaff": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Bonus: Saving Throws",
+   "Bonus: Spell Attacks",
+   "Damage: Force",
+   "Bonus: Magic",
+   "Blackstaff heir",
+   "who must be a wizard"
+  ]
+ },
+ "/magic-items/842440-blade-of-avernus": {
+  "tags": [
+   "Bonus: Magic",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/11914353-blade-of-the-guardian": {
+  "tags": [
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/333395-blast-scepter": {
+  "tags": [
+   "Resistance: Fire",
+   "Resistance: Lightning",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/7526616-blasted-goggles": {
+  "tags": [
+   "Damage: Fire",
+   "Damage",
+   "Combat",
+   "Cursed"
+  ]
+ },
+ "/magic-items/5511-blod-stone": {
+  "tags": [
+   "Detection"
+  ]
+ },
+ "/magic-items/2401145-blood-fury-tattoo": {
+  "tags": [
+   "Damage: Necrotic"
+  ]
+ },
+ "/magic-items/1144990-blood-of-the-lycanthrope-antidote": {
+  "tags": [
+   "Consumable"
+  ]
+ },
+ "/magic-items/5527-blood-spear": {
+  "tags": [
+   "Bonus: Temporary Hit Points",
+   "Bonus: Magic",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Thrown",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/7526617-bloodrage-greataxe": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Heavy",
+   "Two-Handed",
+   "Cleave"
+  ]
+ },
+ "/magic-items/7526618-bloodseeker-ammunition": {
+  "tags": [
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/7102412-bloodshed-blade": {
+  "tags": [
+   "Damage: Additional"
+  ]
+ },
+ "/magic-items/12133441-bloodvenom-blade": {
+  "tags": [
+   "Damage: Poison",
+   "Bonus: Magic",
+   "Poisoned",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/2412091-bloodwell-vial": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Bonus: Spell Save DC",
+   "sorcerer"
+  ]
+ },
+ "/magic-items/11914356-blossom-rod": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/13575-blue-dragon-mask": {
+  "tags": [
+   "Advantage: Charisma Ability Checks",
+   "Resistance: Lightning",
+   "Sense: Darkvision",
+   "Language: Draconic",
+   "Bonus: Unarmored Armor Class",
+   "Bonus: Legendary Resistance",
+   "Set Base: Blindsight"
+  ]
+ },
+ "/magic-items/11914595-wand-of-enthralling": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/4790-wand-of-fear": {
+  "tags": [
+   "Frightened",
+   "Control"
+  ]
+ },
+ "/magic-items/9229186-wand-of-fireballs": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/4791-wand-of-fireballs": {
+  "tags": [
+   "Spellcaster",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/9229187-wand-of-lightning-bolts": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/4792-wand-of-lightning-bolts": {
+  "tags": [
+   "Spellcaster",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/4793-wand-of-magic-detection": {
+  "tags": [
+   "Detection"
+  ]
+ },
+ "/magic-items/4794-wand-of-magic-missiles": {
+  "tags": [
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/11798544-wand-of-misdirection": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/9229189-wand-of-orcus": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Damage: Necrotic",
+   "Bonus: Magic"
+  ]
+ },
+ "/magic-items/5428-wand-of-orcus": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Damage: Necrotic",
+   "Bonus: Magic",
+   "Summoning",
+   "Damage",
+   "Buff",
+   "Debuff",
+   "Utility",
+   "Combat",
+   "Cursed",
+   "Sap"
+  ]
+ },
+ "/magic-items/9229190-wand-of-paralysis": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/4795-wand-of-paralysis": {
+  "tags": [
+   "Paralyzed",
+   "Spellcaster",
+   "Control",
+   "Debuff"
+  ]
+ },
+ "/magic-items/9229191-wand-of-polymorph": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/4796-wand-of-polymorph": {
+  "tags": [
+   "Spellcaster",
+   "Control",
+   "Shapechanging"
+  ]
+ },
+ "/magic-items/27147-wand-of-pyrotechnics": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/27148-wand-of-scowls": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/4797-wand-of-secrets": {
+  "tags": [
+   "Detection"
+  ]
+ },
+ "/magic-items/27149-wand-of-smiles": {
+  "tags": [
+   "Social"
+  ]
+ },
+ "/magic-items/11914449-wand-of-teeth": {
+  "tags": [
+   "Poisoned"
+  ]
+ },
+ "/magic-items/34712-wand-of-the-war-mage": {
+  "tags": [
+   "Bonus: Spell Attacks",
+   "Spellcaster",
+   "Buff",
+   "Combat"
+  ]
+ },
+ "/magic-items/5548-wand-of-viscid-globs": {
+  "tags": [
+   "Restrained",
+   "Control",
+   "Debuff"
+  ]
+ },
+ "/magic-items/9229194-wand-of-web": {
+  "tags": [
+   "Spellcaster"
+  ]
+ },
+ "/magic-items/4799-wand-of-web": {
+  "tags": [
+   "Spellcaster",
+   "Control"
+  ]
+ },
+ "/magic-items/5604-wand-of-winter": {
+  "tags": [
+   "Damage",
+   "Control"
+  ]
+ },
+ "/magic-items/9229195-wand-of-wonder": {
+  "tags": [
+   "Damage: Psychic"
+  ]
+ },
+ "/magic-items/4800-wand-of-wonder": {
+  "tags": [
+   "Petrified",
+   "Spellcaster",
+   "Damage",
+   "Control",
+   "Utility",
+   "Combat",
+   "Deception"
+  ]
+ },
+ "/magic-items/215700-wand-sheath": {
+  "tags": [
+   "Warforged",
+   "Utility"
+  ]
+ },
+ "/magic-items/7526784-warriors-passkey": {
+  "tags": [
+   "Damage: Force",
+   "Bonus: Magic",
+   "Damage",
+   "Exploration",
+   "Combat"
+  ]
+ },
+ "/magic-items/3001264-watchful-helm": {
+  "tags": [
+   "Bonus: Armor Class",
+   "Advantage: Perception",
+   "Bonus: Passive Perception"
+  ]
+ },
+ "/magic-items/9229198-wave": {
+  "tags": [
+   "Damage: Necrotic",
+   "Advantage: Initiative",
+   "Bonus: Magic",
+   "Damage",
+   "Buff",
+   "Utility",
+   "Combat",
+   "Sentient",
+   "Thrown",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/5431-wave": {
+  "tags": [
+   "Bonus: Magic",
+   "Advantage: Initiative",
+   "Creature that Worships a God of the Sea",
+   "Damage",
+   "Buff",
+   "Utility",
+   "Combat",
+   "Sentient",
+   "Thrown",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/7102444-wayfarers-boots": {
+  "tags": [
+   "Advantage: Survival",
+   "Bonus: Speed (Walking)",
+   "Movement",
+   "Exploration"
+  ]
+ },
+ "/magic-items/9349-waythe": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Sentient",
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/7526785-weapon-of-thrones-command": {
+  "tags": [
+   "Proficiency: Intimidation",
+   "Proficiency: Persuasion",
+   "Bonus: Magic",
+   "Damage",
+   "Control",
+   "Social",
+   "Combat"
+  ]
+ },
+ "/magic-items/9229199-weapon-of-warning": {
+  "tags": [
+   "Advantage: Initiative"
+  ]
+ },
+ "/magic-items/5504-weapon-of-warning": {
+  "tags": [
+   "Advantage: Initiative",
+   "Damage",
+   "Detection",
+   "Combat"
+  ]
+ },
+ "/magic-items/5400-weapon-1": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/5401-weapon-2": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/5404-weapon-3": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/5584-weird-tank": {
+  "tags": [
+   "Summoning"
+  ]
+ },
+ "/magic-items/4802-well-of-many-worlds": {
+  "tags": [
+   "Teleportation"
+  ]
+ },
+ "/magic-items/705976-wheel-of-stars": {
+  "tags": [
+   "Bonus: Wisdom Saving Throws"
+  ]
+ },
+ "/magic-items/9229201-whelm": {
+  "tags": [
+   "Damage: Force",
+   "Damage: Force",
+   "Bonus: Magic",
+   "Weapon Property: Thrown",
+   "Dwarf or a Creature Attuned to a Belt of Dwarvenkind",
+   "Versatile",
+   "Push"
+  ]
+ },
+ "/magic-items/5432-whelm": {
+  "tags": [
+   "Bonus: Magic",
+   "dwarf",
+   "Damage",
+   "Buff",
+   "Debuff",
+   "Combat",
+   "Sentient",
+   "Versatile",
+   "Push"
+  ]
+ },
+ "/magic-items/13578-white-dragon-mask": {
+  "tags": [
+   "Damage: Cold",
+   "Advantage: Charisma Ability Checks",
+   "Resistance: Cold",
+   "Sense: Darkvision",
+   "Language: Draconic",
+   "Bonus: Unarmored Armor Class",
+   "Bonus: Legendary Resistance",
+   "Set Base: Blindsight",
+   "Buff"
+  ]
+ },
+ "/magic-items/11951520-wind-fan": {
+  "tags": [
+   "Control"
+  ]
+ },
+ "/magic-items/4803-wind-fan": {
+  "tags": [
+   "Control"
+  ]
+ },
+ "/magic-items/5593-windvane": {
+  "tags": [
+   "Damage: Lightning",
+   "Resistance: Lightning",
+   "Bonus: Magic",
+   "Language: Auran",
+   "Weapon Property: Finesse",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Thrown",
+   "Versatile",
+   "Sap"
+  ]
+ },
+ "/magic-items/7526787-winged-ammunition": {
+  "tags": [
+   "Combat"
+  ]
+ },
+ "/magic-items/9229203-winged-boots": {
+  "tags": [
+   "Set: Speed (Flying)"
+  ]
+ },
+ "/magic-items/4804-winged-boots": {
+  "tags": [
+   "Set: Innate Speed (Flying)",
+   "Movement",
+   "Footwear"
+  ]
+ },
+ "/magic-items/9229204-wings-of-flying": {
+  "tags": [
+   "Set: Speed (Flying)"
+  ]
+ },
+ "/magic-items/4805-wings-of-flying": {
+  "tags": [
+   "Set: Innate Speed (Flying)",
+   "Movement",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/5586-wingwear": {
+  "tags": [
+   "Set: Innate Speed (Flying)",
+   "Movement"
+  ]
+ },
+ "/magic-items/665777-winters-dark-bite": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Heavy",
+   "Two-Handed",
+   "Graze"
+  ]
+ },
+ "/magic-items/3895579-witchlight-vane": {
+  "tags": [
+   "Vulnerability: Lightning",
+   "Immunity: Blinded",
+   "Immunity: Deafened",
+   "Immunity: Petrified",
+   "Immunity: Stunned",
+   "Bonus: Magic",
+   "Mister Light or His Handpicked Successor",
+   "Sap"
+  ]
+ },
+ "/magic-items/3895580-witchlight-watch": {
+  "tags": [
+   "Mister Witch or His Handpicked Successor"
+  ]
+ },
+ "/magic-items/4239825-witherbloom-primer": {
+  "tags": [
+   "Bonus: Nature",
+   "Bonus: Survival",
+   "spellcaster"
+  ]
+ },
+ "/magic-items/3895581-woodcutters-axe": {
+  "tags": [
+   "Damage: Slashing",
+   "Bonus: Magic",
+   "Heavy",
+   "Two-Handed",
+   "Cleave"
+  ]
+ },
+ "/magic-items/9229208-wraps-of-unarmed-power": {
+  "tags": [
+   "Bonus: Unarmed Attacks",
+   "Damage: Unarmed Attacks"
+  ]
+ },
+ "/magic-items/7526798-wraps-of-unarmed-prowess": {
+  "tags": [
+   "Bonus: Unarmed Attacks",
+   "Damage: Unarmed Attacks",
+   "Damage",
+   "Combat",
+   "Wristwear"
+  ]
+ },
+ "/magic-items/7102445-wyrmreaver-gauntlets": {
+  "tags": [
+   "Damage: Force",
+   "Warding",
+   "Handwear"
+  ]
+ },
+ "/magic-items/5526-wyrmskull-throne": {
+  "tags": [
+   "Set: Innate Speed (Flying)",
+   "Damage",
+   "Movement",
+   "Warding"
+  ]
+ },
+ "/magic-items/5554591-yester-hill-axe": {
+  "tags": [
+   "Damage: Piercing",
+   "Damage: Slashing",
+   "Versatile",
+   "Topple"
+  ]
+ },
+ "/magic-items/21941-yklwa-1": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Thrown"
+  ]
+ },
+ "/magic-items/21942-yklwa-2": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Thrown"
+  ]
+ },
+ "/magic-items/21943-yklwa-3": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Thrown"
+  ]
+ },
+ "/magic-items/2188403-ythryn-mythallar": {
+  "tags": [
+   "spellcaster",
+   "Control"
+  ]
+ },
+ "/magic-items/7102449-zephyr-armor": {
+  "tags": [
+   "Advantage: Dexterity Saving Throws",
+   "Advantage: Acrobatics"
+  ]
+ },
+ "/magic-items/883354-bonecounter": {
+  "tags": [
+   "Bonus: Magic",
+   "Sap"
+  ]
+ },
+ "/magic-items/9228363-book-of-exalted-deeds": {
+  "tags": [
+   "Bonus: Wisdom Score",
+   "Damage: Radiant",
+   "Resistance: Psychic",
+   "Immunity: Charmed",
+   "Immunity: Frightened"
+  ]
+ },
+ "/magic-items/5423-book-of-exalted-deeds": {
+  "tags": [
+   "Bonus: Wisdom Score",
+   "Advantage: Intimidation",
+   "Advantage: Persuasion",
+   "Bonus: Ability Score Maximum",
+   "Spell Slot Increase: Cleric",
+   "Spell Slot Increase: Paladin",
+   "creature of good alignment",
+   "Damage",
+   "Buff",
+   "Utility"
+  ]
+ },
+ "/magic-items/9228364-book-of-vile-darkness": {
+  "tags": [
+   "Damage: Psychic",
+   "Advantage: Intelligence Ability Checks",
+   "Immunity: Exhaustion"
+  ]
+ },
+ "/magic-items/5424-book-of-vile-darkness": {
+  "tags": [
+   "Advantage: Intimidation",
+   "Advantage: Persuasion",
+   "Expertise: Intelligence Ability Checks",
+   "Damage",
+   "Control",
+   "Buff",
+   "Debuff",
+   "Utility",
+   "Combat",
+   "Cursed"
+  ]
+ },
+ "/magic-items/6256176-book-of-vile-darkness-variant": {
+  "tags": [
+   "Advantage: Intimidation",
+   "Advantage: Persuasion",
+   "Immunity: Charmed",
+   "Immunity: Frightened",
+   "Expertise: Intelligence Ability Checks",
+   "Damage",
+   "Control",
+   "Buff",
+   "Debuff",
+   "Utility",
+   "Combat",
+   "Cursed"
+  ]
+ },
+ "/magic-items/21716-bookmark": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Control",
+   "Movement",
+   "Utility",
+   "Exploration",
+   "Combat",
+   "Finesse",
+   "Light",
+   "Thrown",
+   "Nick"
+  ]
+ },
+ "/magic-items/7526627-boomerang-shield": {
+  "tags": [
+   "Damage: Slashing",
+   "Damage",
+   "Combat",
+   "Warding"
+  ]
+ },
+ "/magic-items/535335-boomerang-1": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Range"
+  ]
+ },
+ "/magic-items/535336-boomerang-2": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Range"
+  ]
+ },
+ "/magic-items/535339-boomerang-3": {
+  "tags": [
+   "Bonus: Magic",
+   "Damage",
+   "Combat",
+   "Range"
+  ]
+ },
+ "/magic-items/4587-boots-of-elvenkind": {
+  "tags": [
+   "Advantage: Stealth",
+   "Movement",
+   "Utility",
+   "Deception",
+   "Footwear"
+  ]
+ },
+ "/magic-items/27025-boots-of-false-tracks": {
+  "tags": [
+   "Movement"
+  ]
+ },
+ "/magic-items/4588-boots-of-levitation": {
+  "tags": [
+   "Movement",
+   "Utility",
+   "Footwear"
+  ]
+ },
+ "/magic-items/4589-boots-of-speed": {
+  "tags": [
+   "Bonus: Speed",
+   "Buff",
+   "Movement",
+   "Utility",
+   "Footwear"
+  ]
+ },
+ "/magic-items/9228365-boots-of-striding-and-springing": {
+  "tags": [
+   "Set: Innate Speed (Walking)",
+   "Ignore: Heavy Armor Speed Reduction"
+  ]
+ },
+ "/magic-items/4590-boots-of-striding-and-springing": {
+  "tags": [
+   "Set: Innate Speed (Walking)",
+   "Speed Reduction: Remove",
+   "Buff",
+   "Movement",
+   "Utility",
+   "Footwear"
+  ]
+ },
+ "/magic-items/4591-boots-of-the-winterlands": {
+  "tags": [
+   "Resistance: Cold",
+   "Buff",
+   "Utility",
+   "Warding",
+   "Footwear"
+  ]
+ },
+ "/magic-items/5579-bottled-breath": {
+  "tags": [
+   "Control",
+   "Utility"
+  ]
+ },
+ "/magic-items/7526628-bow-of-conflagration": {
+  "tags": [
+   "Damage: Fire",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/7526629-bow-of-melodies": {
+  "tags": [
+   "Damage: Thunder",
+   "Bonus: Magic",
+   "Damage",
+   "Combat"
+  ]
+ },
+ "/magic-items/4592-bowl-of-commanding-water-elementals": {
+  "tags": [
+   "Summoning"
+  ]
+ },
+ "/magic-items/9291-bracelet-of-rock-magic": {
+  "tags": [
+   "Buff",
+   "Warding",
+   "Cursed",
+   "Wristwear"
+  ]
+ },
+ "/magic-items/253604-bracer-of-flying-daggers": {
+  "tags": [
+   "Wristwear"
+  ]
+ },
+ "/magic-items/4593-bracers-of-archery": {
+  "tags": [
+   "Proficiency: Longbow",
+   "Proficiency: Shortbow",
+   "Damage: Shortbow",
+   "Damage: Longbow",
+   "Damage",
+   "Buff",
+   "Combat",
+   "Wristwear"
+  ]
+ },
+ "/magic-items/7247067-bracers-of-celerity": {
+  "tags": [
+   "Bonus: Speed",
+   "Advantage: Saving Throws",
+   "Movement",
+   "Wristwear"
+  ]
+ },
+ "/magic-items/4594-bracers-of-defense": {
+  "tags": [
+   "Bonus: Unarmored Armor Class",
+   "Warding",
+   "Wristwear"
+  ]
+ },
+ "/magic-items/4595-brazier-of-commanding-fire-elementals": {
+  "tags": [
+   "Summoning"
+  ]
+ },
+ "/magic-items/7526630-breastplate-of-balance": {
+  "tags": [
+   "Healing",
+   "Control",
+   "Combat"
+  ]
+ },
+ "/magic-items/11914358-breastplate-of-the-tyrant": {
+  "tags": [
+   "Resistance: Psychic"
+  ]
+ },
+ "/magic-items/4596-brooch-of-shielding": {
+  "tags": [
+   "Resistance: Force",
+   "Warding",
+   "Jewelry"
+  ]
+ },
+ "/magic-items/10828741-brooch-of-the-elements": {
+  "tags": [
+   "Replace Damage Type: Acid",
+   "Replace Damage Type: Cold",
+   "Replace Damage Type: Fire",
+   "Replace Damage Type: Lightning",
+   "Replace Damage Type: Poison",
+   "Replace Damage Type: Thunder",
+   "Replace Damage Type: Thunder"
+  ]
+ },
+ "/magic-items/9228372-broom-of-flying": {
+  "tags": [
+   "Set: Speed (Flying)",
+   "Speed Reduction: Impose"
+  ]
+ },
+ "/magic-items/4597-broom-of-flying": {
+  "tags": [
+   "Set: Speed (Flying)",
+   "Movement",
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/10771760-calimemnon-crystal": {
+  "tags": [
+   "Damage: Cold",
+   "Damage: Radiant",
+   "Bonus: Hit Points",
+   "Set: Speed (Flying)"
+  ]
+ },
+ "/magic-items/4598-candle-of-invocation": {
+  "tags": [
+   "Advantage: Saving Throws",
+   "Advantage: Ability Checks",
+   "Advantage: Melee Attacks",
+   "Advantage: Ranged Attacks",
+   "Advantage: Spell Attacks",
+   "Buff",
+   "Consumable"
+  ]
+ },
+ "/magic-items/10674153-cap-of-vanishing": {
+  "tags": [
+   "Invisible"
+  ]
+ },
+ "/magic-items/5345-cap-of-water-breathing": {
+  "tags": [
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/7247068-cape-of-enlargement": {
+  "tags": [
+   "Damage",
+   "Buff",
+   "Combat",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/4599-cape-of-the-mountebank": {
+  "tags": [
+   "Teleportation",
+   "Exploration",
+   "Outerwear"
+  ]
+ },
+ "/magic-items/7526631-card-sharps-deck": {
+  "tags": [
+   "Damage: Force",
+   "Damage",
+   "Control",
+   "Combat"
+  ]
+ },
+ "/magic-items/5373-carpet-of-flying": {
+  "tags": [
+   "Set: Speed (Flying)",
+   "Movement",
+   "Utility",
+   "Exploration"
+  ]
+ },
+ "/magic-items/36589-cast-off-armor": {
+  "tags": [
+   "Utility"
+  ]
+ },
+ "/magic-items/2188378-cauldron-of-plenty": {
+  "tags": [
+   "Utility",
+   "Container"
+  ]
+ },
+ "/magic-items/9228395-cauldron-of-rebirth": {
+  "tags": [
+   "Druid or Warlock"
+  ]
+ },
+ "/magic-items/2401168-cauldron-of-rebirth": {
+  "tags": [
+   "druid or warlock"
+  ]
+ }
+}

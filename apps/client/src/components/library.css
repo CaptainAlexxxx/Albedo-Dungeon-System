@@ -1,0 +1,255 @@
+/* Hallmark · v2.0.0 · shape: app screen (GM libraries: skills, buffs and debuffs) · theme: project's own dark tokens (styles.css, Roboto) · genre: playful · signature: the shelf of slots, each a framed icon lit in its category colour, the chosen one read in the inspector · states: empty, offline, owned, draft, error */
+/* critique: a game grimoire, not a form; tiles read at a glance by icon and colour, one inspector for depth, the editor lives inside the inspector so creation never leaves the book; one shell for every library */
+/* Hallmark · answered F24 · the gold hairline frame is the game-panel material; the shadow only lifts the panel off the scrim */
+/* Hallmark · waive 24b · spacing follows styles.css (4, 6, 10, 14 px rhythm) · the panel opens over the existing sheet and must match its controls */
+
+:root {
+  --lib-bg: var(--bg);
+  --lib-panel: var(--bg-2);
+  --lib-panel-2: var(--panel);
+  --lib-slot: var(--inv-bg);
+  --lib-edge: var(--inv-edge);
+  --lib-line: var(--line);
+  --lib-gold: var(--gold);
+  --lib-scrim: #050b10d9;
+  --lib-shadow: #000c;
+  --lib-tone-attack: var(--hp);
+  --lib-tone-support: var(--xp);
+  --lib-tone-control: var(--gold);
+  --lib-tone-summon: var(--mp);
+  --lib-tone-utility: var(--accent);
+  --lib-tone-buff: var(--buff);
+  --lib-tone-debuff: var(--debuff);
+  --lib-tone-mixed: var(--gold);
+  --lib-tone-neutral: var(--accent);
+  --lib-tone-material: var(--gold);
+  --lib-tone-ingredient: var(--xp);
+  --lib-tone-food: var(--hp);
+  --lib-tone-trinket: var(--mp);
+  --lib-tone-other: var(--accent);
+  --lib-dur: .14s;
+  --lib-ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+.lib-dialog {
+  width: min(1180px, calc(100% - 24px)); height: min(860px, calc(100dvh - 24px)); max-width: none; max-height: none;
+  padding: 0; border: 1px solid var(--lib-edge); border-radius: 8px; color: var(--text);
+  background:
+    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--lib-gold) 9%, transparent), transparent 60%),
+    var(--lib-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--lib-gold) 22%, transparent) inset, 0 30px 80px var(--lib-shadow);
+  overflow: hidden;
+  animation: lib-in .2s var(--lib-ease);
+}
+.lib-dialog::backdrop { background: var(--lib-scrim); }
+@keyframes lib-in { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+
+.lib { height: 100%; display: flex; flex-direction: column; }
+.lib :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- шапка ---------- */
+.lib-head { display: flex; align-items: center; gap: 14px; padding: 14px 16px 10px; }
+.lib-crest {
+  flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--lib-gold) 30%, var(--lib-slot)), var(--lib-slot) 70%);
+  border: 2px solid color-mix(in srgb, var(--lib-gold) 70%, var(--lib-edge));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--lib-gold) 25%, transparent);
+}
+.lib-crest svg { width: 30px; height: 30px; fill: var(--lib-gold); }
+.lib-title { flex: 1; min-width: 0; }
+.lib-title h2 { margin: 0; font-size: 24px; line-height: 1.15; overflow-wrap: break-word; text-wrap: balance; }
+.lib-title p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.lib-close {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0;
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius); color: var(--muted);
+  transition: color var(--lib-dur), background-color var(--lib-dur), border-color var(--lib-dur);
+}
+.lib-close svg { width: 22px; height: 22px; fill: currentColor; }
+.lib-close:hover { color: var(--text); background: var(--lib-panel-2); border-color: var(--lib-line); }
+.lib-close:active { background: var(--lib-slot); }
+
+/* ---------- поиск и разряды ---------- */
+.lib-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 16px 12px; border-bottom: 1px solid var(--lib-line); }
+.lib-search {
+  flex: 1 1 220px; max-width: 320px; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px;
+  background: var(--lib-slot); border: 1px solid var(--lib-edge); border-radius: var(--radius);
+  transition: border-color var(--lib-dur);
+}
+.lib-search:focus-within { border-color: var(--accent); }
+.lib-search svg { flex: none; width: 18px; height: 18px; fill: var(--muted); }
+.lib-search input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 8px 0; font-size: 15px; }
+.lib-search input:focus-visible { outline: none; }
+.lib-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+.lib-filter {
+  --tone: var(--text);
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 10px;
+  background: var(--lib-panel); border: 1px solid var(--lib-line); border-radius: 999px; color: var(--muted); font-size: 14px;
+  transition: color var(--lib-dur), background-color var(--lib-dur), border-color var(--lib-dur);
+}
+.lib-filter svg { width: 18px; height: 18px; fill: currentColor; }
+.lib-filter:hover { color: var(--text); background: var(--lib-panel-2); }
+.lib-filter:active { background: var(--lib-slot); }
+.lib-filter[aria-pressed="true"] { color: var(--text); border-color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, var(--lib-panel)); }
+.lib-filter[aria-pressed="true"] svg { fill: var(--tone); }
+.lib-filter.cat-owned { --tone: var(--lib-gold); }
+.lib-count { min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--lib-slot); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
+.lib-error { margin: 0; padding: 8px 16px; background: var(--debuff-bg); color: var(--debuff); font-size: 14px; }
+
+/* ---------- полка ---------- */
+.lib-body { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) minmax(0, 400px); }
+.lib-shelf { min-height: 0; overflow: auto; padding: 14px 16px 20px; }
+.lib-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr)); gap: 10px; }
+.lib-none { grid-column: 1 / -1; padding: 24px 4px; color: var(--muted); }
+
+.lib-tile {
+  --tone: var(--lib-tone-utility);
+  width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; text-align: center;
+  background: linear-gradient(180deg, var(--lib-panel-2), var(--lib-panel));
+  border: 1px solid var(--lib-line); border-radius: 6px;
+  box-shadow: 0 2px 0 var(--lib-shadow);
+  transition: transform var(--lib-dur) var(--lib-ease), border-color var(--lib-dur), box-shadow var(--lib-dur);
+}
+.lib-tile:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tone) 60%, var(--lib-line)); box-shadow: 0 6px 14px var(--lib-shadow); }
+.lib-tile:active { transform: translateY(0); box-shadow: 0 1px 0 var(--lib-shadow); }
+.lib-tile[aria-pressed="true"] {
+  border-color: var(--tone);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 35%, transparent), 0 6px 18px color-mix(in srgb, var(--tone) 22%, transparent);
+}
+.lib-tile:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.lib-tile-slot {
+  position: relative; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 8px;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tone) 32%, var(--lib-slot)), var(--lib-slot) 72%);
+  border: 2px solid color-mix(in srgb, var(--tone) 55%, var(--lib-edge));
+  box-shadow: inset 0 0 0 2px var(--lib-slot), inset 0 -8px 16px var(--lib-shadow);
+}
+.lib-tile-slot .summon-token-placeholder, .lib-insp-slot .summon-token-placeholder { width: 56%; height: 56%; fill: #fff; }
+.lib-tile-slot svg { width: 38px; height: 38px; fill: var(--tone); }
+.lib-tile-owned {
+  position: absolute; right: -7px; bottom: -7px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--lib-gold); border: 2px solid var(--lib-bg);
+}
+.lib-tile-owned svg { width: 14px; height: 14px; fill: var(--lib-bg); }
+.lib-tile-name { font-weight: 700; font-size: 15px; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
+.lib-tile-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; color: var(--muted); font-size: 12px; }
+.lib-tile-cost { color: var(--mp); font-variant-numeric: tabular-nums; }
+.lib-tile-draft { color: var(--lib-gold); }
+
+.lib-tile-new { --tone: var(--lib-gold); border-style: dashed; background: transparent; box-shadow: none; }
+.lib-tile-new .lib-tile-slot { border-style: dashed; background: transparent; box-shadow: none; }
+
+.lib-empty, .lib-hint { display: grid; justify-items: center; gap: 10px; padding: 48px 20px; text-align: center; color: var(--muted); }
+.lib-empty svg, .lib-hint svg { width: 56px; height: 56px; fill: var(--lib-edge); }
+.lib-empty p, .lib-hint p { margin: 0; max-width: 36ch; line-height: 1.45; }
+
+/* ---------- инспектор ---------- */
+.lib-inspector { min-height: 0; overflow: auto; background: var(--lib-panel); border-left: 1px solid var(--lib-line); }
+.lib-insp { --tone: var(--lib-tone-utility); display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.lib-insp-back { display: none; align-self: flex-start; min-height: 40px; }
+.lib-insp-hero { display: flex; align-items: center; gap: 14px; }
+.lib-insp-slot {
+  flex: none; width: 88px; height: 88px; display: grid; place-items: center; border-radius: 10px;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tone) 38%, var(--lib-slot)), var(--lib-slot) 72%);
+  border: 2px solid var(--tone);
+  box-shadow: inset 0 0 0 3px var(--lib-slot), 0 0 24px color-mix(in srgb, var(--tone) 28%, transparent);
+}
+.lib-insp-slot svg { width: 54px; height: 54px; fill: var(--tone); }
+.lib-insp-name { min-width: 0; }
+.lib-insp-name h3 { font-size: 22px; line-height: 1.2; overflow-wrap: break-word; min-width: 0; }
+.lib-insp-name p { margin: 4px 0 0; color: var(--tone); font-size: 14px; }
+.lib-insp-desc { margin: 0; line-height: 1.5; color: var(--text); white-space: pre-wrap; }
+.lib-insp-mech { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--lib-slot); border: 1px solid var(--lib-line); border-radius: 6px; }
+.lib-insp-mech .action-chips:empty { display: none; }
+.lib-insp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lib-insp-actions .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.lib-insp .btn:active:not(:disabled) { transform: translateY(1px); }
+.lib-insp .btn:disabled { opacity: .55; cursor: not-allowed; }
+.lib-insp .lib-btn-primary { flex: 1 1 auto; justify-content: center; background: var(--lib-gold); border-color: var(--lib-gold); color: var(--lib-bg); font-weight: 700; }
+.lib-insp .lib-btn-primary:hover:not(:disabled) { background: var(--text); border-color: var(--text); }
+.lib-insp .lib-btn-primary .btn-icon { fill: currentColor; }
+.lib-insp .lib-btn-drop { flex: 1 1 auto; justify-content: center; }
+.lib-insp .lib-btn-remove { color: var(--debuff); }
+.lib-insp .lib-btn-remove:hover:not(:disabled) { background: var(--debuff-bg); border-color: var(--debuff-line); }
+
+.lib-insp-editor { display: flex; flex-direction: column; gap: 12px; }
+.lib-insp-editor .action-editor { padding: 0; border: 0; background: transparent; }
+.lib-insp-editor .edit-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.lib-insp-field { display: grid; gap: 4px; }
+.lib-icon-picker { margin: 0; padding: 0; border: 0; min-width: 0; }
+.lib-icon-picker legend { padding: 0 0 6px; color: var(--muted); font-size: 13px; }
+.lib-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; }
+.lib-icon-choice { position: relative; display: block; cursor: pointer; }
+.lib-icon-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.lib-icon-choice span {
+  height: 40px; display: grid; place-items: center; border-radius: 6px; background: var(--lib-slot); border: 1px solid var(--lib-line);
+  transition: border-color var(--lib-dur), background-color var(--lib-dur);
+}
+.lib-icon-choice svg { width: 24px; height: 24px; fill: var(--muted); }
+.lib-icon-choice:hover span { border-color: var(--lib-edge); }
+.lib-icon-choice input:checked + span { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 18%, var(--lib-slot)); }
+.lib-icon-choice input:checked + span svg { fill: var(--tone); }
+.lib-icon-choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- кнопка в листе и копии из библиотеки ---------- */
+.btn.lib-open { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-color: color-mix(in srgb, var(--lib-gold) 55%, var(--lib-line)); }
+.btn.lib-open .btn-icon { width: 20px; height: 20px; fill: var(--lib-gold); }
+.btn.lib-open:active { transform: translateY(1px); }
+.btn.lib-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.library-entry { display: flex; flex-direction: column; gap: 4px; }
+.library-entry-bar { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.library-entry-bar .btn { margin-left: auto; padding: 2px 10px; font-size: 13px; }
+.library-entry-bar .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* разряд задаёт цвет плитки, фильтра и инспектора; стоит после правил плиток, чтобы перекрыть их цвет по умолчанию */
+.cat-attack { --tone: var(--lib-tone-attack); }
+.cat-support { --tone: var(--lib-tone-support); }
+.cat-control { --tone: var(--lib-tone-control); }
+.cat-summon { --tone: var(--lib-tone-summon); }
+.cat-utility { --tone: var(--lib-tone-utility); }
+.cat-buff { --tone: var(--lib-tone-buff); }
+.cat-debuff { --tone: var(--lib-tone-debuff); }
+.cat-mixed { --tone: var(--lib-tone-mixed); }
+.cat-neutral { --tone: var(--lib-tone-neutral); }
+.cat-material { --tone: var(--lib-tone-material); }
+.cat-ingredient { --tone: var(--lib-tone-ingredient); }
+.cat-food { --tone: var(--lib-tone-food); }
+.cat-trinket { --tone: var(--lib-tone-trinket); }
+.cat-other { --tone: var(--lib-tone-other); }
+.cat-weapon, .cat-armor, .cat-gear, .cat-magic { --tone: var(--lib-tone-other); }
+.cat-extra { --tone: var(--lib-gold); }
+
+/* ---------- выдача предметов и раздел экипировки ---------- */
+.lib-take { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 8px; align-items: end; }
+.lib-take .lib-btn-primary { grid-column: 1 / -1; }
+.lib-take p { grid-column: 1 / -1; margin: 0; }
+.lib-error-inline { margin: 0; color: var(--debuff); font-size: 14px; }
+.lib-filter-extra { margin-left: 8px; }
+.lib-body.lib-body-extra { display: block; overflow: auto; padding: 16px; }
+.equipment-forge { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; align-items: start; max-width: 960px; }
+.equipment-forge > * { padding: 14px; background: var(--lib-panel); border: 1px solid var(--lib-line); border-radius: 6px; }
+.equipment-forge h3 { font-size: 18px; }
+.equipment-forge p { margin: 0; }
+.equipment-forge :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- предмет из библиотеки в сетке инвентаря ---------- */
+.item-icon { display: grid; place-items: center; width: 100%; height: 100%; }
+.item-icon svg { width: 72%; height: 72%; fill: var(--tone, var(--muted)); }
+
+/* ---------- узкий экран: полка и инспектор по очереди ---------- */
+@media (max-width: 760px) {
+  .lib-dialog { width: 100%; height: 100dvh; border-radius: 0; border: 0; }
+  .lib-tools { padding-bottom: 10px; }
+  .lib-search { max-width: none; }
+  .lib-filters { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; }
+  .lib-filter { flex: none; }
+  .lib-body { grid-template-columns: minmax(0, 1fr); }
+  .lib-inspector { display: none; border-left: 0; }
+  .lib.inspecting .lib-shelf { display: none; }
+  .lib.inspecting .lib-inspector { display: block; }
+  .lib-insp-back { display: inline-flex; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-dialog { animation: none; }
+  .lib-tile, .lib-tile:hover, .lib-tile:active { transition: none; transform: none; }
+}

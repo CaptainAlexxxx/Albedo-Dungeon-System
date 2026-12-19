@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
-import { CRIT_KINDS, CRIT_RANGES, critKind, critOutcome, type Character, type CritKind, type CritRange, type RollLogEntry } from "@dnd/engine";
+import { CRIT_KINDS, CRIT_RANGES, critKind, critOutcome, fighterCriticalThreshold, type Character, type CritKind, type CritRange, type RollLogEntry } from "@dnd/engine";
 import { useStore } from "../store";
 import type { GameIconName } from "../gameIcons";
 import { GameIcon } from "./GameIcon";
@@ -15,21 +15,22 @@ interface CritRequest {
   character?: Character;
 }
 
-const useCrit = create<{ request: CritRequest | null }>(() => ({ request: null }));
+export const useCrit = create<{ queue: CritRequest[] }>(() => ({ queue: [] }));
 let nextId = 1;
 
 /** Если бросок — натуральные 1 или 20, просим игрока бросить по таблице критов. */
-export function promptCrit(entry: RollLogEntry | null, range: CritRange, character?: Character) {
-  const kind = critKind(entry?.natural);
+export function promptCrit(entry: RollLogEntry | null, range: CritRange, character?: Character, weapon = true) {
+  const kind = critKind(entry?.natural, weapon && character ? fighterCriticalThreshold(character) : 20);
   if (!entry || !kind) return;
-  useCrit.setState({ request: { id: nextId++, kind, range, label: entry.label, character } });
+  const request = { id: nextId++, kind, range, label: entry.label, character };
+  useCrit.setState((state) => ({ queue: [...state.queue, request] }));
 }
 
 const ROLL_MS = 900;
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export function CritPrompt() {
-  const request = useCrit((s) => s.request);
+  const request = useCrit((s) => s.queue[0]);
   if (!request) return null;
   // key: новый крит начинает попап заново
   return <CritDialog key={request.id} request={request} />;
@@ -42,7 +43,7 @@ function CritDialog({ request }: { request: CritRequest }) {
   const [face, setFace] = useState<number | null>(null);
   const rollRef = useRef<HTMLButtonElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
-  const close = () => useCrit.setState({ request: null });
+  const close = () => useCrit.setState((state) => ({ queue: state.queue.filter((entry) => entry.id !== request.id) }));
   const hit = request.kind === "hit";
   const rolling = result !== null && face !== result;
   const outcome = result !== null && !rolling ? critOutcome(request.kind, range, result) : null;

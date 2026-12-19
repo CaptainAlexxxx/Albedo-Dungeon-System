@@ -1,0 +1,91 @@
+.storefront {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  min-width: 0;
+}
+.storefront .row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.storefront h3 {
+  margin: 0;
+  color: var(--gold);
+}
+.wares {
+  max-height: 44vh;
+  overflow: auto;
+  padding: 3px;
+}
+.wares .inventory-piece[draggable="true"] {
+  cursor: grab;
+}
+.wares .item-qty {
+  top: 0;
+  bottom: auto;
+}
+.ware-price {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 0 3px;
+  color: #ffd77f;
+  background: #13100ee0;
+  font-size: clamp(9px, 1vw, 13px);
+  font-weight: bold;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.checkout.over {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.ware-detail {
+  display: grid;
+  gap: 9px;
+  padding: 14px;
+}
+.checkout {
+  min-height: 46px;
+}
+.btn.merchant-sell {
+  background: #22604e;
+  border-color: #55a98c;
+  color: #ebfff5;
+}
+.btn.merchant-sell:hover {
+  background: #307e62;
+}
+
+.formation {
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.formation .row {
+  flex-wrap: wrap;
+}
+.formation article {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  line-height: 1.6;
+}
+.formation article strong,
+.formation h3 {
+  color: var(--gold);
+  margin: 0;
+}
+.formation-card {
+  display: flex;
+  gap: 8px;
+}
+.formation-card svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  fill: var(--gold);
+}
+.formation article > span {
+  color: #eb997e;
+}

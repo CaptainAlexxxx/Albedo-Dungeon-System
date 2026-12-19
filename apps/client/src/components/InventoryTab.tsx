@@ -1,59 +1,152 @@
+import {ItemImage} from "./ItemImage";
+export {ItemImage} from "./ItemImage";
+import { SellButton,trade } from "./Trade";
 import { createPortal } from "react-dom";
 import { Buffed, statBuff, type StatBuff } from "./Buffed";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { BattleContext } from "./BattleAim";
+import { useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import {
-  arrangeInventory, canPlace, changeInventory, EQUIP_SLOTS, fitsSlot, INVENTORY_HEIGHT, INVENTORY_WIDTH, ITEM_FEATURE_LIMIT, ITEM_TYPES, itemSize,
-  itemsWeight, slotOccupant, uid, warehouseHeight,
-  type ComputedLoad, type EquipSlot, type InventoryAction, type ItemContainer, type Item, type ItemPosition, type ItemRotation, type PlacedItem,
+  arrangeInventory, canPlace, changeInventory, cleanItemPrice, EQUIP_SLOTS, fitsSlot, INVENTORY_HEIGHT, INVENTORY_WIDTH, ITEM_CATEGORIES, ITEM_FEATURE_LIMIT, ITEM_TYPES, itemSize,
+  computeSheet, DAMAGE_TYPES, damageType, defaultRuleset, effectKeyName, itemFromLibrary, itemTargetInRange, itemsWeight, MAGIC_CREATED_ITEMS, magicItemAction, magicItemActions, slotOccupant, srd2024Skill, turnsWord, useInventoryItem, warehouseHeight,
+  type ComputedLoad, type DamageType, type EquipSlot, type InventoryAction, type ItemContainer, type Item, type ItemPosition, type ItemRotation, type MagicItemUseInput, type PlacedItem,
+  CREATION_SLOTS, type SlotKind, gearAbilityName, gearDescription, gearLines, gearToolOf, gearUpgradeKind, isBound, isDropTool, modifierKeys, RARITIES, effectiveArmorBonus, requirementText, stonesInBag, toolBlocker, upgradeCost, GEAR_TOOLS,
 } from "@dnd/engine";
-import { fetchImage, useNet } from "../net";
-import { useActive, useUpdate } from "../store";
-import { Empty, Field, NumInput, TextArea, TextInput } from "./common";
+import { GearEditor, rarityStyle } from "./GearEditor";
+import { CheckTrial } from "./CheckTrial";
+import { ItemEditDialog } from "./ItemEditDialog";
+import { StatusText } from "./StatusText";
+import { ingredientOf, sharedTraits, traitText, type IngredientTrait } from "@dnd/engine";
+import { queueBag,queueSpent, flushCampaignSheet, personalBag, useNet } from "../net";
+import { useActive, useNote, useRoll, useUpdate } from "../store";
+import { Field } from "./common";
 import { SlotIcon } from "./SlotIcons";
 import { GameIcon } from "./GameIcon";
+import { ItemLibrary } from "./ItemLibrary";
+import { SpellProcedureFields } from "./SpellProcedureFields";
 
 export const formatKg = (kg: number) => `${Math.round(kg * 100) / 100} кг`;
+export const formatItemPrice = (price: number) => `${cleanItemPrice(price)?.toLocaleString("ru-RU") ?? "—"} зол.`;
 
-export function ItemImage({ item }: { item: Item }) {
-  const [loaded, setLoaded] = useState<{ path: string; url: string }>();
-  const base = useNet((s) => s.url);
-  const path = item.image;
-  useEffect(() => {
-    if (!path) return;
-    const controller = new AbortController();
-    let image = "";
-    fetchImage(path, controller.signal).then((url) => {
-      if (controller.signal.aborted) URL.revokeObjectURL(url);
-      else {
-        image = url;
-        setLoaded({ path, url });
-      }
-    }).catch(() => {});
-    return () => {
-      controller.abort();
-      if (image) URL.revokeObjectURL(image);
-    };
-  }, [base, path]);
-  if (loaded && loaded.path === path) {
-    const rotation = item.rotation ?? 0;
-    return <span className="item-art" aria-hidden="true">
-      <img className={`item-image${rotation % 2 ? " quarter-turned" : ""}`} src={loaded.url} alt="" draggable={false}
-        style={{ transform: `translate(-50%, -50%) rotate(${rotation * 90}deg)` }} />
-    </span>;
-  }
-  return <span className="item-initial" aria-hidden="true">{item.name.trim().charAt(0).toUpperCase() || "·"}</span>;
+export function MagicItemControls({ item, characterId, online, use }: {
+  item: Item; characterId: string; online: boolean; use: (input: MagicItemUseInput) => void;
+}) {
+  const table = useNet((s) => s.table);
+  const gm = useNet((s) => s.role === "gm");
+  const [targetId, setTargetId] = useState("");
+  const [choice, setChoice] = useState("");
+  const [message, setMessage] = useState("");
+  const [actionIndex, setActionIndex] = useState(0);
+  const [element, setElement] = useState<DamageType>();
+  const point = useNet((s) => s.spellPoint?.id === item.id ? s.spellPoint.point : undefined);
+  const actions = magicItemActions(item).map((entry) => {
+    const skill = srd2024Skill(entry.spellId);
+    const spell = skill && magicItemAction({ scrollSkill: skill });
+    return spell ? { ...entry, ...spell, name: entry.name } : entry;
+  });
+  const battle = useContext(BattleContext);
+  const action = actions[actionIndex] ?? actions[0];
+  if (!action) return <button className="btn btn-primary" onClick={() => use({})}>Использовать</button>;
+  const selectedElement = element && action.damageChoices?.includes(element) ? element : action.damageChoices?.[0];
+  const procedure = action.procedure;
+  const origin = table?.tokens.find((token) => token.characterId === characterId || (token.enemy && "npc-"+token.id === characterId));
+  const targets = (action.targets || procedure?.kind === "guided" || (procedure?.kind === "teleport" && procedure.passenger)) && online && table ? table.tokens.filter((token) =>
+    token.id !== origin?.id && token.characterId !== characterId && (action.targets !== "one" || token.characterId || token.summon || token.enemy || token.resources?.length) &&
+    (action.special !== "message" || token.characterId) && itemTargetInRange(action, origin, token, table, gm)) : [];
+  const own = action.selfAllowed ? [{ id: "self", name: "На себя" }] : [];
+  const options = [...own, ...targets];
+  const optionalTarget = procedure?.kind === "guided" || procedure?.kind === "teleport";
+  const selected = options.find((target) => target.id === targetId) ?? (optionalTarget ? undefined : options[0]);
+  const remaining = action.charges === undefined ? undefined : Math.max(0, action.charges - (item.chargesSpent ?? 0));
+  const zone = procedure?.kind==="teleport" || procedure?.kind==="zone";
+  const aim = battle && (zone || (action.targets && (action.targets!=="circle" || action.areaRadius) && !optionalTarget));
+  const reason = battle?.spent.includes("action") ? "Действие потрачено" : item.type && !item.slot ? "Сначала экипируй предмет." :
+    remaining !== undefined && remaining < (action.chargeCost ?? 1) ? "Не хватает зарядов до отдыха." :
+    (procedure || action.spellId) && !online ? "Для применения нужен игровой стол." :
+    procedure?.kind === "guided" && !gm ? "Требуется решение мастера." :
+    (procedure?.kind === "teleport" || procedure?.kind === "zone") && !aim && !point ? "Выбери точку на карте." :
+    (procedure?.kind === "message" || procedure?.kind === "guided") && !message.trim() ? "Введи текст." :
+    procedure?.kind === "dispel" && !choice.trim() ? "Укажи снимаемый эффект." :
+    (action.targets && (action.targets !== "circle" || action.areaRadius) && !aim && !selected && procedure?.kind !== "zone" && !optionalTarget) || ((action.targets === "circle" || action.special === "rats" || action.special === "spell-summon" || action.summon) && !online) ? "Нужна доступная цель или игровой стол кампании." :
+    action.creates && !choice ? "Выбери жидкость." :
+    action.special === "message" && !message.trim() ? "Введи послание." : "";
+  return <div className="row">
+    {procedure && !(battle && zone) && online && (procedure.kind !== "guided" || gm) &&
+      <SpellProcedureFields procedure={procedure} id={item.id} name={action.name} choice={choice} message={message} setChoice={setChoice} setMessage={setMessage} />}
+    {action.damageChoices && <Field label="Тип урона"><select value={selectedElement} onChange={(event) => setElement(damageType(event.target.value))}>
+      {action.damageChoices.map((id) => <option key={id} value={id}>{DAMAGE_TYPES[id]}</option>)}
+    </select></Field>}
+    {actions.length > 1 && <Field label="Действие предмета"><select value={actions.indexOf(action)} onChange={(event) => {
+      setActionIndex(Number(event.target.value));
+      setTargetId("");
+    }}>
+      {actions.map((option, index) => <option key={index} value={index}>{option.name}{option.chargeCost ? ` · зар. ${option.chargeCost}` : ""}</option>)}
+    </select></Field>}
+    {(!aim || optionalTarget) && ((action.targets && (action.targets !== "circle" || action.areaRadius) && procedure?.kind !== "zone" && procedure?.kind !== "teleport") ||
+      procedure?.kind === "guided" || (procedure?.kind === "teleport" && procedure.passenger)) && <Field label={procedure?.kind === "teleport" ? "Пассажир" : action.targets === "one" ? "Цель" : action.areaRadius ? "Центр области" : "Направление"}>
+      <select value={selected?.id ?? ""} onChange={(event) => setTargetId(event.target.value)}>
+        {(!selected || optionalTarget) && <option value="">{optionalTarget ? "Без цели" : "Нет целей"}</option>}
+        {options.map((target) => <option key={target.id} value={target.id}>{target.name}</option>)}
+      </select>
+    </Field>}
+    {action.creates && <Field label="Жидкость">
+      <select value={choice} onChange={(event) => setChoice(event.target.value)}>
+        <option value="">Выбери жидкость</option>
+        {action.creates.map((id) => <option key={id} value={id}>{MAGIC_CREATED_ITEMS.find(([key]) => key === id)?.[1] ?? "Фляга масла"}</option>)}
+      </select>
+    </Field>}
+    {action.special === "message" && <Field label="Послание в дневник персонажа">
+      <input className="text-input" value={message} maxLength={500} onChange={(event) => setMessage(event.target.value)} />
+    </Field>}
+    <button className="btn btn-primary" disabled={!!reason} onClick={() => {
+      const input = {actionIndex:actions.indexOf(action),choice:choice || undefined,message:message || undefined,damageType:selectedElement};
+      if (!battle || !aim) return use({...input,targetId:selected?.id,point});
+      battle.aim({name:action.name,shape:zone?"circle":action.targets!,self:action.selfAllowed,
+        radius:procedure?.kind==="zone"?procedure.radius:action.areaRadius,
+        range:procedure?.kind==="teleport"?procedure.range:action.range,
+        fire:pick=>use({...input,...(optionalTarget?{targetId:selected?.id}:{}),...pick})});
+    }}>{aim?"Прицелиться — ":""}{action.name}</button>
+    {remaining !== undefined && <span className="muted small">Заряды {remaining}/{action.charges}</span>}
+    {reason && <span className="muted small">{reason}</span>}
+  </div>;
 }
 
-export function ItemDetails({ item }: { item: Item }) {
+export const STAT_NAMES = new Map(modifierKeys(defaultRuleset).map((key) => [key.id, key.name]));
+
+/** unmet — требования к характеристикам не выполнены: положительное делится на 2 и краснеет. */
+export function ItemDetails({ item, unmet, reveal }: { item: Item; unmet?: boolean; reveal?: boolean }) {
   const { width, height } = itemSize(item);
+  const action = magicItemAction(item);
+  const gear = item.gear;
+  const description = item.scrollSkill ? item.scrollSkill.description : gear ? gearDescription(item) : item.description;
+  const requirement = requirementText(item, defaultRuleset);
+  const lines = gear ? gearLines(item, defaultRuleset, !unmet, STAT_NAMES, gearAbilityName, reveal) : [];
+  const activeEffects = (action?.effects ?? action?.skill?.effects)?.map((effect) => {
+    const key = effectKeyName({ kind: effect.kind ?? "condition", key: effect.key ?? "" }, defaultRuleset) ||
+      (effect.kind === "heal" ? "Лечение" : "Урон");
+    const value = effect.dice || effect.bonus;
+    return [key, value, effect.duration ? `на ${turnsWord(effect.duration)}` : ""].filter(Boolean).join(" ");
+  });
   return (
     <div className="item-details">
-      <strong>{item.name || "Без названия"}</strong>
-      <span className="muted small">{item.type ? ITEM_TYPES[item.type].label : "Добавлен вручную"} · {width}×{height}{item.qty !== 1 && ` · ×${item.qty}`}{!!item.weight && ` · ${formatKg(item.weight * item.qty)}`}{item.slot && ` · надет: ${EQUIP_SLOTS[item.slot].label}`}</span>
+      <strong className={gear ? "rarity-name" : undefined} style={rarityStyle(gear?.rarity)}>{item.name || "Без названия"}</strong>
+      {gear && <span className="small rarity-name" style={rarityStyle(gear.rarity)}>{RARITIES[gear.rarity].label} · уровень {gear.itemLevel}</span>}
+      <span className="muted small">{item.type ? ITEM_TYPES[item.type].label : item.category ? (ITEM_CATEGORIES[item.category] ?? ITEM_CATEGORIES.other).one : "Добавлен вручную"} · {width}×{height}{item.qty !== 1 && ` · ×${item.qty}`}{!!item.weight && ` · ${formatKg(item.weight * item.qty)}`}{item.slot && ` · надет: ${EQUIP_SLOTS[item.slot].label}`}</span>
       {!!item.athletics && <span className={item.slot ? "item-bonus" : "item-bonus inactive"}>
-        +{item.athletics} к Атлетике{!item.slot && item.type && " — действует, когда предмет надет"}
+        +{effectiveArmorBonus(item.type, item.athletics, !unmet)} к Атлетике{!item.slot && item.type && " — действует, когда предмет надет"}
       </span>}
-      {item.description && <span className="small">{item.description}</span>}
+      {requirement && <span className={`small${unmet ? " gear-unmet" : ""}`}>{requirement}{unmet && " — не выполнено, бонусы вдвое меньше"}</span>}
+      {lines.length > 0 && <ul className="gear-lines small">
+        {lines.map((line, i) => <li key={i} className={`gear-line ${line.tone}${line.halved ? " gear-unmet" : ""}`}>
+          {line.tone === "curse" && <GameIcon name="cursed-star" />}<StatusText text={line.text} />
+        </li>)}
+      </ul>}
+      {description && <StatusText className="small" text={description} />}
+      {item.price !== undefined && <span className="small">Цена за штуку {formatItemPrice(item.price)}</span>}
+      {action && <span className="small">{[
+        action.name, activeEffects?.join(", "), action.range && `до ${action.range} м`,
+        action.save && `спасбросок СЛ ${action.save.dc}`,
+        action.variants?.length && `случайный эффект из ${action.variants.length}`,
+      ].filter(Boolean).join(" · ")}</span>}
       {!!item.characterFeatures?.trim() && <div className="small">
         <span className="muted">Особенности персонажа</span>
         <div className="item-feature-text">{item.characterFeatures.trim()}</div>
@@ -71,7 +164,11 @@ export function ItemFeaturesField({ value, onChange, disabled }: { value?: strin
   );
 }
 
-type DropTarget = { slot: EquipSlot } | { position: ItemPosition };
+type DropTarget = { slot: EquipSlot } | { position: ItemPosition } | { itemId: string };
+
+/** Подсветка вещи, на которую тащат свиток или камень. */
+const toolTargetClass = (hover: Hover | null, item: Item) =>
+  hover?.target && "itemId" in hover.target && hover.target.itemId === item.id ? (hover.valid ? " tool-target valid" : " tool-target blocked") : "";
 
 interface Drag {
   pointer: number;
@@ -148,7 +245,8 @@ function EquipmentDoll({ bag, selected, select, hover, begin }: {
           }}>
             {!item && <span className="equip-label"><SlotIcon slot={slot} />{EQUIP_SLOTS[slot].label}</span>}
             {item && <button type="button"
-              className={`inventory-piece${mirrored ? " mirrored" : ""}${selected === item.id ? " selected" : ""}${begin && !mirrored ? " movable" : ""}`}
+              className={`inventory-piece${mirrored ? " mirrored" : ""}${selected === item.id ? " selected" : ""}${begin && !mirrored ? " movable" : ""}${item.gear ? " rarity-frame" : ""}${toolTargetClass(hover, item)}`}
+              style={rarityStyle(item.gear?.rarity)} data-item={item.id}
               aria-label={`${EQUIP_SLOTS[slot].label}: ${item.name}${mirrored ? " (вторая рука)" : ""}`}
               aria-pressed={selected === item.id} title={item.name} onClick={() => select(item.id)}
               onPointerDown={(e) => {
@@ -169,7 +267,8 @@ function EquipmentDoll({ bag, selected, select, hover, begin }: {
   );
 }
 
-function InventoryGrid({ items, rows, label, selected, select, hover, begin, move }: {
+export function InventoryGrid({ items, rows, label, selected, select, hover, begin, move,merchant }: {
+  merchant?:"preview"|"buy";
   items: PlacedItem[];
   rows: number;
   label: string;
@@ -211,9 +310,11 @@ function InventoryGrid({ items, rows, label, selected, select, hover, begin, mov
         const { width, height } = itemSize(item);
         return (
           <button key={item.id} type="button"
-            className={`inventory-piece${selected === item.id ? " selected" : ""}${begin ? " movable" : ""}${hover?.item.id === item.id ? " dragging" : ""}`}
-            style={{ gridArea: area({ ...item.position, width, height }) }}
-            aria-label={item.name || "Предмет без названия"} aria-pressed={selected === item.id} title={item.name}
+            className={`inventory-piece${selected === item.id ? " selected" : ""}${begin ? " movable" : ""}${hover?.item.id === item.id ? " dragging" : ""}${item.gear ? " rarity-frame" : ""}${toolTargetClass(hover, item)}`}
+            style={{ gridArea: area({ ...item.position, width, height }), ...rarityStyle(item.gear?.rarity) }} data-item={item.id}
+            aria-label={item.name || "Предмет без названия"} aria-pressed={selected === item.id} title={merchant?item.name+" · "+item.price+" зол.":item.name}
+            draggable={merchant==="buy"}
+            onDragStart={merchant==="buy"?e=>{select(item.id);e.dataTransfer.setData("application/dnd-ware",item.id)}:undefined}
             onPointerDown={(e) => {
               if (!begin) return;
               const rect = e.currentTarget.parentElement!.getBoundingClientRect();
@@ -224,6 +325,7 @@ function InventoryGrid({ items, rows, label, selected, select, hover, begin, mov
             }}
             onClick={() => select(item.id)} onKeyDown={(e) => keyboard(e, item)}>
             <ItemImage item={item} />
+            {merchant&&<span className="ware-price">{item.price}</span>}
             {item.qty !== 1 && <span className="item-qty">{item.qty}</span>}
           </button>
         );
@@ -239,7 +341,11 @@ function InventoryGrid({ items, rows, label, selected, select, hover, begin, mov
 function InventoryPane({ storage }: { storage?: "personal" | "shared" }) {
   const { c, sheet, rs, readOnly, campaignSheet } = useActive();
   const update = useUpdate();
+  const doRoll = useRoll();
+  const noteEffect = useNote();
   const remote = useNet((s) => s.inventory);
+  const localBag = useNet((s) => Object.hasOwn(s.localBags, c.id) ? s.localBags[c.id] : undefined);
+  const localStash = useNet((s) => s.localStash);
   const sharedStash = useNet((s) => s.sharedStash);
   const hasHome = useNet((s) => s.homeImages !== null);
   const status = useNet((s) => s.status);
@@ -247,23 +353,31 @@ function InventoryPane({ storage }: { storage?: "personal" | "shared" }) {
   const linked = useNet((s) => !s.asGm && s.linked.includes(c.id));
   const remoteError = useNet((s) => s.inventoryError);
   const [selected, select] = useState<string | null>(null);
-  const [note, setNote] = useState<Extract<InventoryAction, { kind: "saveNote" }>["item"] | null>(null);
   const [error, setError] = useState("");
   const [hover, setHover] = useState<Hover | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [gmEdit, setGmEdit] = useState<string | null>(null);
+  const waiting = useNet((s) => s.gearWaiting.filter((entry) => entry.characterId === c.id).length);
+  const trial = useNet((s) => (Object.hasOwn(s.trials, c.id) ? s.trials[c.id] : null));
   const drag = useRef<Drag | null>(null);
   const removeDragListeners = useRef<(() => void) | null>(null);
   useEffect(() => () => removeDragListeners.current?.(), []);
   const local = arrangeInventory(c.inventory ?? [], c.stash);
   const hasRemoteBag = !campaignSheet && remote && Object.hasOwn(remote.bags, c.id);
   const remoteBag = hasRemoteBag ? remote.bags[c.id] : undefined;
-  const campaign = campaignSheet || linked || !!remoteBag;
-  const canEdit = !readOnly && (!campaign || (status === "online" && (campaignSheet ? role === "gm" : role === "player" && !!remoteBag)));
-  const bag = remoteBag ?? local.placed;
-  const stash = hasRemoteBag ? remote.stash : local.stash;
   const warehouse = storage !== undefined;
   const shared = storage === "shared";
+  const online = status === "online";
+  const localInventory = !campaignSheet && (!online || !!localBag || (!!localStash && !!remoteBag));
+  const campaign = campaignSheet || (!localInventory && (linked || !!remoteBag));
+  const canEdit = !readOnly && (!campaign || (online && (campaignSheet ? role === "gm" : role === "player" && !!remoteBag)));
+  const canGmEdit = canEdit && role === "gm" && campaignSheet;
+  const bag = campaignSheet ? local.placed : localBag ?? remoteBag ?? local.placed;
+  const stash = localBag || remoteBag ? localStash ?? remote?.stash ?? local.stash : local.stash;
   const canArrange = canEdit && !shared;
-  const canTransfer = canEdit && warehouse && role === "player" && !!remoteBag && hasHome;
+  // Игрок — со своим доступом к дому, мастер — за любого игрока на его листе.
+  const canTransfer = online && canEdit && warehouse && (role === "gm" ? campaignSheet : !localInventory && !!remoteBag && hasHome);
   const container: ItemContainer = warehouse ? "stash" : "bag";
   const gridItems = shared ? sharedStash : warehouse ? stash : bag;
   const rows = warehouse ? warehouseHeight(gridItems) : INVENTORY_HEIGHT;
@@ -274,22 +388,32 @@ function InventoryPane({ storage }: { storage?: "personal" | "shared" }) {
   function apply(action: InventoryAction) {
     setError("");
     if (!canEdit) return false;
-    if (campaign) {
+    const current = useNet.getState();
+    const localTemplate = action.kind === "addLibraryItem" && !!action.item.libraryId &&
+      !!current.localLibraries.items[action.item.libraryId];
+    if (campaign && !localTemplate && (hasHome || campaignSheet || (action.kind !== "store" && !warehouse))) {
       useNet.setState({ inventoryError: "" });
       if (useNet.getState().send({ type: "inventory:change", characterId: c.id, action })) return true;
       setError("Соединение с кампанией потеряно");
       return false;
     }
-    const { placed, stash } = structuredClone(local);
-    const failure = changeInventory(placed, stash, action);
+    const currentBag = personalBag(current, c.id);
+    const currentStash = currentBag ? current.localStash ?? current.inventory?.stash ?? [] : local.stash;
+    const { placed, stash: nextStash } = structuredClone({ placed: currentBag ?? local.placed, stash: currentStash });
+    const failure = changeInventory(placed, nextStash, action);
     if (failure) {
       setError(failure);
       return false;
     }
-    update((character) => {
-      character.inventory = placed;
-      character.stash = stash;
-    });
+    if (currentBag) {
+      queueBag(c.id,action);
+      useNet.setState({
+        localBags: { ...current.localBags, [c.id]: placed },
+        localStash: JSON.stringify(nextStash) === JSON.stringify(currentStash) ? current.localStash : nextStash,
+      });
+    } else {
+      update((character) => { character.inventory = placed; character.stash = nextStash; });
+    }
     return true;
   }
 
@@ -301,14 +425,50 @@ function InventoryPane({ storage }: { storage?: "personal" | "shared" }) {
     }
   }
 
+  async function useItem(itemId: string, input: MagicItemUseInput) {
+    setError("");
+    if (!canEdit || warehouse) return;
+    if (campaign) {
+      useNet.setState({ inventoryError: "" });
+      if (!await flushCampaignSheet(c.id) || !useNet.getState().send({ type: "inventory:use", characterId: c.id, itemId, ...input })) {
+        setError("Не удалось синхронизировать анкету с кампанией");
+      }
+      return;
+    }
+    const current = useNet.getState();
+    const currentBag = personalBag(current, c.id);
+    const placed = structuredClone(currentBag ?? local.placed);
+    let failure: string | undefined;
+    update((character) => {
+      failure = useInventoryItem(character, placed, itemId, rs, {
+        roll: (label, notation) => doRoll(label, notation)?.total ?? 0,
+        note: noteEffect,
+        sheet: (next) => computeSheet(next, rs, placed),
+      }, input, { create: (id) => {
+        const template = current.itemLibrary.find((entry) => entry.id === `5e14:${id}`);
+        return template ? itemFromLibrary(template, 1) : undefined;
+      } });
+      if (!failure && !currentBag) character.inventory = placed;
+    });
+    if (failure) setError(failure);
+    else if (currentBag) {queueSpent(c.id,currentBag,placed);useNet.setState({ localBags: { ...current.localBags, [c.id]: placed } })}
+  }
+
   // Текущие значения для обработчиков окна, которые живут всё перетаскивание.
-  const latest = useRef({ gridItems, rows, warehouse, apply, container });
-  latest.current = { gridItems, rows, warehouse, apply, container };
+  const latest = useRef({ gridItems, rows, warehouse, apply, container, bag });
+  latest.current = { gridItems, rows, warehouse, apply, container, bag };
 
   function locate(active: Drag): Hover {
-    const { gridItems, rows, warehouse } = latest.current;
+    const { gridItems, rows, warehouse, bag } = latest.current;
     const { item, offset, last } = active;
     const base = { item, point: last, offset };
+    // свиток или камень, брошенный прямо на экипировку
+    const tool = gearToolOf(item);
+    if (isDropTool(tool) && !warehouse) {
+      const targetId = document.elementFromPoint(last.x, last.y)?.closest<HTMLElement>("[data-item]")?.dataset.item;
+      const target = targetId && targetId !== item.id ? bag.find((entry) => entry.id === targetId) : undefined;
+      if (target) return { ...base, target: { itemId: target.id }, valid: !toolBlocker(tool, target) };
+    }
     const zone = document.elementFromPoint(last.x, last.y)?.closest<HTMLElement>("[data-drop]");
     const drop = zone?.dataset.drop;
     if (!zone || !drop) return { ...base, target: null, valid: false };
@@ -330,7 +490,6 @@ function InventoryPane({ storage }: { storage?: "personal" | "shared" }) {
     const at = { x: event.clientX, y: event.clientY };
     drag.current = { pointer: event.pointerId, item: picked, start: at, last: at, offset, moved: false };
     select(picked.id);
-    setNote(null);
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
 
@@ -359,9 +518,21 @@ function InventoryPane({ storage }: { storage?: "personal" | "shared" }) {
       removeDragListeners.current?.();
       setHover(null);
       if (!drop || !active.moved) return;
+      if(!warehouse&&document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-sell]")){
+        void trade(c.id,"sell",active.item.id);
+        return;
+      }
       const result = locate(active);
+      const { apply, container, bag } = latest.current;
+      if (result.target && "itemId" in result.target) {
+        const tool = gearToolOf(active.item);
+        const target = bag.find((entry) => entry.id === (result.target as { itemId: string }).itemId);
+        const reason = tool && target ? toolBlocker(tool, target) : "Нельзя применить";
+        if (reason) setError(reason);
+        else apply({ kind: "applyTool", toolId: active.item.id, targetId: target!.id });
+        return;
+      }
       if (!result.valid || !result.target) return;
-      const { apply, container } = latest.current;
       if ("slot" in result.target) apply({ kind: "equip", itemId: active.item.id, slot: result.target.slot });
       else apply({ kind: "move", itemId: active.item.id, position: result.target.position, rotation: active.item.rotation, container });
     };
@@ -380,7 +551,7 @@ function InventoryPane({ storage }: { storage?: "personal" | "shared" }) {
     window.addEventListener("keydown", onKey);
   }
 
-  const choose = (id: string) => { select(id); setNote(null); };
+  const choose = (id: string) => { select(id); setUpgradeOpen(false); };
 
   // Иконка под курсором поверх всей страницы; клетка — того же размера, что в сетке.
   const cellSize = hover ? (document.querySelector(".inventory-board")?.getBoundingClientRect().width ?? 0) / INVENTORY_WIDTH : 0;
@@ -395,61 +566,189 @@ function InventoryPane({ storage }: { storage?: "personal" | "shared" }) {
   return (
     <div className="tab-body inventory-pane">
       {(error || (campaign && remoteError)) && <div className="alert alert-error" role="alert">{error || remoteError}</div>}
+      {!shared && (localBag || (warehouse && localStash && remoteBag)) && <div className="muted small">Локальная версия инвентаря</div>}
       {campaign && !canEdit && <div className="muted small">{role === "player" ? "Синхронизация инвентаря…" : "Для перемещения предметов подключись к кампании."}</div>}
-      {warehouse && gridItems.length === 0 && <Empty>{shared
-        ? "Общий склад пуст. Сюда можно переложить вещи с личного склада."
-        : "Личный склад пуст. Сюда попадают предметы из инвентаря."}</Empty>}
       {ghost}
+      {trial && !warehouse && <CheckTrial key={trial.id} trial={trial} />}
+      {waiting > 0 && !warehouse && <div className="gear-waiting" role="status">
+        <GameIcon name="hourglass" />
+        <span>Выпала легендарная вещь{waiting > 1 ? ` (${waiting})` : ""}. Подожди, пока мастер её проверит: она появится в инвентаре сама.</span>
+      </div>}
       {warehouse
         ? gridItems.length > 0 && <div className="load-line muted small"><GameIcon name="weight" /> На складе: {formatKg(itemsWeight(gridItems))}</div>
         : <LoadLine load={sheet.load} attribute={rs.attributes.find((a) => a.id === sheet.load.attribute)?.name ?? sheet.load.attribute}
           buff={statBuff(sheet, { title: "Переносимый вес", keys: ["carry"], pick: (s) => s.load.capacity, via: "характеристики", format: formatKg })} />}
       {!warehouse && <EquipmentDoll bag={bag} selected={selected} select={choose} hover={hover} begin={canEdit ? begin : undefined} />}
-      {item && !note && <div className="card inventory-selection">
-        <ItemDetails item={item} />
+      {item && <div className="card inventory-selection">
+        <ItemDetails item={item} unmet={sheet.unmetItems.includes(item.id)} reveal={role === "gm"} />
+        {isDropTool(gearToolOf(item)) && canArrange && !warehouse && <span className="muted small">Перетащи на экипировку, чтобы применить.</span>}
+        {gearToolOf(item) === "creation" && canArrange && !warehouse && <CreationPanel key={item.id} online={campaign && online}
+          create={(slot) => {
+            useNet.setState({ inventoryError: "", info: "" });
+            if (!useNet.getState().send({ type: "trial:start", characterId: c.id, params: { kind: "creation", stoneId: item.id, slot } })) setError("Соединение с кампанией потеряно");
+          }} />}
+        {ingredientOf(item) && !warehouse && <IngredientPanel key={item.id} item={item} bag={bag} characterId={c.id}
+          canAct={canArrange && campaign && online} gm={role === "gm"} />}
+        {upgradeOpen && canArrange && !warehouse && <UpgradePanel item={item} bag={bag} onUpgrade={() => apply({ kind: "upgrade", itemId: item.id })} />}
         {(canArrange || canTransfer) && <div className="row">
-          {item.slot
+          {canArrange && !warehouse && (!!item.useEffects?.length || magicItemAction(item)) &&
+            <MagicItemControls key={item.id} item={item} characterId={c.id} online={campaign && online} use={(input) => void useItem(item.id, input)} />}
+          {canArrange && !warehouse && item.gear && gearUpgradeKind(item) && <button className="btn" aria-expanded={upgradeOpen} onClick={() => setUpgradeOpen(!upgradeOpen)}>
+            <GameIcon className="btn-icon" name="upgrade" /> Улучшение
+          </button>}
+          {canGmEdit && <button className="btn" onClick={() => setGmEdit(item.id)}>Править (мастер)</button>}
+          {item.slot && isBound(item)
+            ? <span className="small gear-line curse"><GameIcon name="cursed-star" /> Проклят: не снимается</span>
+            : item.slot
             ? <button className="btn btn-primary" onClick={() => apply({ kind: "unequip", itemId: item.id })}>Снять</button>
             : equipTo && <button className="btn btn-primary" onClick={() => apply({ kind: "equip", itemId: item.id, slot: equipTo })}>Надеть</button>}
-          {canArrange && !item.slot && <button className="btn" title="Клавиша R" onClick={() => apply({
+          {canArrange && !item.slot && itemSize(item).width !== itemSize(item).height && <button className="btn" title="Клавиша R" onClick={() => apply({
             kind: "move", itemId: item.id, position: item.position, rotation: nextRotation(item.rotation), container,
           })}>Повернуть</button>}
           {canArrange && <button className="btn" onClick={() => apply({ kind: warehouse ? "retrieve" : "store", itemId: item.id })}>
             {warehouse ? "В инвентарь" : "На личный склад"}
           </button>}
+          {canArrange&&!warehouse&&<SellButton item={item}/>}
           {canTransfer && <button className="btn" onClick={() => transfer(item.id, shared ? "shared" : "personal")}>
             {shared ? "На личный склад" : "На общий склад"}
           </button>}
-          {canArrange && !item.type && <button className="btn" onClick={() => setNote({
-            id: item.id, name: item.name, qty: item.qty, description: item.description, weight: item.weight, characterFeatures: item.characterFeatures,
-          })}>Изменить</button>}
-          {canArrange && <button className="btn btn-danger" onClick={() => {
+          {canArrange && !isBound(item) && <button className="btn btn-danger" onClick={() => {
             if (!confirm(`Выкинуть «${item.name || "предмет"}»? Вернуть его не получится.`)) return;
             if (apply({ kind: "discard", itemId: item.id, container })) select(null);
           }}>Выкинуть</button>}
         </div>}
       </div>}
-      {!item && !note && <div className="card inventory-selection inventory-selection-empty muted small">
+      {!item && <div className="card inventory-selection inventory-selection-empty muted small">
         {warehouse ? "Выбери предмет на складе, чтобы увидеть действия." : "Выбери предмет или перетащи его в слот, чтобы надеть."}
       </div>}
       <InventoryGrid items={gridItems} rows={rows} label={label} selected={selected} select={choose}
         hover={hover} begin={canArrange ? begin : undefined}
         move={canArrange ? (itemId, position, rotation) => apply({ kind: "move", itemId, position, rotation, container }) : undefined} />
-      {canEdit && !warehouse && !note && <button className="btn add-btn" onClick={() => setNote({ id: uid(), name: "", qty: 1, description: "" })}>+ Добавить предмет</button>}
-      {canEdit && note && <form className="card" onSubmit={(e) => {
-        e.preventDefault();
-        if (apply({ kind: "saveNote", item: note })) { select(note.id); setNote(null); }
-      }}>
-        <Field label="Название"><TextInput value={note.name} onChange={(name) => setNote({ ...note, name })} /></Field>
-        <Field label="Количество"><NumInput value={note.qty} min={0} onChange={(qty) => setNote({ ...note, qty })} /></Field>
-        <Field label="Вес штуки, кг"><NumInput value={note.weight ?? 0} min={0} decimal onChange={(weight) => setNote({ ...note, weight })} /></Field>
-        <Field label="Описание"><TextArea value={note.description} onChange={(description) => setNote({ ...note, description })} rows={2} /></Field>
-        <ItemFeaturesField value={note.characterFeatures} onChange={(characterFeatures) => setNote({ ...note, characterFeatures })} />
-        <div className="row">
-          <button className="btn btn-primary" type="submit">Сохранить</button>
-          <button className="btn" type="button" onClick={() => setNote(null)}>Отмена</button>
-        </div>
-      </form>}
+      {canEdit && !warehouse && (campaignSheet||(!linked&&!remoteBag)) && (
+        <button type="button" className="btn add-btn lib-open" onClick={() => setLibraryOpen(true)}>
+          <GameIcon className="btn-icon" name="knapsack" /> Библиотека предметов
+        </button>
+      )}
+      {canGmEdit && gmEdit && (() => {
+        const edited = [...bag, ...stash].find((entry) => entry.id === gmEdit);
+        if (!edited) return null;
+        if (!edited.gear) return <ItemEditDialog item={edited} characterId={c.id} onClose={() => setGmEdit(null)} />;
+        return <GearEditor item={edited as Item & { gear: NonNullable<Item["gear"]> }} title={`Экипировка персонажа «${c.name}»`} saveLabel="Сохранить"
+          onCancel={() => setGmEdit(null)} onSave={(next) => {
+            useNet.setState({ inventoryError: "" });
+            if (useNet.getState().send({ type: "gm:editItem", characterId: c.id, item: next })) setGmEdit(null);
+            else setError("Соединение с кампанией потеряно");
+          }} />;
+      })()}
+      {libraryOpen && <ItemLibrary sheetName={c.name} onClose={() => setLibraryOpen(false)}
+        owned={new Set(bag.flatMap((x) => (x.libraryId ? [x.libraryId] : [])))}
+        onTake={(item) => apply({ kind: "addLibraryItem", item })} />}
+    </div>
+  );
+}
+
+/** Что персонаж знает об ингредиенте: неизвестное — null. Мастеру знание берётся из общей раскладки. */
+function useIngredientTraits(characterId: string, gm: boolean): (id: string) => (IngredientTrait | null)[] {
+  const mine = useNet((s) => s.alchemyKnown[characterId]?.known);
+  const gmKnown = useNet((s) => s.gmAlchemy?.known[characterId]);
+  const all = useNet((s) => s.gmAlchemy?.traits);
+  return (id) => gm && all?.[id]
+    ? all[id].map((trait, index) => (gmKnown?.[id]?.includes(index) ? trait : null))
+    : mine?.[id] ?? [null, null, null, null];
+}
+
+/** Ингредиент: изучить броском Алхимии (один раз на вид) или сварить зелье со вторым ингредиентом. */
+function IngredientPanel({ item, bag, characterId, canAct, gm }: { item: PlacedItem; bag: PlacedItem[]; characterId: string; canAct: boolean; gm: boolean }) {
+  const id = ingredientOf(item)!;
+  const traitsOf = useIngredientTraits(characterId, gm);
+  const studied = useNet((s) => s.alchemyKnown[characterId]?.studied.includes(id) ?? false);
+  const partners = bag.filter((entry) => ingredientOf(entry) && ingredientOf(entry) !== id);
+  const [partnerId, setPartnerId] = useState("");
+  const partner = partners.find((entry) => entry.id === partnerId) ?? partners[0];
+  const mine = traitsOf(id);
+  const truth = useNet((s) => (gm ? s.gmAlchemy?.traits[id] : undefined));
+  const known = (list: (IngredientTrait | null)[]) => list.filter((trait): trait is IngredientTrait => !!trait);
+  const shared = partner ? sharedTraits(known(mine), known(traitsOf(ingredientOf(partner)!))) : [];
+  const send = (message: Parameters<ReturnType<typeof useNet.getState>["send"]>[0]) => {
+    useNet.setState({ inventoryError: "", info: "" });
+    useNet.getState().send(message);
+  };
+  return (
+    <div className="alchemy-panel">
+      <b>Свойства</b>
+      <ol className="alchemy-traits">
+        {[0, 1, 2, 3].map((index) => {
+          const trait = mine[index];
+          return <li key={index} className={trait ? (trait.sign > 0 ? "gear-line buff" : "gear-line debuff") : "gear-line neutral"}>
+            {trait ? traitText(trait, defaultRuleset, STAT_NAMES) : "Не изучено"}
+            {!trait && truth?.[index] && <span className="muted"> (персонаж не знает: {traitText(truth[index], defaultRuleset, STAT_NAMES)})</span>}
+          </li>;
+        })}
+      </ol>
+      {canAct && <div className="row">
+        <button type="button" className="btn" disabled={studied} title="10 — одно свойство, 20 — два, 30 — три, 40 — все"
+          onClick={() => send({ type: "alchemy:study", characterId, itemId: item.id })}>
+          <GameIcon className="btn-icon" name="magnifying-glass" /> {studied ? "Уже изучено" : "Изучить: бросок Алхимии"}
+        </button>
+      </div>}
+      {canAct && (partners.length ? <div className="alchemy-brew">
+        <Field label="Смешать с">
+          <select value={partner?.id ?? ""} onChange={(e) => setPartnerId(e.target.value)}>
+            {partners.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}{entry.qty > 1 ? ` ×${entry.qty}` : ""}</option>)}
+          </select>
+        </Field>
+        <span className="muted small">{shared.length
+          ? `Известные общие свойства: ${shared.map((trait) => traitText(trait, defaultRuleset, STAT_NAMES)).join(", ")}`
+          : "Общих свойств пока не знаешь: зелье может и не выйти."}</span>
+        <button type="button" className="btn btn-primary" onClick={() => partner && send({ type: "trial:start", characterId, params: { kind: "brew", firstId: item.id, secondId: partner.id } })}>
+          <GameIcon className="btn-icon" name="round-bottom-flask" /> Варить зелье
+        </button>
+      </div> : <span className="muted small">Для зелья нужен второй, другой ингредиент.</span>)}
+      {!canAct && <span className="muted small">Изучать и варить можно, когда персонаж в кампании.</span>}
+    </div>
+  );
+}
+
+/** Камень создания: игрок выбирает слот, вещь и редкость бросает сервер. */
+function CreationPanel({ online, create }: { online: boolean; create: (slot: SlotKind) => void }) {
+  const [slot, setSlot] = useState<SlotKind>("torso");
+  return (
+    <div className="creation-panel">
+      <b>Создать предмет</b>
+      <div className="creation-slots" role="radiogroup" aria-label="Слот новой вещи">
+        {(Object.keys(CREATION_SLOTS) as SlotKind[]).map((id) => (
+          <button key={id} type="button" role="radio" aria-checked={slot === id} className={`creation-slot${slot === id ? " active" : ""}`} onClick={() => setSlot(id)}>
+            <GameIcon name={CREATION_SLOTS[id].icon as Parameters<typeof GameIcon>[0]["name"]} />
+            <span>{CREATION_SLOTS[id].label}</span>
+          </button>
+        ))}
+      </div>
+      <span className="muted small">Тип вещи выпадет случайно. Три броска Ремесла: чем больше успехов, тем выше шанс редкой вещи. Легендарку сначала проверит мастер.</span>
+      <button type="button" className="btn btn-primary" disabled={!online} onClick={() => create(slot)}>Создать предмет</button>
+      {!online && <span className="muted small">Нужно подключение к кампании.</span>}
+    </div>
+  );
+}
+
+/** Сколько камней нужно на следующий уровень и сколько их в инвентаре (склад не считается). */
+function UpgradePanel({ item, bag, onUpgrade }: { item: PlacedItem; bag: PlacedItem[]; onUpgrade: () => void }) {
+  const kind = gearUpgradeKind(item);
+  if (!item.gear || !kind) return null;
+  const level = item.gear.upgrade;
+  const cost = upgradeCost(item.gear.rarity, level + 1);
+  const have = stonesInBag(bag, kind);
+  const stone = GEAR_TOOLS[kind === "weapon" ? "weaponStone" : "armorStone"].name;
+  const next = { ...item, gear: { ...item.gear, upgrade: level + 1 } };
+  const gain = gearLines(next, defaultRuleset, true, STAT_NAMES).filter((line) => line.tone === "buff");
+  return (
+    <div className="upgrade-panel" style={rarityStyle(item.gear.rarity)}>
+      <div className="upgrade-head"><b>+{level}</b><GameIcon name="upgrade" /><b>+{level + 1}</b></div>
+      <div className={`upgrade-cost${have < cost ? " short" : ""}`}>
+        <GameIcon name={kind === "weapon" ? "cut-diamond" : "rune-stone"} />
+        <span>{stone}</span><b>{have} / {cost}</b>
+      </div>
+      {gain.length > 0 && <ul className="gear-lines small">{gain.map((line, i) => <li key={i} className="gear-line buff">{line.text}</li>)}</ul>}
+      <button className="btn btn-primary" disabled={have < cost} onClick={onUpgrade}>{have < cost ? `Не хватает ${cost - have}` : "Улучшить"}</button>
     </div>
   );
 }
@@ -461,7 +760,7 @@ function LoadLine({ load, attribute, buff }: { load: ComputedLoad; attribute: st
       <GameIcon name={load.over > 0 ? "weight-crush" : "weight"} />
       <span>Груз: {formatKg(load.weight)} / <Buffed buff={buff} align="start">{formatKg(load.capacity)}</Buffed></span>
       <span className="load-meter"><span style={{ width: `${pct}%` }} /></span>
-      {load.over > 0 && <b>Перевес {formatKg(load.over)}: {attribute} −{load.penalty}</b>}
+      {load.over > 0 && <b>Перевес {formatKg(load.over)}{load.penalty > 0 && `: ${attribute} −${load.penalty}`}</b>}
     </div>
   );
 }

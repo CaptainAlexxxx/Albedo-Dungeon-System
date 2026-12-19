@@ -1,0 +1,112 @@
+/* Hallmark · v2.0.0 · shape: app screen · theme: project library · signature: editable enemy stat block */
+/* critique: the stat block reads at a glance, with abilities, equipment and loot available on demand */
+
+.enemy-profile {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.enemy-profile fieldset {
+  margin: 0;
+  padding: 8px 0 0;
+  min-width: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.enemy-profile legend {
+  padding: 0 8px 0 0;
+  font-weight: 600;
+}
+
+.enemy-stat-fields,
+.enemy-stat-readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+  gap: 8px;
+}
+
+.enemy-stat-readout {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.enemy-stat-readout > div {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+
+.enemy-stat-readout dt {
+  color: var(--muted);
+  font-size: .875em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+.enemy-stat-readout dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.enemy-profile details {
+  border-top: 1px solid var(--line);
+}
+
+.enemy-profile summary {
+  padding: 8px 0;
+  cursor: pointer;
+  overflow-wrap: break-word;
+}
+
+.enemy-profile summary:active,
+.enemy-item-results button:active {
+  background-color: var(--lib-slot);
+}
+
+.enemy-profile :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.enemy-ability {
+  margin: 0 0 8px 8px;
+}
+
+.enemy-profile .field {
+  min-width: 0;
+}
+
+.enemy-profile .field :is(input, textarea) {
+  width: 100%;
+}
+
+.enemy-item-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.enemy-item-row strong {
+  flex: 1 0 100%;
+  overflow-wrap: anywhere;
+}
+
+.enemy-item-row .field {
+  flex: 1 1 75px;
+}
+
+.enemy-item-results {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enemy-item-results button {
+  width: 100%;
+  text-align: left;
+}

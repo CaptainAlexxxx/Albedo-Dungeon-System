@@ -79,14 +79,14 @@ function RollCard({ e, fresh }: { e: import("@dnd/engine").RollLogEntry; fresh?:
   if (e.note) {
     return (
       <div className={"roll-card roll-note" + (fresh ? " fresh" : "")}>
-        <div className="roll-label">{e.label}</div>
+        <div className="roll-label">{e.who && <span className="roll-actor">{e.who}</span>}{e.label}</div>
       </div>
     );
   }
   const crit = e.natural === 20 ? " crit" : e.natural === 1 ? " fumble" : "";
   return (
     <div className={"roll-card" + crit + (fresh ? " fresh" : "")}>
-      <div className="roll-label">{e.label}</div>
+      <div className="roll-label">{e.who && <span className="roll-actor">{e.who}</span>}{e.label}</div>
       <div className="roll-total">{e.total}</div>
       <div className="roll-breakdown">
         {e.notation} → {e.breakdown}

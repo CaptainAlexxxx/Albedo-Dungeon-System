@@ -39,7 +39,7 @@ export interface RollResult {
 const TERM_RE = /([+-])?\s*(?:(\d*)d(\d+)(?:k([hl])(\d+))?|(\d+))/gy;
 
 export function parseDice(notation: string): Term[] {
-  const src = notation.replace(/\s+/g, "").toLowerCase();
+  const src = notation.replace(/\s+/g, "").toLowerCase().replace(/к(?=\d)/g, "d");
   if (!src) throw new Error("Пустая запись броска");
   const terms: Term[] = [];
   TERM_RE.lastIndex = 0;

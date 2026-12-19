@@ -140,8 +140,10 @@ button.avatar:focus-visible { outline: 2px solid var(--accent); outline-offset: 
   display: grid;
   place-items: center;
   overflow: clip;
-  mask: center / 100% 100% no-repeat luminance;
+  /* Mask GIFs draw their shape at half size: 200% makes it reach the frame edge. */
+  mask: center / 200% 200% no-repeat luminance;
 }
+.summon-token-placeholder { position: absolute; inset: 0; margin: auto; width: 56%; height: 56%; fill: #fff; filter: drop-shadow(0 1px 2px #000); }
 .summon-token-initials { font-size: 34cqi; }
 .summon-token-frame { isolation: isolate; }
 .summon-token-frame[data-tinted="true"] > img { filter: grayscale(1); }
@@ -152,6 +154,8 @@ button.avatar:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .summon-token-edge { box-shadow: inset 0 0 0 5cqi currentColor; }
 .summon-appearance-row { align-items: center; }
 .summon-appearance-preview { display: block; width: 54px; aspect-ratio: 1; }
+.pet-portrait { display: block; flex: none; width: 64px; aspect-ratio: 1; }
+.pet-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .summon-frame-picker { margin-block: 12px; }
 .summon-frame-picker summary { cursor: pointer; }
 .summon-frame-grid {

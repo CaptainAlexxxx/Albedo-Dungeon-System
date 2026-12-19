@@ -90,3 +90,17 @@ npm run icons -w @dnd/client
 ```
 
 Скрипт берёт иконки из пакета `@iconify-json/game-icons` и записывает их в `apps/client/src/gameIcons.ts`. В интерфейсе: `<GameIcon name="broadsword" />` из `components/GameIcon.tsx`.
+
+## Каталог D&D 2024
+
+Открой «Способности» → «Библиотека навыков» и выбери источник D&D 2024. Каталог работает офлайн. Заклинание стоит столько очков ресурса класса, каков его уровень. Заговоры бесплатны. Карточка показывает доступные броски и правила, которые ведёт мастер.
+
+Каталог включает материал из [System Reference Document 5.2.1](https://www.dndbeyond.com/srd) Wizards of the Coast LLC по лицензии [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Названия и описания переведены на русский, механика и единицы измерения в карточках адаптированы к проекту.
+
+Для обновления данных используй [Markdown-транскрипцию SRD](https://github.com/your5e/5e-srd-markdown/tree/f1f5060fd975aa2ffc3e4b336560ded479934d80/dnd/521/markdown) и запусти `node scripts/import-srd-2024.mjs <путь к dnd/521/markdown>` из корня проекта. Добавь русские названия и описания новых записей в `packages/engine/src/srd2024.ru.json` по тем же ID.
+
+## Каталог предметов D&D Beyond
+
+Библиотека кампании включает снимок публичных индексов [снаряжения](https://www.dndbeyond.com/equipment), [магических предметов](https://www.dndbeyond.com/magic-items) и [транспорта](https://www.dndbeyond.com/vehicles). Открытые правила дополнены данными из [System Reference Document 5.1 и 5.2.1](https://www.dndbeyond.com/srd) Wizards of the Coast LLC по лицензии [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Текст правил сокращён, выбранные механики и единицы адаптированы к проекту.
+
+Для подготовки данных использованы [структурированный SRD 5.1](https://github.com/5e-bits/5e-database/tree/main/src/2014/en), [Markdown-транскрипция SRD 5.2.1](https://github.com/azemoning/omni-5e/tree/main/data/raw/5.2.1) и [указатель русских названий RPGD100](https://rpgd100.ru/content_pages/catalog_index?catalog=%2Fcontent_pages%2Fmagic_items_dnd5e). Адреса оригинальных страниц хранятся в метаданных. Карточки описывают игровые эффекты на русском. Для предметов из закрытых источников используются публичные признаки и авторские адаптации под правила кампании.

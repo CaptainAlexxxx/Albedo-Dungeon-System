@@ -10,6 +10,10 @@
   --crit-shadow: #000c;
   --crit-ink-on-hit: var(--text);
   --crit-ink-on-miss: var(--text);
+  --state-green: var(--xp);
+  --state-green-glow: var(--xp-glow);
+  --state-red: var(--hp);
+  --state-red-glow: var(--crit-miss-glow);
 }
 
 .crit-backdrop {
@@ -83,6 +87,17 @@
 .crit-face.landed { animation: crit-land 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
 .crit-face.landed .crit-face-num { color: var(--tone); }
 
+.state-dice { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; margin-top: 4px; }
+.state-die {
+  height: 76px; display: grid; place-items: center;
+  font-size: 36px; font-weight: 800; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums;
+  background: var(--bg-2); border: 2px solid var(--line); border-radius: 16px;
+}
+.state-die.green { background: var(--state-green); border-color: var(--state-green); box-shadow: 0 0 20px var(--state-green-glow); animation: crit-land 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+.state-die.red { background: var(--state-red); border-color: var(--state-red); box-shadow: 0 0 20px var(--state-red-glow); animation: crit-land 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+.state-die.rolling { animation: crit-tumble 0.18s linear infinite; }
+.crit-roll:disabled { opacity: 0.55; filter: none; transform: none; }
+
 .crit-result { display: grid; justify-items: center; gap: 8px; min-height: 12px; }
 .crit-outcome-head { display: flex; align-items: center; gap: 12px; animation: crit-rise 0.3s ease-out; }
 .crit-outcome-icon { width: 34px; height: 34px; flex: none; color: var(--tone); }
@@ -101,6 +116,6 @@
 @keyframes crit-land { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .crit-backdrop, .crit-dialog, .crit-face.rolling, .crit-face.landed, .crit-outcome-head, .crit-outcome-text { animation: none; }
+  .crit-backdrop, .crit-dialog, .crit-face.rolling, .crit-face.landed, .state-die.green, .state-die.red, .state-die.rolling, .crit-outcome-head, .crit-outcome-text { animation: none; }
   .crit-range-btn, .crit-roll { transition: none; }
 }

@@ -1,5 +1,7 @@
 import { isSummonFrame, SUMMON_FRAMES, type SummonAppearance, type SummonFrameId } from "@dnd/engine";
+import type { GameIconName } from "../gameIcons";
 import { DEFAULT_CROP, portraitSize } from "./CharacterToken";
+import { GameIcon } from "./GameIcon";
 
 const base = import.meta.env.BASE_URL + "summon-frames/";
 
@@ -7,7 +9,11 @@ export function summonFrameSrc(frame: SummonFrameId): string | undefined {
   return frame === "none" || frame === "circle" ? undefined : `${base}${frame}.png`;
 }
 
-export function SummonToken({ appearance, name, color }: { appearance: SummonAppearance; name: string; color: string }) {
+export function SummonToken({ appearance, name, color, placeholder }: {
+  appearance: SummonAppearance; name: string; color: string;
+  /** иконка вместо инициалов, пока картинки нет */
+  placeholder?: GameIconName;
+}) {
   const frame = isSummonFrame(appearance.frame) ? appearance.frame : "none";
   const mask = SUMMON_FRAMES[frame].mask;
   const src = summonFrameSrc(frame);
@@ -21,7 +27,8 @@ export function SummonToken({ appearance, name, color }: { appearance: SummonApp
         {appearance.avatar ? (
           <img className="character-token-portrait" src={appearance.avatar} alt="" draggable={false}
             style={{ width: `${width * 100}%`, height: `${height * 100}%`, left: `${50 + crop.x * 100}%`, top: `${50 + crop.y * 100}%` }} />
-        ) : <span className="token-initials summon-token-initials">{initials}</span>}
+        ) : placeholder ? <GameIcon className="summon-token-placeholder" name={placeholder} /> :
+          <span className="token-initials summon-token-initials">{initials}</span>}
         {!src && appearance.color && (
           <span className="summon-token-edge" style={{ color, borderRadius: frame === "circle" ? "50%" : undefined }} />
         )}

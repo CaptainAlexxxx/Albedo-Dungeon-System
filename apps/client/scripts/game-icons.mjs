@@ -21,13 +21,40 @@ const ICONS = [
   "dice-twenty-faces-one", "knocked-out-stars", "knockout", "armor-downgrade", "broken-bone", "death-skull", "internal-injury",
   "surprised", "back-pain", "unbalanced", "foot-trip", "drop-weapon", "shattered-sword", "backstab", "sword-wound", "eye-target", "blindfold",
   // эффекты способностей и ходы
-  "heart-plus", "bleeding-wound", "upgrade", "cursed-star", "beams-aura", "trash-can", "arrow-dunk", "potion-ball", "hourglass", "cycle", "player-next", "sands-of-time", "sparkles", "drop", "cancel",
+  "heart-plus", "bleeding-wound", "upgrade", "cursed-star",
+  // процедурная экипировка: свитки и камни
+  "scroll-quill", "soul-vessel", "crystal-shine", "cut-diamond",
+  // алхимические ингредиенты
+  "bee", "butterfly", "daisy", "fire-flower", "wheat", "beams-aura", "trash-can", "arrow-dunk", "potion-ball", "hourglass", "cycle", "player-next", "sands-of-time", "sparkles", "drop", "cancel",
   // груз
   "weight",
   // вкладки листа
   "spell-book", "drama-masks", "crossed-swords", "knapsack", "locked-chest", "heart-beats", "skills", "quill-ink",
   // разделы заметок
   "envelope",
+  // картинки дома
+  "house", "bed", "photo-camera",
+  // редакторы мира
+  "dna2", "castle", "sun-priest",
+  // библиотека навыков: интерфейс и иконки навыков
+  "book-cover", "open-book", "check-mark", "quill",
+  "fireball", "ice-bolt", "lightning-arc", "frozen-orb", "healing", "magic-shield", "shield-reflect", "poison-bottle",
+  "poison-gas", "sword-slice", "crossed-slashes", "arrow-flights", "wolf-head", "raven", "skull-crossed-bones", "sun",
+  "earth-crack", "tornado", "water-splash", "magic-portal", "teleport", "aura", "fairy-wand", "rune-stone",
+  "vortex", "burning-embers", "angel-wings", "psychic-waves", "crystal-ball", "ghost", "totem", "mighty-force",
+  // библиотека предметов
+  "cardboard-box", "ore", "wood-pile", "stone-pile", "gold-bar", "crystal-growth", "rolled-cloth", "rope-coil", "fish-scales",
+  "fangs", "claw", "feather", "crossed-bones", "herbs-bundle", "mushroom", "plant-roots", "sunflower", "honey-jar",
+  "powder", "spider-web", "bread", "meat", "roast-chicken", "cheese-wedge", "shiny-apple", "fish-cooked", "carrot",
+  // инструменты стола
+  "paint-brush", "arrow-cursor", "broom", "pawn", "wooden-crate", "open-treasure-chest",
+  // знаки рождения и бросок состояния
+  "dragon-head", "unstable-orb", "jellyfish", "shadow-follower", "unicorn", "candle-light", "moon", "jester-hat", "crown", "robber", "prayer",
+  "perspective-dice-six-faces-random",
+  // базовые расы
+  "goblin-head", "dwarf-face", "spiked-dragon-head", "fish-monster", "lizardman", "orc-head", "elf-ear", "pan-flute", "imp", "fairy", "person",
+  "woman-elf-face", "pine-tree", "evil-moon", "wave-crest", "sunrise",
+  "wine-bottle", "pocket-watch", "matryoshka-dolls", "key", "candle-holder", "nautilus-shell", "water-flask",
 ];
 
 const require = createRequire(import.meta.url);

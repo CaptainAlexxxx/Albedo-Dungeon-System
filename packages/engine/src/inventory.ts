@@ -1,5 +1,13 @@
-import type { Item } from "./character.ts";
+import { computeSheet, type Item } from "./character.ts";
+import { characterClasses } from "./abilityPoints.ts";
 import type { InventoryAction } from "./protocol.ts";
+import { clampQty, ITEM_STACK_LIMIT } from "./itemLibrary.ts";
+import { createEffect, runEffects, runImmediateEffects, scheduleEffects, type EffectHost } from "./effects.ts";
+import { withModifier } from "./dice.ts";
+import { chooseSpellDamage, magicItemAction, magicItemActions, type MagicItemAction, type MagicItemUseInput } from "./magicItemActions.ts";
+import type { Character } from "./character.ts";
+import type { RuleSet } from "./ruleset.ts";
+import { gearToolOf, gearUpgradeKind, isBound, spendStones, toolBlocker, upgradeCost } from "./gear.ts";
 
 export const INVENTORY_WIDTH = 14;
 export const INVENTORY_HEIGHT = 9;
@@ -23,6 +31,8 @@ export const ITEM_TYPES = {
   clothing: { label: "Одежда", width: 2, height: 3, slot: "torso" },
   lightArmor: { label: "Лёгкая броня", width: 2, height: 3, slot: "torso" },
   heavyArmor: { label: "Тяжёлая броня", width: 2, height: 3, slot: "torso" },
+  mediumArmor: { label: "Средняя броня", width: 2, height: 3, slot: "torso" },
+  shield: { label: "Щит", width: 2, height: 2, slot: "hand" },
   weapon: { label: "Одноручное оружие", width: 2, height: 3, slot: "hand" },
   twoHandedWeapon: { label: "Двуручное оружие", width: 2, height: 3, slot: "hand", twoHanded: true },
   head: { label: "Головной убор", width: 2, height: 2, slot: "head" },
@@ -105,7 +115,7 @@ function unslot<T extends Item>({ slot: _slot, ...item }: T): Omit<T, "slot"> {
 }
 
 export function itemSize(item: Item) {
-  const { width, height } = typeSpec(item) ?? { width: 1, height: 1 };
+  const { width, height } = (!item.compactSize ? typeSpec(item) : undefined) ?? { width: 1, height: 1 };
   return item.rotation === 1 || item.rotation === 3 ? { width: height, height: width } : { width, height };
 }
 
@@ -193,12 +203,149 @@ export function transferStashItem(source: PlacedItem[], destination: PlacedItem[
 
 export const ITEM_FEATURE_LIMIT = 500;
 
+export interface MagicItemWorld {
+  prepare: (action: MagicItemAction, input: MagicItemUseInput, source: string) => (() => void) | string;
+  create: (id: string) => Item | undefined;
+}
+
+/** Проверка цели, свободного места и зарядов предшествует применению. */
+export function useInventoryItem(character: Character, bag: PlacedItem[], itemId: string, rs: RuleSet, host: EffectHost,
+  input: MagicItemUseInput = {}, world?: Partial<MagicItemWorld>): string | undefined {
+  const index = bag.findIndex((item) => item.id === itemId);
+  const item = bag[index];
+  if (!item || item.qty < 1) return "Этот предмет нельзя использовать";
+  const actions = magicItemActions(item);
+  const actionIndex = input.actionIndex ?? 0;
+  const selected = Number.isInteger(actionIndex) ? actions[actionIndex] : undefined;
+  const action = selected ? chooseSpellDamage(selected, input.damageType) : undefined;
+  if (actions.length && !action) return "Выбери доступное действие или тип урона";
+  if (!action && !item.useEffects?.length) return "Этот предмет нельзя использовать";
+  if (item.type && !item.slot) return "Сначала экипируй предмет";
+  const sheet = host.sheet?.(character) ?? computeSheet(character, rs, bag);
+  if ((sheet.mods.actionBlocked ?? 0) > 0) return "Персонаж сейчас не может использовать предметы";
+  if ((action?.skill || action?.spellId) && (sheet.mods.spellBlocked ?? 0) > 0) return "Персонаж сейчас не может сотворить заклинание";
+  if (action?.classes && !characterClasses(character).some(({ id }) => action.classes!.includes(id))) return "Текущий класс не может применить предмет";
+  if (item.magicProfile === "amulet-devout" && character.buffs?.some((buff) => buff.key === "divineChannel")) return "Божественный канал уже освящён";
+  const cost = action?.chargeCost ?? 1;
+  if (action?.charges && (item.chargesSpent ?? 0) + cost > action.charges) return "Не хватает зарядов. Отдых восстановит их.";
+  const source = action ? `${item.name} · ${action.name}` : item.name;
+  let resolve: () => void;
+  if (action?.procedure?.kind === "conjure") {
+    const { item: id, quantity } = action.procedure;
+    const created = world?.create?.(id);
+    if (!created) return "Предмет для создания недоступен";
+    const error = changeInventory(bag, [], { kind: "addLibraryItem", item: { ...created, qty: quantity } });
+    if (error) return error;
+    resolve = () => host.note(`${source}: ${created.name} ×${quantity}`);
+  } else if (action?.creates) {
+    if (!input.choice || !action.creates.includes(input.choice)) return "Выбери жидкость";
+    const created = world?.create?.(input.choice);
+    if (!created) return "Предмет для создания недоступен";
+    const error = changeInventory(bag, [], { kind: "addLibraryItem", item: created });
+    if (error) return error;
+    resolve = () => host.note(`${source}: ${created.name}`);
+  } else if (action && (action.procedure || action.spellId || (action.skill?.concentration && world?.prepare) ||
+    ((action.targets || action.special || action.summon) && !(action.selfAllowed && input.targetId === "self")))) {
+    const prepared = world?.prepare?.(action, input, source) ?? "Для этого действия нужен игровой стол кампании";
+    if (typeof prepared === "string") return prepared;
+    resolve = prepared;
+  } else {
+    const effects = action?.effects ?? item.useEffects ?? [];
+    resolve = action?.skill ? () => {
+      scheduleEffects(character, action.skill!.effects.filter((effect) => (effect.to === "self" ||
+        (action.selfAllowed && input.targetId === "self")) && effect.when !== "failure").map((effect) => ({ ...effect, to: "self" })), source);
+      runEffects(character, rs, host);
+      if (action.skill!.note) host.note(`${source}: ${action.skill!.note}`);
+    } : () => {
+      const prepared = effects.map((effect) => createEffect(effect));
+      const delayed = prepared.filter((effect) => effect.delay || effect.every);
+      runImmediateEffects(character, rs, prepared.filter((effect) => !effect.delay && !effect.every), source, host);
+      if (delayed.length) {
+        scheduleEffects(character, delayed, source);
+        runEffects(character, rs, host);
+      }
+    };
+  }
+  if (action?.check) {
+    const sheet = host.sheet?.(character) ?? computeSheet(character, rs, bag);
+    const skill = sheet.skillById[action.check];
+    if (skill) host.roll(`${source} · ${skill.name}`, withModifier(rs.checkDie, skill.bonus));
+  }
+  resolve();
+  if (action?.charges) item.chargesSpent = (item.chargesSpent ?? 0) + cost;
+  else if (!action?.reusable) {
+    if (item.qty > 1) item.qty--;
+    else bag.splice(index, 1);
+  }
+}
+
+/** Расходует боеприпасы только если хватает на всю серию выстрелов. */
+export function spendWeaponAmmo(bag: PlacedItem[], weaponId: string, count: number): number[] | string {
+  const weapon = bag.find((item) => item.id === weaponId && item.slot);
+  if (!weapon?.ammoKind) return "Оружие с боеприпасами должно быть в руках";
+  if (!Number.isInteger(count) || count < 1 || count > 10) return "Некорректное число выстрелов";
+  const stacks = bag.filter((item) => !item.type && item.ammoKind === weapon.ammoKind && item.qty >= 1)
+    .sort((a, b) => (b.ammoBonus ?? 0) - (a.ammoBonus ?? 0));
+  if (stacks.reduce((total, item) => total + Math.floor(item.qty), 0) < count) return "Не хватает боеприпасов в инвентаре";
+  const bonuses: number[] = [];
+  for (const stack of stacks) {
+    const spent = Math.min(count - bonuses.length, Math.floor(stack.qty));
+    bonuses.push(...Array<number>(spent).fill(stack.ammoBonus ?? 0));
+    stack.qty -= spent;
+    if (stack.qty < 1) bag.splice(bag.indexOf(stack), 1);
+    if (bonuses.length === count) break;
+  }
+  return bonuses;
+}
+
+const BOUND = "Проклятый предмет нельзя снять без свитка снятия проклятия";
+
+/** Свиток или камень на экипировке; расходник списывается из инвентаря. */
+export function applyGearTool(bag: PlacedItem[], toolId: string, targetId: string): string | undefined {
+  const toolItem = bag.find((item) => item.id === toolId);
+  const target = bag.find((item) => item.id === targetId);
+  const tool = gearToolOf(toolItem);
+  if (!toolItem || !tool || toolItem.qty < 1) return "Этот предмет нельзя применить к экипировке";
+  if (!target) return "Предмета нет в инвентаре";
+  const blocker = toolBlocker(tool, target);
+  if (blocker) return blocker;
+  const gear = target.gear!;
+  if (tool === "identify") gear.identified = true;
+  else if (tool === "uncurse") delete gear.curse;
+  else if (tool === "soul") gear.maxCharges = (gear.maxCharges ?? 1) + 1;
+  else target.chargesSpent = Math.max(0, (target.chargesSpent ?? 0) - 1);
+  if (toolItem.qty > 1) toolItem.qty--;
+  else bag.splice(bag.indexOf(toolItem), 1);
+}
+
+/** Улучшить экипировку на уровень; камни берутся только из инвентаря. */
+export function upgradeGearItem(bag: PlacedItem[], itemId: string): string | undefined {
+  const item = bag.find((entry) => entry.id === itemId);
+  const kind = item && gearUpgradeKind(item);
+  if (!item?.gear || !kind) return "Этот предмет нельзя улучшить";
+  const cost = upgradeCost(item.gear.rarity, item.gear.upgrade + 1);
+  if (!spendStones(bag, kind, cost)) return `Нужно камней: ${cost}`;
+  item.gear.upgrade++;
+  item.name = item.name.replace(/ \+\d+$/, "") + ` +${item.gear.upgrade}`;
+}
+
 /** Изменяет контейнеры только после проверки действия. */
 export function changeInventory(bag: PlacedItem[], stash: PlacedItem[], action: InventoryAction): string | undefined {
+  if (action.kind === "applyTool") return applyGearTool(bag, action.toolId, action.targetId);
+  if (action.kind === "upgrade") return upgradeGearItem(bag, action.itemId);
   if (action.kind === "saveNote") {
     const { id, name, qty, description, weight, characterFeatures } = action.item;
     const existing = bag.find((item) => item.id === id) ?? stash.find((item) => item.id === id);
     if (existing?.type) return "Этот предмет выдал мастер";
+    // у заготовки из библиотеки меняется только количество; ноль — предмет кончился
+    if (existing?.libraryId) {
+      if (qty > 0) existing.qty = Math.min(ITEM_STACK_LIMIT, Math.round(qty));
+      else {
+        const from = bag.includes(existing as PlacedItem) ? bag : stash;
+        from.splice(from.indexOf(existing as PlacedItem), 1);
+      }
+      return;
+    }
     const fields = { name: name.slice(0, 120), qty: Math.max(0, qty), description: description.slice(0, 2000), weight: cleanWeight(weight),
       characterFeatures: characterFeatures?.slice(0, ITEM_FEATURE_LIMIT) ?? existing?.characterFeatures };
     if (existing) {
@@ -212,10 +359,32 @@ export function changeInventory(bag: PlacedItem[], stash: PlacedItem[], action: 
     return;
   }
 
+  if (action.kind === "addLibraryItem") {
+    const { item } = action;
+    if (!item.libraryId) return "Предмета нет в библиотеке";
+    const independent = item.type || magicItemAction(item)?.charges;
+    const qty = independent ? 1 : clampQty(item.qty);
+    const stack = !independent && bag.find((x) => !x.type && x.libraryId === item.libraryId && !x.slot &&
+      (x.scrollSpell ?? "spell-scroll") === (item.scrollSpell ?? "spell-scroll") &&
+      ((!x.scrollSkill && !item.scrollSkill) || (x.scrollSkill?.id === item.scrollSkill?.id &&
+        x.scrollSkill?.updatedAt === item.scrollSkill?.updatedAt && JSON.stringify(x.scrollSkill) === JSON.stringify(item.scrollSkill))));
+    if (stack) {
+      stack.qty = Math.min(ITEM_STACK_LIMIT, stack.qty + qty);
+      return;
+    }
+    const position = firstPosition(bag, item);
+    if (!position) return "В инвентаре нет свободной клетки";
+    bag.push({ ...item, qty, position });
+    return;
+  }
+
   const bagIndex = bag.findIndex((item) => item.id === action.itemId);
   const stashIndex = stash.findIndex((item) => item.id === action.itemId);
   const carried = bag[bagIndex];
   const stored = stash[stashIndex];
+  if (carried && isBound(carried) && (action.kind === "unequip" || action.kind === "store" ||
+    (action.kind === "move" && action.container !== "stash") || (action.kind === "discard" && action.container === "bag") ||
+    (action.kind === "equip" && carried.slot !== action.slot))) return BOUND;
   switch (action.kind) {
     case "move": {
       const onStash = action.container === "stash";
@@ -261,7 +430,10 @@ export function changeInventory(bag: PlacedItem[], stash: PlacedItem[], action: 
       const from = carried.slot;
       target.slot = action.slot;
       delete target.rotation;
+      // надетая вещь раскрывает свойства; порядок надевания решает, какие проклятия действуют
+      if (target.gear) target.gear = { ...target.gear, identified: true, equippedAt: Date.now() };
       for (const blocker of blockers(next, target, action.slot)) {
+        if (isBound(blocker)) return `«${blocker.name}» проклят: его нельзя снять`;
         // Одноручное оружие просто меняется руками.
         if (from && isHand(from) && isHand(blocker.slot) && !isTwoHanded(blocker) && !isTwoHanded(target)) {
           blocker.slot = from;

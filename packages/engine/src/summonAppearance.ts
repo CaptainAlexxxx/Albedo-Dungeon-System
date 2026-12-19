@@ -42,8 +42,28 @@ export interface SummonAppearance {
   color?: string;
 }
 
-export const SUMMON_TOKEN_COLORS = { object: "#ad7b39", familiar: "#427f76" } as const;
+export const SUMMON_TOKEN_COLORS = { object: "#ad7b39", familiar: "#427f76", pet: "#8a5a9e" } as const;
 
 export function isSummonFrame(id: unknown): id is SummonFrameId {
   return typeof id === "string" && Object.hasOwn(SUMMON_FRAMES, id);
+}
+
+export function cleanSummonAppearance(appearance: Partial<SummonAppearance> | undefined): SummonAppearance | undefined {
+  if (!appearance || !isSummonFrame(appearance.frame)) return;
+  const { frame, color, portraitCrop } = appearance;
+  const avatar = typeof appearance.avatar === "string" && appearance.avatar.length <= 400_000 &&
+    /^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(appearance.avatar)
+    ? appearance.avatar : undefined;
+  const bound = (value: unknown, fallback: number, min: number, max: number) =>
+    typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  const aspect = bound(portraitCrop?.aspect, 1, 1 / 512, 512);
+  const zoom = bound(portraitCrop?.zoom, 1, 1, 4);
+  const maxX = (zoom * Math.max(1, aspect) - 1) / 2;
+  const maxY = (zoom * Math.max(1, 1 / aspect) - 1) / 2;
+  return {
+    frame, avatar, color: typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined,
+    portraitCrop: avatar && portraitCrop ? {
+      aspect, zoom, x: bound(portraitCrop.x, 0, -maxX, maxX), y: bound(portraitCrop.y, 0, -maxY, maxY),
+    } : undefined,
+  };
 }
