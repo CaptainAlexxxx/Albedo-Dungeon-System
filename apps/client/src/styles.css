@@ -52,7 +52,6 @@ h1, h3, h4 { margin: 0; }
 
 /* ---------- верхняя панель ---------- */
 .topbar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--bg-2); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.site-logo { width: 32px; height: 32px; flex: none; color: var(--gold); }
 .spacer { flex: 1; }
 .char-select { background: var(--chip); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 8px; max-width: 260px; }
 

@@ -45,7 +45,6 @@ export function TopBar(props: { view: View; setView: (v: View) => void; showLore
 
   return (
     <nav className="topbar">
-      <GameIcon className="site-logo" name="laurels" />
       {(role || cached || props.showLore) && (
         <div className="segmented segmented-inline">
           <button className={props.view === "sheet" ? "active" : ""} onClick={() => props.setView("sheet")}>
