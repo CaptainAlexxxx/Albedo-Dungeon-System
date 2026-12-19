@@ -56,7 +56,8 @@ const features = [
 const stages = ["Раса", "Класс", "Знак", "Черты", "Характеристики", "Снаряжение", "Портрет"];
 const costs = [0, 1, 2, 3, 4, 5, 7, 9];
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-export function CreateCharacterDialog({ onClose }: { onClose: () => void }) {
+/** Без `onClose` мастер создания встроен в страницу: первый запуск, закрывать его некуда. */
+export function CreateCharacterDialog({ onClose }: { onClose?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const rs = useStore((s) => s.ruleset),
     add = useStore((s) => s.addCharacter);
@@ -105,8 +106,8 @@ export function CreateCharacterDialog({ onClose }: { onClose: () => void }) {
   const loadout = (k: number) =>
     cls ? kits[cls][k].split(" ").map((x) => CLASS_EQUIPMENT_ITEMS.find((i) => i.id === "5e14:" + x)!) : [];
   useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
+    if (onClose) dialog.current?.showModal();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   function finish() {
     if (!cls || !sign || !ready.every(Boolean)) return;
     const selected = races.find((r) => r.id === race);
@@ -140,12 +141,13 @@ export function CreateCharacterDialog({ onClose }: { onClose: () => void }) {
       const net = useNet.getState();
       const created = useStore.getState().activeId;
       if (net.role === "player" && !net.linked.includes(created)) net.toggleLinked(created);
-      onClose();
+      onClose?.();
     }
   }
   return (
     <dialog
-      className="modal character-create hero-workshop"
+      className={"modal character-create hero-workshop" + (onClose ? "" : " hero-inline")}
+      open={onClose ? undefined : true}
       ref={dialog}
       onCancel={onClose}
       aria-label="Создание персонажа"
@@ -415,9 +417,11 @@ export function CreateCharacterDialog({ onClose }: { onClose: () => void }) {
         </div>
       )}
       <div className="modal-actions">
-        <button className="btn" onClick={() => (stage ? go(stage - 1) : onClose())}>
-          {stage ? "Назад" : "Отмена"}
-        </button>
+        {(stage > 0 || onClose) && (
+          <button className="btn" onClick={() => (stage ? go(stage - 1) : onClose?.())}>
+            {stage ? "Назад" : "Отмена"}
+          </button>
+        )}
         <button
           className="btn btn-primary"
           disabled={!ready[stage]}

@@ -53,7 +53,7 @@ export function Find({ token }: { token: Token }) {
   const item = useNet((s) => s.itemLibrary.find((i) => i.id === token.ingredient));
   const here = useNet((s) => s.table?.adventure?.destination === token.id);
   return token.find === "chest" ? (
-    <img className="loot-sprite" src={import.meta.env.BASE_URL + "chest.png"} draggable={false} alt="Сундук" />
+    <img className="loot-sprite" src={import.meta.env.BASE_URL + "sprites/chest.png"} draggable={false} alt="Сундук" />
   ) : item ? (
     <GameIcon className="loot-herb" name={libraryItemIcon(item)} />
   ) : (

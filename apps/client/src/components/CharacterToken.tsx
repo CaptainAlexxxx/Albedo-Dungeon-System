@@ -1,4 +1,5 @@
 import { findClassPreset, type PortraitCrop } from "@dnd/engine";
+import { GameIcon } from "./GameIcon";
 import "./character-token.css";
 
 const base = import.meta.env.BASE_URL;
@@ -37,13 +38,13 @@ export function CharacterToken({ className = "", avatar, portraitCrop }: {
   return (
     <span className="character-token" aria-hidden="true">
       <span className="character-token-window" style={{ inset: `${(100 - (frame?.diameter ?? 100)) / 2}%` }}>
-        <img
+        {avatar ? <img
           className="character-token-portrait"
-          src={avatar || base + "token-placeholder.png"}
+          src={avatar}
           style={{ width: `${width * 100}%`, height: `${height * 100}%`, left: `${50 + crop.x * 100}%`, top: `${50 + crop.y * 100}%` }}
           alt=""
           draggable={false}
-        />
+        /> : <GameIcon className="character-token-empty" name="person" />}
       </span>
       {frame && <img className="character-token-frame" src={tokenFrameSrc(frame.id)} alt="" draggable={false} />}
     </span>

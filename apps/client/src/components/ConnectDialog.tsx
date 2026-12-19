@@ -21,7 +21,7 @@ export function ConnectDialog({ onClose }: { onClose: () => void }) {
 
   const connect = () => {
     const patch: Parameters<typeof net.configure>[0] = { asGm };
-    if (!asGm && net.linked.length === 0) patch.linked = [activeId];
+    if (!asGm && net.linked.length === 0 && activeId) patch.linked = [activeId];
     net.configure(patch);
     net.connect();
   };

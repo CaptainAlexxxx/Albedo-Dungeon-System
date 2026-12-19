@@ -23,6 +23,7 @@ export function TopBar(props: { view: View; setView: (v: View) => void; showLore
   useNet((s) => s.acked);
   const pending = role === "gm" ? 0 : pendingIds().length;
   const characters = useStore((s) => s.characters);
+  const hasCharacter = Object.keys(characters).length > 0;
   const select = useStore((s) => s.select);
   const [creating, setCreating] = useState(false);
   const del = useStore((s) => s.deleteCharacter);
@@ -44,6 +45,7 @@ export function TopBar(props: { view: View; setView: (v: View) => void; showLore
 
   return (
     <nav className="topbar">
+      <GameIcon className="site-logo" name="laurels" />
       {(role || cached || props.showLore) && (
         <div className="segmented segmented-inline">
           <button className={props.view === "sheet" ? "active" : ""} onClick={() => props.setView("sheet")}>
@@ -89,7 +91,7 @@ export function TopBar(props: { view: View; setView: (v: View) => void; showLore
       {library === "items" && <ItemLibrary onClose={() => setLibrary(null)} />}
       {role === "gm" && library === "enemies" && <EnemyLibrary onClose={() => setLibrary(null)} />}
       {props.view === "sheet" && role !== "gm" && (<>
-      <select className="char-select" value={c.id} onChange={(e) => select(e.target.value)}>
+      {hasCharacter && <><select className="char-select" value={c.id} onChange={(e) => select(e.target.value)}>
         {Object.values(characters).map((ch) => (
           <option key={ch.id} value={ch.id}>
             {ch.name}
@@ -99,11 +101,11 @@ export function TopBar(props: { view: View; setView: (v: View) => void; showLore
       <button className="btn" onClick={() => setCreating(true)}>
         + Новый
       </button>
-      {creating && <CreateCharacterDialog onClose={() => setCreating(false)} />}
+      {creating && <CreateCharacterDialog onClose={() => setCreating(false)} />}</>}
       <div className="spacer" />
-      <button className="btn" onClick={exportJson} title="Сохранить анкету в файл (резервная копия)">
+      {hasCharacter && <button className="btn" onClick={exportJson} title="Сохранить анкету в файл (резервная копия)">
         Экспорт
-      </button>
+      </button>}
       <button className="btn" onClick={() => fileRef.current?.click()} title="Загрузить анкету из файла">
         Импорт
       </button>
@@ -135,9 +137,9 @@ export function TopBar(props: { view: View; setView: (v: View) => void; showLore
           Удалить
         </button>
       )}
-      <button className={"btn " + (edit ? "btn-ok" : "btn-primary")} onClick={() => setEdit(!edit)}>
+      {hasCharacter && <button className={"btn " + (edit ? "btn-ok" : "btn-primary")} onClick={() => setEdit(!edit)}>
         {edit ? "✓ Готово" : "✎ Редактировать"}
-      </button>
+      </button>}
       </>)}
     </nav>
   );

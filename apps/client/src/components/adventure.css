@@ -288,6 +288,12 @@
   gap: 6px;
   max-height: 92dvh;
 }
+.modal.hero-inline {
+  position: static;
+  margin: 24px auto;
+  max-height: none;
+  color: inherit;
+}
 .hero-workshop .kit-line {
   display: flex;
   align-items: center;

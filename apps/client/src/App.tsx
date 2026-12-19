@@ -14,12 +14,14 @@ import { LoreView } from "./components/LoreView";
 import { useOriginSync } from "./components/LorePicker";
 import { useLibrarySync } from "./components/LibraryDialog";
 import { useNet } from "./net";
-import { SheetContext } from "./store";
+import { SheetContext, useStore } from "./store";
+import { CreateCharacterDialog } from "./components/HeroWizard";
 
 export type View = "sheet" | "world" | "table" | "gm" | "lore";
 
 export function App() {
   const role = useNet((s) => s.role);
+  const hasCharacter = useStore((s) => Object.keys(s.characters).length > 0);
   const placement = useNet((s) => s.summonPlacement);
   const gmCharacters = useNet((s) => s.gmCharacters);
   const showLore = useNet((s) => s.role === "gm" || s.inventory !== null || s.loreAccess !== "off" || s.lore.length > 0 || Object.keys(s.localLore).length > 0);
@@ -54,7 +56,8 @@ export function App() {
     if (placement && !role) useNet.setState({ summonPlacement: null });
   }, [placement, role]);
 
-  let content = <Sheet />;
+  // первый запуск: персонажей ещё нет — вместо листа создание персонажа
+  let content = hasCharacter ? <Sheet /> : <CreateCharacterDialog />;
   if (view === "table" || view==="world") {
     content = <TableView key={view} global={view==="world"}/>;
   } else if (view === "lore" && showLore) {

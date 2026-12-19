@@ -14,7 +14,6 @@ import {
   defaultRuleset,
   libraryStatus,
   roll,
-  sampleCharacter,
   settleDowned,
   uid,
   type Character,
@@ -62,14 +61,15 @@ export function setRollHook(fn: RollHook | null) {
   rollHook = fn;
 }
 
-const first = sampleCharacter(defaultRuleset);
+/** Пустой лист для расчётов, пока на устройстве нет ни одного персонажа (например, у мастера). Не сохраняется. */
+const blank = createCharacter(defaultRuleset);
 
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
       ruleset: defaultRuleset,
-      characters: { [first.id]: first },
-      activeId: first.id,
+      characters: {},
+      activeId: "",
       editMode: false,
       rollMode: "normal",
       rolls: [],
@@ -117,11 +117,9 @@ export const useStore = create<State>()(
         set((s) => {
           const rest = { ...s.characters };
           delete rest[id];
-          if (Object.keys(rest).length === 0) {
-            const c = createCharacter(s.ruleset);
-            rest[c.id] = c;
-          }
-          return { characters: rest, activeId: s.activeId === id ? Object.keys(rest)[0] : s.activeId };
+          const [next] = Object.keys(rest);
+          // последний персонаж удалён — снова открывается создание персонажа
+          return { characters: rest, activeId: s.activeId === id ? next ?? "" : s.activeId, editMode: !!next && s.editMode };
         }),
       setEditMode: (v) => set({ editMode: v }),
       setRollMode: (m) => set({ rollMode: m }),
@@ -195,6 +193,12 @@ export const useStore = create<State>()(
   ),
 );
 
+// анкеты могут прийти и мимо addCharacter (сеть, кэш кампании): активной должна быть существующая
+useStore.subscribe((s) => {
+  const [id] = Object.keys(s.characters);
+  if (id && !s.characters[s.activeId]) useStore.setState({ activeId: id });
+});
+
 /**
  * В контексте лист показывает анкету кампании. Без контекста — локального персонажа.
  */
@@ -205,7 +209,7 @@ export function useActive(): { c: Character; sheet: ComputedSheet; rs: RuleSet; 
   const own = useStore((s) => s.characters[s.activeId] ?? Object.values(s.characters)[0]);
   const baseRules = useStore((s) => s.ruleset);
   const editMode = useStore((s) => s.editMode);
-  const c = ctx?.c ?? own;
+  const c = ctx?.c ?? own ?? blank;
   const role = useNet((s) => s.role);
   const statusEntries = useNet((s) => s.statusLibrary);
   const localStatuses = useNet((s) => s.localLibraries.statuses);
